@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { buildCeilingLighting } from './lighting';
 import { chargerBatJson } from './snapshot';
-import { buildVolumesSalle, creerChargeurVolumesSalle, type MateriauxVolumes } from './volumes-scene';
+import { buildVolumesSalle, creerChargeurVolumesSalle, creerGestionnaireCloisons, type MateriauxVolumes } from './volumes-scene';
 import {
   textureAlleeCouloirCroix,
   textureAoMur,
@@ -1030,6 +1030,8 @@ export async function buildBat001World(): Promise<BuiltWorld> {
     volumeGroups
   });
   const chargerVolumesSalle = chargeur.chargerVolumesSalle;
+  const gestionnaireCloisons = creerGestionnaireCloisons({ group, roomsById, mats: matsVolumes });
+  const setCloisonsVisibles = gestionnaireCloisons.setCloisonsVisibles;
 
   buildKakemonos(group, roomsById);
   if (roomsById['SAL-001']) {
@@ -1047,6 +1049,7 @@ export async function buildBat001World(): Promise<BuiltWorld> {
     volumeGroups,
     chargerVolumesSalle,
     setRoomsVisible,
+    setCloisonsVisibles,
     salleDetails,
     volumesBillboard,
     circuitSegments: circuits.segments,

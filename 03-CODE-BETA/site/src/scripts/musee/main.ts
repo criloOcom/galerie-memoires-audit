@@ -80,6 +80,26 @@ function monterTrackpad(stage: HTMLElement, keys: KeyMap): () => void {
   return () => pad.remove();
 }
 
+/** Visibilité de secours (bâtiments sans setRoomsVisible) : BFS 2 sauts sur les portes, règle v95. */
+function sallesVisiblesDepuis(rooms: Room[], doors: { a: string; b: string }[], roomId: string): Set<string> {
+  const visibles = new Set<string>([roomId]);
+  let frontiere = [roomId];
+  for (let saut = 0; saut < 2; saut++) {
+    const suivante: string[] = [];
+    for (const d of doors) {
+      for (const [a, b] of [[d.a, d.b], [d.b, d.a]] as [string, string][]) {
+        if (frontiere.includes(a) && !visibles.has(b)) {
+          visibles.add(b);
+          suivante.push(b);
+        }
+      }
+    }
+    frontiere = suivante;
+    if (!frontiere.length) break;
+  }
+  return visibles;
+}
+
 export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   const { stage, onRoomChange } = options;
   stage.replaceChildren();
@@ -479,7 +499,9 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
       cartelEl.classList.add('is-hidden');
     }
     world.chargerVolumesSalle?.(roomId);
-    visibleRooms = world.setRoomsVisible?.(roomId) || new Set([roomId]);
+    visibleRooms = world.setRoomsVisible?.(roomId) || sallesVisiblesDepuis(world.rooms, world.doors, roomId);
+    // Cloisons v95 des salles visibles à travers les portes (sans leurs volumes).
+    world.setCloisonsVisibles?.([...visibleRooms], roomId);
     onRoomChange?.(roomId, nom);
     const label = document.getElementById('visite-salle-nom');
     if (label) label.textContent = nom;

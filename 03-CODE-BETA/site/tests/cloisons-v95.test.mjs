@@ -493,3 +493,114 @@ describe('bâtiments génériques — construction réelle headless', () => {
     }
   });
 });
+
+describe('visibilité v95 des cloisons depuis les salles voisines', () => {
+  test('les 28 salles éligibles produisent chacune une cloison via le vrai gestionnaire', async () => {
+    const { creerGestionnaireCloisons } = await import('../src/scripts/musee/volumes-scene.ts');
+    const THREE = await import('three');
+    globalThis.document = {
+      createElement: () => ({
+        width: 0, height: 0,
+        getContext: () => new Proxy({}, { get: () => () => {} })
+      })
+    };
+    const group = new THREE.Group();
+    const BATS = ['BAT-001', 'BAT-002', 'BAT-003', 'BAT-004'];
+    let total = 0;
+    for (const bat of BATS) {
+      const d = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/murs', `${bat}.json`), 'utf8'));
+      const byId = {};
+      for (const p of d.pieces) {
+        const wM = p.largeur / 100, dM = p.profondeur / 100;
+        const xM = (p.posX ?? 0) / 100, zM = (p.posZ ?? 0) / 100;
+        byId[p.id] = {
+          id: p.id, nom: p.nom, xM, zM, wM, dM, hM: (p.hauteur || 330) / 100,
+          minX: xM - wM / 2, maxX: xM + wM / 2, minZ: zM - dM / 2, maxZ: zM + dM / 2,
+          estCouloir: false, categorie: p.categorie, ethnies: p.ethnies
+        };
+      }
+      const mats = {
+        socle: new THREE.MeshStandardMaterial(), console: new THREE.MeshStandardMaterial(),
+        tige: new THREE.MeshStandardMaterial(), verre: new THREE.MeshStandardMaterial(),
+        cadreVitre: new THREE.MeshStandardMaterial(), ombre: new THREE.MeshBasicMaterial(),
+        cloison: new THREE.MeshStandardMaterial(), plintheCloison: new THREE.MeshStandardMaterial()
+      };
+      const gest = creerGestionnaireCloisons({ group, roomsById: byId, mats });
+      const elig = Object.values(byId).filter((r) => estSalleVolume(r));
+      for (const room of elig) {
+        gest.setCloisonsVisibles([room.id], '__courante__');
+        let n = 0;
+        group.traverse((o) => { if (o.userData && o.userData.type === 'cloison-autoportante' && o.userData.roomId === room.id) n++; });
+        expect(n).toBe(1);
+        total++;
+      }
+    }
+    expect(total).toBe(28);
+  });
+
+  test('cloison voisine visible depuis le couloir, pas de double à l’entrée, propre au départ', async () => {
+    const { creerGestionnaireCloisons, creerChargeurVolumesSalle } = await import('../src/scripts/musee/volumes-scene.ts');
+    const THREE = await import('three');
+    globalThis.document = {
+      createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {} }) })
+    };
+    const d = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/murs/BAT-002.json'), 'utf8'));
+    const byId = {};
+    for (const p of d.pieces) {
+      const wM = p.largeur / 100, dM = p.profondeur / 100;
+      const xM = (p.posX ?? 0) / 100, zM = (p.posZ ?? 0) / 100;
+      byId[p.id] = {
+        id: p.id, nom: p.nom, xM, zM, wM, dM, hM: (p.hauteur || 330) / 100,
+        minX: xM - wM / 2, maxX: xM + wM / 2, minZ: zM - dM / 2, maxZ: zM + dM / 2,
+        estCouloir: false, categorie: p.categorie, ethnies: p.ethnies
+      };
+    }
+    const group = new THREE.Group();
+    const collisions = [{ x1: -9999, z1: -9999, x2: -9998, z2: -9999 }];
+    const permanent = collisions.length;
+    const mats = {
+      socle: new THREE.MeshStandardMaterial(), console: new THREE.MeshStandardMaterial(),
+      tige: new THREE.MeshStandardMaterial(), verre: new THREE.MeshStandardMaterial(),
+      cadreVitre: new THREE.MeshStandardMaterial(), ombre: new THREE.MeshBasicMaterial(),
+      cloison: new THREE.MeshStandardMaterial(), plintheCloison: new THREE.MeshStandardMaterial()
+    };
+    const volumesParSalle = new Map();
+    for (const v of placerVolumes(d.volumes || [], byId)) {
+      const l = volumesParSalle.get(v.roomId) || [];
+      l.push(v);
+      volumesParSalle.set(v.roomId, l);
+    }
+    const billboards = [];
+    const volumeGroups = [];
+    const fakeCache = { register() {}, prioritize() {}, update() {}, disposeAll() {} };
+    const chargeur = creerChargeurVolumesSalle({ group, roomsById: byId, volumesParSalle, mats, cache: fakeCache, collisions, billboards, volumeGroups });
+    const gest = creerGestionnaireCloisons({ group, roomsById: byId, mats });
+    const compte = (roomId) => {
+      let n = 0;
+      group.traverse((o) => { if (o.userData && o.userData.type === 'cloison-autoportante' && (!roomId || o.userData.roomId === roomId)) n++; });
+      return n;
+    };
+    // 1. depuis ROT-001 (hall), ROT-004 éligible visible à travers une porte
+    chargeur.chargerVolumesSalle('ROT-001');
+    gest.setCloisonsVisibles(['ROT-001', 'ROT-004'], 'ROT-001');
+    expect(compte('ROT-004')).toBe(1); // cloison voisine visible
+    expect(compte('ROT-001')).toBe(0); // hall non éligible
+    expect(collisions.length).toBe(permanent); // aucune collision de cloison voisine
+    // 2. entrée dans ROT-004 : pas de double
+    chargeur.chargerVolumesSalle('ROT-004');
+    gest.setCloisonsVisibles(['ROT-004'], 'ROT-004');
+    expect(compte('ROT-004')).toBe(1);
+    // seule la salle courante ajoute SA cloison (4) + les vitrines de ROT-004
+    const vitrines = (volumesParSalle.get('ROT-004') || []).filter((v) => v.vitrine).length;
+    expect(collisions.length).toBe(permanent + 4 + 4 * vitrines);
+    // 3. retour au hall : plus de cloison, collisions propres
+    chargeur.chargerVolumesSalle('ROT-001');
+    gest.setCloisonsVisibles(['ROT-001', 'ROT-004'], 'ROT-001');
+    expect(compte('ROT-004')).toBe(1); // toujours visible depuis le hall
+    gest.setCloisonsVisibles(['ROT-001'], 'ROT-001');
+    expect(compte('ROT-004')).toBe(0);
+    expect(collisions.length).toBe(permanent);
+    const seen = new Set(collisions.map((c) => `${c.x1},${c.z1},${c.x2},${c.z2}`));
+    expect(seen.size).toBe(collisions.length);
+  });
+});

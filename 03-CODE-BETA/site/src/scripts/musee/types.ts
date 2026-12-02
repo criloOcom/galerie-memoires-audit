@@ -129,6 +129,8 @@ export type BuiltWorld = {
   chargerVolumesSalle?: (roomId: string) => void;
   /** Rend visibles la salle courante et celles vues à travers 2 portes. */
   setRoomsVisible?: (roomId: string) => Set<string>;
+  /** Construit les cloisons v95 des salles visibles à travers les portes (sans leurs volumes). */
+  setCloisonsVisibles?: (roomIds: string[], salleCourante: string) => void;
   /** Inventaire technique d'une salle (mode conservateur). */
   salleDetails?: (roomId: string) => SalleDetails | null;
   /** Images de volumes à orienter vers la caméra à chaque image. */

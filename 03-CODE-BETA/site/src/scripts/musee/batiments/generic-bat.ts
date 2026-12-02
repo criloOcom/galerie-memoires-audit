@@ -16,7 +16,7 @@ import { creerPlaqueAngleSalle } from '../signage';
 import type { BuiltWorld, CollisionSegment, Door, Room } from '../types';
 import { ArtworkCache } from '../artwork-cache';
 import { placerVolumes, type VolumeJson } from '../volumes';
-import { buildVolumesSalle, creerChargeurVolumesSalle, type MateriauxVolumes } from '../volumes-scene';
+import { buildVolumesSalle, creerChargeurVolumesSalle, creerGestionnaireCloisons, type MateriauxVolumes } from '../volumes-scene';
 import { textureOmbreVolume } from '../materials';
 import { buildRoomWalls } from '../walls';
 import { construireArchitectureCloitre } from './cloitre';
@@ -530,6 +530,8 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
     volumeGroups
   });
   const chargerVolumesSalle = chargeur.chargerVolumesSalle;
+  const gestionnaireCloisons = creerGestionnaireCloisons({ group, roomsById, mats: matsVolumes });
+  const setCloisonsVisibles = gestionnaireCloisons.setCloisonsVisibles;
 
   return {
     group,
@@ -546,6 +548,7 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
     volumeCache,
     volumeGroups,
     chargerVolumesSalle,
+    setCloisonsVisibles,
     volumesBillboard
   };
 }

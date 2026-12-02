@@ -32,6 +32,100 @@ export type MateriauxVolumes = {
  * sous vitrine. Les images sont confiées au cache d'œuvres (chargement
  * paresseux) et orientées vers la caméra à chaque image par `volumesBillboard`.
  */
+/** Boîte de collision d'une cloison centrée sur la salle (4 segments). */
+export function boiteCollisionCloison(room: Room): CollisionSegment[] {
+  const clW = CLOISON.w;
+  const clD = CLOISON.d;
+  return [
+    { x1: room.xM - clW / 2, z1: room.zM - clD / 2, x2: room.xM + clW / 2, z2: room.zM - clD / 2 },
+    { x1: room.xM + clW / 2, z1: room.zM - clD / 2, x2: room.xM + clW / 2, z2: room.zM + clD / 2 },
+    { x1: room.xM + clW / 2, z1: room.zM + clD / 2, x2: room.xM - clW / 2, z2: room.zM + clD / 2 },
+    { x1: room.xM - clW / 2, z1: room.zM + clD / 2, x2: room.xM - clW / 2, z2: room.zM - clD / 2 }
+  ];
+}
+
+/**
+ * Construit la cloison autoportante v95 d'une salle (plinthe, corps, chapeau,
+ * ombre) — élément architectural léger, zéro texture d'œuvre. Sans collision.
+ */
+export function construireCloison(
+  room: Room,
+  mats: MateriauxVolumes,
+  group: THREE.Group,
+  volumeGroups?: THREE.Group[]
+): THREE.Group {
+  const clW = CLOISON.w;
+  const clH = CLOISON.h;
+  const clD = CLOISON.d;
+  const grpC = new THREE.Group();
+  grpC.position.set(room.xM, 0, room.zM);
+  grpC.userData = { type: 'cloison-autoportante', roomId: room.id };
+  volumeGroups?.push(grpC);
+
+  const ombMat = new THREE.MeshBasicMaterial({
+    map: (mats.ombre as THREE.MeshStandardMaterial).map ?? null,
+    transparent: true,
+    opacity: 0.65,
+    depthWrite: false,
+    fog: false
+  });
+  ombMat.userData = { unique: true };
+  const omb = new THREE.Mesh(new THREE.PlaneGeometry(clW + 0.7, clD + 0.7), ombMat);
+  omb.rotation.x = -Math.PI / 2;
+  omb.position.set(0, 0.007, 0);
+  grpC.add(omb);
+
+  const plinthe = new THREE.Mesh(new THREE.BoxGeometry(clW + 0.01, 0.11, clD + 0.01), mats.plintheCloison);
+  plinthe.position.set(0, 0.055, 0);
+  grpC.add(plinthe);
+
+  const corps = new THREE.Mesh(new THREE.BoxGeometry(clW, clH - 0.11, clD), mats.cloison);
+  corps.position.set(0, 0.11 + (clH - 0.11) * 0.5, 0);
+  grpC.add(corps);
+
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(clW + 0.02, 0.025, clD + 0.02), mats.plintheCloison);
+  cap.position.set(0, clH + 0.012, 0);
+  grpC.add(cap);
+
+  group.add(grpC);
+  return grpC;
+}
+
+/**
+ * Gestionnaire des cloisons visibles à travers les portes (règle v95 : 1 à 2
+ * sauts). Construit uniquement les cloisons (léger), jamais les volumes ni
+ * leurs textures des salles voisines. `salleCourante` est exclue : sa cloison
+ * est déjà construite par le chargeur de volumes, avec sa collision.
+ */
+export function creerGestionnaireCloisons(opts: {
+  group: THREE.Group;
+  roomsById: Record<string, Room>;
+  mats: MateriauxVolumes;
+}): { setCloisonsVisibles: (roomIds: string[], salleCourante: string) => void } {
+  const { group, roomsById, mats } = opts;
+  let groupes: THREE.Group[] = [];
+  const setCloisonsVisibles = (roomIds: string[], salleCourante: string): void => {
+    for (const g of groupes) {
+      g.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        const mat = mesh.material as THREE.Material & { userData?: { unique?: boolean } };
+        if (mat && !Array.isArray(mat) && mat.userData?.unique) mat.dispose();
+      });
+      group.remove(g);
+    }
+    groupes = [];
+    for (const id of roomIds) {
+      if (id === salleCourante) continue;
+      const room = roomsById[id];
+      if (!room || room.estCouloir) continue;
+      if (!estSalleVolume({ id: room.id, categorie: room.categorie, ethnies: room.ethnies })) continue;
+      groupes.push(construireCloison(room, mats, group));
+    }
+  };
+  return { setCloisonsVisibles };
+}
+
 export function buildVolumesSalle(
   group: THREE.Group,
   room: Room,
@@ -44,47 +138,11 @@ export function buildVolumesSalle(
 ): void {
   // Cloison autoportante centrale v95 : construite dans TOUTE salle de volumes
   // (règle estSalleVolume), même sans aucun volume — fidèle à la v95.
+  // La salle courante ajoute sa boîte de collision ; les salles visibles
+  // seulement à travers une porte n'en ont pas (mur invisible derrière la porte).
   if (estSalleVolume(room)) {
-    const clW = CLOISON.w;
-    const clH = CLOISON.h;
-    const clD = CLOISON.d;
-    const grpC = new THREE.Group();
-    grpC.position.set(room.xM, 0, room.zM);
-    grpC.userData = { type: 'cloison-autoportante', roomId: room.id };
-    volumeGroups.push(grpC);
-
-    const ombMat = new THREE.MeshBasicMaterial({
-      map: (mats.ombre as THREE.MeshStandardMaterial).map ?? null,
-      transparent: true,
-      opacity: 0.65,
-      depthWrite: false,
-      fog: false
-    });
-    ombMat.userData = { unique: true };
-    const omb = new THREE.Mesh(new THREE.PlaneGeometry(clW + 0.7, clD + 0.7), ombMat);
-    omb.rotation.x = -Math.PI / 2;
-    omb.position.set(0, 0.007, 0);
-    grpC.add(omb);
-
-    const plinthe = new THREE.Mesh(new THREE.BoxGeometry(clW + 0.01, 0.11, clD + 0.01), mats.plintheCloison);
-    plinthe.position.set(0, 0.055, 0);
-    grpC.add(plinthe);
-
-    const corps = new THREE.Mesh(new THREE.BoxGeometry(clW, clH - 0.11, clD), mats.cloison);
-    corps.position.set(0, 0.11 + (clH - 0.11) * 0.5, 0);
-    grpC.add(corps);
-
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(clW + 0.02, 0.025, clD + 0.02), mats.plintheCloison);
-    cap.position.set(0, clH + 0.012, 0);
-    grpC.add(cap);
-
-    group.add(grpC);
-    collisions.push(
-      { x1: room.xM - clW / 2, z1: room.zM - clD / 2, x2: room.xM + clW / 2, z2: room.zM - clD / 2 },
-      { x1: room.xM + clW / 2, z1: room.zM - clD / 2, x2: room.xM + clW / 2, z2: room.zM + clD / 2 },
-      { x1: room.xM + clW / 2, z1: room.zM + clD / 2, x2: room.xM - clW / 2, z2: room.zM + clD / 2 },
-      { x1: room.xM - clW / 2, z1: room.zM + clD / 2, x2: room.xM - clW / 2, z2: room.zM - clD / 2 }
-    );
+    const grpC = construireCloison(room, mats, group, volumeGroups);
+    collisions.push(...boiteCollisionCloison(room));
   }
 
   for (const v of placements) {

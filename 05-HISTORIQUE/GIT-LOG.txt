@@ -1,3 +1,5 @@
+c23cb34 fix(generic): ouvertures en tableaux et cloison v95 dans BAT-002/003/004 (#143)
+7cba5da feat(volumes): cloisons v95 visibles depuis les salles voisines sans charger leurs volumes (#144)
 8fbd63c docs(galerie): rendu neutral, pmrem, lqip et cache octets (#116)
 f71d2d9 feat(visite): cache textures en octets reels (#115)
 026c832 fix(visite): vignettes limitees a la salle courante (#114)
