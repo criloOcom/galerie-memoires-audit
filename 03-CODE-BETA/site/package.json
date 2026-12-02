@@ -11,7 +11,7 @@
     "publish": "npm run export:catalog && npm run build && wrangler deploy",
     "deploy": "wrangler deploy",
     "test:parite": "node --test tests/parite-decor.test.mjs",
-    "test": "bun test tests/perspective-warp.test.mjs && node --test tests/parite-decor.test.mjs"
+    "test": "bun test tests/perspective-warp.test.mjs tests/visite-live.test.mjs tests/salles-sheets-write.test.mjs tests/sheet-layout.test.mjs tests/recadrage.test.mjs tests/lqip.test.mjs && node --test tests/parite-decor.test.mjs"
   },
   "dependencies": {
     "astro": "^6.0.0",

@@ -37,7 +37,7 @@ La commande Bun de `.github/workflows/verifier.yml` exécute désormais aussi :
 - `tests/recadrage.test.mjs` ;
 - `tests/lqip.test.mjs`.
 
-Les tests de salles et de fusion ne sont donc plus seulement présents : ils sont dans le contrôle de livraison.
+Les tests de salles et de fusion ne sont donc plus seulement présents : ils sont dans le contrôle de livraison. Le script local npm test a été élargi de la même manière.
 
 ## 4. Preuves
 
