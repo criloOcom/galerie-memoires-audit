@@ -282,7 +282,8 @@ function isAuthorized(request: Request, env: Env): boolean {
   // 1) Session Cloudflare Access sur /admin et /api/admin : l'identité est vérifiée en amont.
   const email = accessEmail(request);
   if (email && ACCESS_EMAILS.has(email)) return true;
-  if ((request.headers.get('Cf-Access-Jwt-Assertion') || '').trim()) return true;
+  // Ne jamais accepter un simple en-tête JWT non vérifié : il peut être forgé
+  // si le Worker est atteint hors de Cloudflare Access. Le repli code reste.
 
   // 2) Repli : code administrateur partagé, conservé pour les appels hors Access.
   const expected = env.ADMIN_ACCESS_KEY;
@@ -1810,7 +1811,11 @@ async function loadSallesColumns(env: Env, gid: number): Promise<Map<string, str
   const map = new Map<string, string>();
   row.forEach((value: unknown, index: number) => {
     const key = String(value ?? '').trim();
-    if (key && !map.has(key)) map.set(key, colLetter(index));
+    if (!key) return;
+    if (map.has(key)) {
+      throw new Error(`Clé dupliquée en ligne 2 : ${key} (gid ${gid}).`);
+    }
+    map.set(key, colLetter(index));
   });
   const byGid = sallesColumnsCache?.byGid || new Map<number, Map<string, string>>();
   byGid.set(gid, map);

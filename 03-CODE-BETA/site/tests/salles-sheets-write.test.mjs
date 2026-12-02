@@ -475,10 +475,12 @@ test('une écriture appliquée puis perdue est restaurée (timeout ambigu)', asy
       }
     }
   };
+  assert.equal(cells.get(key(SHEET_GIDS.accrochage, `E${accro.row}`)), '120', 'valeur historique 120 présente');
+  assert.equal(cells.get(key(SHEET_GIDS.accrochage, `L${accro.row}`)), undefined, 'cellule bêta vide au départ');
   const result = await setAccrochagePosition(accro.id, 300, 160, 'preuve', sheets);
   assert.equal(result.status, 502);
   assert.equal(result.rollback, 'ok');
-  assert.equal(cells.get(key(SHEET_GIDS.accrochage, `L${accro.row}`)), '');
+  assert.equal(cells.get(key(SHEET_GIDS.accrochage, `L${accro.row}`)), '', 'la cellule bêta redevient vide');
 });
 
 
