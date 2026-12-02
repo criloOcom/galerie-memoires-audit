@@ -40,3 +40,7 @@ Le workflow public a été retiré pour ne pas laisser croire qu’il valide ce 
 - Aucune écriture dans Google Sheets.
 
 La commande Bun de la CI inclut visite-live, salles-sheets-write, sheet-layout, recadrage, LQIP, cache d’œuvres et le test du cartel/lien direct.
+
+## Clôture du mandat
+
+Le mandat `[UX][MANDAT AUTONOME] Finaliser les lots A, B et C` a été clos le 2026-12-02 après la recette finale, avec le commentaire de preuve dans le dépôt privé. Les lots A, B et C sont livrés, testés et déployés en bêta.
