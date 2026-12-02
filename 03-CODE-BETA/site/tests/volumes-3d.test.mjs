@@ -24,6 +24,7 @@ import {
   SOCLE_TABOURET,
   SOCLE_VITRINE,
   compterVolumes,
+  estSalleVolume,
   sallesAvecCloison,
   hauteurObjet,
   largeurObjet,
@@ -346,5 +347,48 @@ describe('collision cloison autoportante', () => {
       pos = { x: r.x, z: r.z };
     }
     expect(pos.z).toBeGreaterThan(cz - hd);
+  });
+});
+
+describe('estSalleVolume — règle v95', () => {
+  test('catégorie Art Africain / Sculptures Contemporaines', () => {
+    expect(estSalleVolume({ id: 'X-1', categorie: 'Art Africain' })).toBe(true);
+    expect(estSalleVolume({ id: 'X-1', categorie: 'Sculptures Contemporaines' })).toBe(true);
+    expect(estSalleVolume({ id: 'SAL-002', categorie: 'Maîtres Contemporains' })).toBe(false);
+  });
+
+  test('ethnies renseigné', () => {
+    expect(estSalleVolume({ id: 'ROT-004', categorie: '', ethnies: 'Baoulé' })).toBe(true);
+    expect(estSalleVolume({ id: 'ROT-001', categorie: 'Accueil', ethnies: '' })).toBe(false);
+  });
+
+  test('plage d’ids SAL-025…SAL-041', () => {
+    expect(estSalleVolume({ id: 'SAL-025' })).toBe(true);
+    expect(estSalleVolume({ id: 'SAL-041' })).toBe(true);
+    expect(estSalleVolume({ id: 'SAL-042' })).toBe(false);
+    expect(estSalleVolume({ id: 'SAL-024' })).toBe(false);
+  });
+
+  test('comptage réel des salles éligibles par bâtiment', () => {
+    const attendu = { 'BAT-001': 18, 'BAT-002': 4, 'BAT-003': 2, 'BAT-004': 4 };
+    for (const [bat, n] of Object.entries(attendu)) {
+      const data = JSON.parse(
+        readFileSync(join(RACINE, 'public', 'visite-data', 'murs', `${bat}.json`), 'utf8')
+      );
+      const elig = (data.pieces || []).filter((p) =>
+        estSalleVolume({ id: p.id, categorie: p.categorie, ethnies: p.ethnies })
+      );
+      expect(elig.length).toBe(n);
+    }
+  });
+
+  test('les salles non éligibles ne reçoivent pas de cloison', () => {
+    const nonEligibles = BAT.pieces.filter(
+      (p) => !estSalleVolume({ id: p.id, categorie: p.categorie, ethnies: p.ethnies })
+    );
+    expect(nonEligibles.length).toBe(BAT.pieces.length - 18);
+    for (const p of nonEligibles) {
+      expect(p.id < 'SAL-025' || p.id > 'SAL-041').toBe(true);
+    }
   });
 });

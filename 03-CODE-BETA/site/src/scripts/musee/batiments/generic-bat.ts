@@ -29,6 +29,8 @@ type PieceJson = {
   posZ?: number;
   verriere?: boolean;
   entree?: boolean;
+  categorie?: string;
+  ethnies?: string;
 };
 type MurJson = {
   id: string;
@@ -208,7 +210,9 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
       dM: cm(p.profondeur, 1000),
       hM: cm(p.hauteur, 350),
       estCouloir: false,
-      verriere: !!p.verriere
+      verriere: !!p.verriere,
+      categorie: p.categorie,
+      ethnies: p.ethnies
     });
     rooms.push(room);
     roomsById[room.id] = room;

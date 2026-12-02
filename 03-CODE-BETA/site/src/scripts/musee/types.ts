@@ -19,6 +19,8 @@ export type Room = {
   estCouloir: boolean;
   corridorAxe?: 'NS' | 'EO' | 'CROISEE';
   verriere?: boolean;
+  categorie?: string;
+  ethnies?: string;
 };
 
 export type Door = {

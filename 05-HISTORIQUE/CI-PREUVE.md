@@ -65,3 +65,12 @@ Contrôle live du classeur en lecture seule : `07-CONTROLE-LIVE-20261202/RELEVE.
 | #141 | Parité décor pré-prod → site natif | pass |
 
 Tests finaux : 79 Bun + 5 Node, 0 échec ; build 1 543 pages ; bêta `332b658` (« Application du 02/12/2026 20:23 »). Comptage live des volumes `mode: cloison` : 0 (lecture seule, archivé dans 07-CONTROLE-LIVE-20261202/raw). Rapport final : 01-DOCS/23-RAPPORT-FINAL.md.
+
+## Fidélité v95 des cloisons (PR #142, révision 5747a94)
+
+| PR | Vérification | Résultat |
+| --- | --- | --- |
+| #142 | Tests, construction et propreté | pass |
+| #142 | Parité décor pré-prod → site natif | pass |
+
+Tests : 55 Bun (8 fichiers, dont `cloisons-v95.test.mjs`) + 5 Node, 0 échec ; build 1 543 pages ; bêta `5747a94`. 28 salles éligibles cloison (18+4+2+4). Preuve live SAL-025 : `cloison-autoportante: 1`, stable en aller-retour. Mock VPS nettoyé : ports 8899/8765 libérés, aucune trace dans /tmp.

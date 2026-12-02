@@ -1,0 +1,298 @@
+/**
+ * Cloisons autoportantes v95 — fidélité de la règle estSalleVolume, cycle de
+ * vie des collisions dynamiques, et non-traversée des circuits.
+ * Aucune écriture Sheet, aucune donnée inventée.
+ */
+import { describe, test, expect } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { CLOISON, CLOISON_FACE, estSalleVolume, placerVolumes } from '../src/scripts/musee/volumes';
+import { ROUTES, calculerGeometrieCircuits, clePorte, partage, preparerPortes, validerEtDedupliquerPortes } from '../src/scripts/musee/circuits';
+import { fusionnerOuvertures } from '../src/scripts/musee/walls';
+import { resolveCollisions } from '../src/scripts/musee/navigation';
+
+const RACINE = join(import.meta.dir, '..');
+const BAT = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/murs/BAT-001.json'), 'utf8'));
+
+const roomsById = {};
+for (const p of BAT.pieces) {
+  const wM = p.largeur / 100;
+  const dM = p.profondeur / 100;
+  const xM = (p.posX ?? 0) / 100;
+  const zM = (p.posZ ?? 0) / 100;
+  roomsById[p.id] = {
+    id: p.id, nom: p.nom, xM, zM, wM, dM, hM: p.hauteur / 100,
+    minX: xM - wM / 2, maxX: xM + wM / 2, minZ: zM - dM / 2, maxZ: zM + dM / 2,
+    estCouloir: false, categorie: p.categorie, ethnies: p.ethnies
+  };
+}
+
+/** Boîtes de collision des cloisons des salles éligibles (règle v95). */
+function boitesCloisons() {
+  const boxes = [];
+  for (const p of BAT.pieces) {
+    const room = roomsById[p.id];
+    if (!room || !estSalleVolume({ id: room.id, categorie: room.categorie, ethnies: room.ethnies })) continue;
+    const hw = CLOISON.w / 2;
+    const hd = CLOISON.d / 2;
+    boxes.push({ roomId: room.id, minX: room.xM - hw, maxX: room.xM + hw, minZ: room.zM - hd, maxZ: room.zM + hd });
+  }
+  return boxes;
+}
+
+function segIntersecteBoite(s, b) {
+  // test segment [p1,p2] contre boîte AABB (2D)
+  const p1 = { x: s.x1, y: s.z1 };
+  const p2 = { x: s.x2, y: s.z2 };
+  let tmin = 0, tmax = 1;
+  const d = { x: p2.x - p1.x, y: p2.y - p1.y };
+  for (const [p, dd, lo, hi] of [[p1.x, d.x, b.minX, b.maxX], [p1.y, d.y, b.minZ, b.maxZ]]) {
+    if (Math.abs(dd) < 1e-9) {
+      if (p < lo || p > hi) return false;
+    } else {
+      let t1 = (lo - p) / dd;
+      let t2 = (hi - p) / dd;
+      if (t1 > t2) [t1, t2] = [t2, t1];
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return false;
+    }
+  }
+  return true;
+}
+
+describe('cloisons v95 — règle estSalleVolume et collisions', () => {
+  test('18 salles éligibles sur BAT-001, chacune a sa boîte de cloison', () => {
+    const boxes = boitesCloisons();
+    expect(boxes.length).toBe(18);
+    expect(boxes.every((b) => Math.abs((b.maxX - b.minX) - CLOISON.w) < 1e-9)).toBe(true);
+  });
+
+  test('aucun segment de circuit ne traverse une boîte de cloison', () => {
+    // topologie réelle : on rejoue calculerGeometrieCircuits avec les vraies salles/portes
+    // en construisant les portes à partir des jonctions comme architecture.ts.
+    const topo = buildBat001Topology();
+    const geo = calculerGeometrieCircuits(topo.doors, topo.roomsById, topo.openingsByRoom, ROUTES);
+    const boxes = boitesCloisons();
+    for (const s of geo.segments) {
+      for (const b of boxes) {
+        if (s.roomId !== b.roomId) continue;
+        expect(segIntersecteBoite(s, b)).toBe(false);
+      }
+    }
+    for (const p of geo.pastilles) {
+      for (const b of boxes) {
+        if (p.roomId !== b.roomId) continue;
+        const dedans = p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ;
+        expect(dedans).toBe(false);
+      }
+    }
+  });
+
+  test('la collision de cloison bloque réellement le passage', () => {
+    const room = roomsById['SAL-025'];
+    const hw = CLOISON.w / 2;
+    const hd = CLOISON.d / 2;
+    const collisions = [
+      { x1: room.xM - hw, z1: room.zM - hd, x2: room.xM + hw, z2: room.zM - hd },
+      { x1: room.xM + hw, z1: room.zM - hd, x2: room.xM + hw, z2: room.zM + hd },
+      { x1: room.xM + hw, z1: room.zM + hd, x2: room.xM - hw, z2: room.zM + hd },
+      { x1: room.xM - hw, z1: room.zM + hd, x2: room.xM - hw, z2: room.zM - hd }
+    ];
+    let pos = { x: room.xM, z: room.zM + 3 };
+    for (let i = 0; i < 60; i++) {
+      const r = resolveCollisions(pos.x, pos.z - 0.2, collisions, []);
+      pos = { x: r.x, z: r.z };
+    }
+    expect(pos.z).toBeGreaterThan(room.zM - hd);
+  });
+
+  test('cycle de salles : aucune collision fantôme ni doublon après allers-retours', () => {
+    // simule chargerVolumesSalle : collisions permanentes + dynamiques par salle
+    const permanentes = [{ x1: 0, z1: 0, x2: 1, z2: 0 }];
+    const collisions = [...permanentes];
+    const state = { salle: null, debut: 0 };
+    const charger = (roomId) => {
+      if (state.salle !== null && state.debut > 0) collisions.length = Math.min(state.debut, collisions.length);
+      state.salle = null;
+      state.debut = 0;
+      const room = roomsById[roomId];
+      if (!room) return;
+      state.debut = collisions.length;
+      state.salle = roomId;
+      if (estSalleVolume({ id: room.id, categorie: room.categorie, ethnies: room.ethnies })) {
+        const hw = CLOISON.w / 2, hd = CLOISON.d / 2;
+        collisions.push(
+          { x1: room.xM - hw, z1: room.zM - hd, x2: room.xM + hw, z2: room.zM - hd },
+          { x1: room.xM + hw, z1: room.zM - hd, x2: room.xM + hw, z2: room.zM + hd },
+          { x1: room.xM + hw, z1: room.zM + hd, x2: room.xM - hw, z2: room.zM + hd },
+          { x1: room.xM - hw, z1: room.zM + hd, x2: room.xM - hw, z2: room.zM - hd }
+        );
+      }
+    };
+    const permanentCount = collisions.length;
+    charger('SAL-025');
+    expect(collisions.length).toBe(permanentCount + 4);
+    charger('SAL-001'); // non éligible : retire la cloison, aucune ajoutée
+    expect(collisions.length).toBe(permanentCount);
+    charger('SAL-025');
+    charger('SAL-026');
+    charger('SAL-025');
+    charger('SAL-001');
+    expect(collisions.length).toBe(permanentCount);
+    // aucun doublon : compter les segments identiques
+    const seen = new Set(collisions.map((c) => `${c.x1},${c.z1},${c.x2},${c.z2}`));
+    expect(seen.size).toBe(collisions.length);
+  });
+
+  test('masques cloison : faces Nord et Sud correctement orientées', () => {
+    const sud = { id: 'C1', oeuvreId: 'O1', pieceId: 'SAL-025', type: 'masque', mode: 'cloison', murOrient: 'south', uCm: 100, posX: 0, posZ: 0, hauteurCm: 40, urlPng: '' };
+    const nord = { id: 'C2', oeuvreId: 'O2', pieceId: 'SAL-026', type: 'masque', mode: 'cloison', murOrient: 'north', uCm: -50, posX: 0, posZ: 0, hauteurCm: 40, urlPng: '' };
+    const [ps, pn] = placerVolumes([sud, nord], roomsById);
+    const rs = roomsById['SAL-025'];
+    const rn = roomsById['SAL-026'];
+    expect(ps.surCloison).toBe(true);
+    expect(ps.z).toBeCloseTo(rs.zM + CLOISON_FACE, 5);
+    expect(ps.rotationY).toBe(0);
+    expect(pn.surCloison).toBe(true);
+    expect(pn.z).toBeCloseTo(rn.zM - CLOISON_FACE, 5);
+    expect(pn.rotationY).toBeCloseTo(Math.PI, 5);
+  });
+});
+
+const W_C = 4.4;
+const H = 3.3;
+const DOOR_W = 2.35;
+const DOOR_H = 2.5;
+const X = { W3: -32.8, W2: -20.6, W1: -8.4, C: 0, E1: 8.4, E2: 20.6, E3: 32.8 };
+const Z = {
+  R0: 0, R1: -10.2, R2: -20.4, R3: -30.6, R4: -40.8, R5: -51.0,
+  REO: -58.4, R6: -65.8, R7: -76.0, R8: -86.2, R9: -96.4, R10: -106.6
+};
+const SLOTS = {
+  'SAL-001': { x: X.C, z: Z.R0 }, 'SAL-002': { x: X.E1, z: Z.R1 }, 'SAL-003': { x: X.E2, z: Z.R1 },
+  'SAL-004': { x: X.E2, z: Z.R2 }, 'SAL-005': { x: X.E2, z: Z.R3 }, 'SAL-006': { x: X.E1, z: Z.R2 },
+  'SAL-007': { x: X.E1, z: Z.R3 }, 'SAL-008': { x: X.W1, z: Z.R1 }, 'SAL-009': { x: X.W2, z: Z.R1 },
+  'SAL-010': { x: X.W2, z: Z.R2 }, 'SAL-011': { x: X.W1, z: Z.R2 }, 'SAL-012': { x: X.E1, z: Z.R4 },
+  'SAL-013': { x: X.W1, z: Z.R3 }, 'SAL-014': { x: X.W2, z: Z.R3 }, 'SAL-015': { x: X.E1, z: Z.R5 },
+  'SAL-016': { x: X.E2, z: Z.R5 }, 'SAL-017': { x: X.E3, z: Z.R5 }, 'SAL-018': { x: X.W2, z: Z.R4 },
+  'SAL-019': { x: X.W1, z: Z.R4 }, 'SAL-020': { x: X.E2, z: Z.R4 }, 'SAL-021': { x: X.W3, z: Z.R5 },
+  'SAL-022': { x: X.W2, z: Z.R5 }, 'SAL-023': { x: X.W1, z: Z.R5 }, 'SAL-024': { x: X.E3, z: Z.R6 },
+  'SAL-025': { x: X.W2, z: Z.R6 }, 'SAL-026': { x: X.W1, z: Z.R6 }, 'SAL-027': { x: X.E1, z: Z.R6 },
+  'SAL-028': { x: X.E2, z: Z.R6 }, 'SAL-029': { x: X.W2, z: Z.R7 }, 'SAL-030': { x: X.W1, z: Z.R7 },
+  'SAL-031': { x: X.E1, z: Z.R7 }, 'SAL-032': { x: X.E2, z: Z.R7 }, 'SAL-033': { x: X.W2, z: Z.R8 },
+  'SAL-034': { x: X.W1, z: Z.R8 }, 'SAL-035': { x: X.E1, z: Z.R8 }, 'SAL-036': { x: X.E2, z: Z.R8 },
+  'SAL-037': { x: X.E2, z: Z.R9 }, 'SAL-038': { x: X.E1, z: Z.R9 }, 'SAL-039': { x: X.W1, z: Z.R9 },
+  'SAL-040': { x: X.W2, z: Z.R9 }, 'SAL-041': { x: X.W3, z: Z.R6 }, 'SAL-042': { x: X.C, z: Z.R10 }
+};
+
+function finalize(r) {
+  return { ...r, minX: r.xM - r.wM / 2, maxX: r.xM + r.wM / 2, minZ: r.zM - r.dM / 2, maxZ: r.zM + r.dM / 2 };
+}
+
+function finalize(r) {
+  return { ...r, minX: r.xM - r.wM / 2, maxX: r.xM + r.wM / 2, minZ: r.zM - r.dM / 2, maxZ: r.zM + r.dM / 2 };
+}
+function buildBat001Topology() {
+  const bat = JSON.parse(readFileSync(join(import.meta.dir, '../public/visite-data/murs/BAT-001.json'), 'utf8'));
+  const rooms = [];
+  const roomsById = {};
+  for (const p of bat.pieces) {
+    const slot = SLOTS[p.id];
+    const r = finalize({
+      id: p.id, nom: p.nom, xM: slot.x, zM: slot.z,
+      wM: p.largeur / 100, dM: p.profondeur / 100, hM: (p.hauteur || 330) / 100, estCouloir: false
+    });
+    rooms.push(r); roomsById[r.id] = r;
+  }
+  const nsKeys = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9'];
+  const couNs = nsKeys.map((zk, idx) => {
+    const r = finalize({ id: `COU-NS-${idx}`, nom: `COU-NS-${idx}`, xM: 0, zM: Z[zk], wM: W_C, dM: 10.2, hM: H, estCouloir: true, corridorAxe: 'NS' });
+    rooms.push(r); roomsById[r.id] = r; return r;
+  });
+  const croisee = finalize({ id: 'COU-CROISEE', nom: 'Croisée', xM: 0, zM: Z.REO, wM: W_C, dM: W_C, hM: H, estCouloir: true, corridorAxe: 'CROISEE' });
+  rooms.push(croisee); roomsById[croisee.id] = croisee;
+  for (const s of [
+    { id: 'COU-EO-W', xM: X.W1, zM: Z.REO, wM: 12, dM: W_C, corridorAxe: 'EO' },
+    { id: 'COU-EO-W2', xM: X.W2, zM: Z.REO, wM: 12, dM: W_C, corridorAxe: 'EO' },
+    { id: 'COU-EO-W3', xM: X.W3, zM: Z.REO, wM: 12, dM: W_C, corridorAxe: 'EO' },
+    { id: 'COU-EO-E', xM: X.E1, zM: Z.REO, wM: 12, dM: W_C, corridorAxe: 'EO' },
+    { id: 'COU-EO-E2', xM: X.E2, zM: Z.REO, wM: 12, dM: W_C, corridorAxe: 'EO' },
+    { id: 'COU-EO-E3', xM: X.E3, zM: Z.REO, wM: 12, dM: W_C, corridorAxe: 'EO' },
+    { id: 'COU-HALL-E', xM: 16.4, zM: -2.8, wM: 20.4, dM: W_C, corridorAxe: 'EO' },
+    { id: 'COU-W-21', xM: -29.8, zM: -43.3, wM: 6.0, dM: 5.0, corridorAxe: 'NS' },
+    { id: 'COU-E-17', xM: 29.8, zM: -43.3, wM: 6.0, dM: 5.0, corridorAxe: 'NS' }
+  ]) {
+    const r = finalize({ ...s, nom: s.id, hM: H, estCouloir: true });
+    rooms.push(r); roomsById[r.id] = r;
+  }
+
+  const doors = [
+    { id: 'D-HALL-NS0', a: 'SAL-001', b: 'COU-NS-0', x: 0, z: roomsById['SAL-001'].minZ, width: 2.9, axis: 'NS' }
+  ];
+  for (let i = 0; i < couNs.length - 1; i++) {
+    if (couNs[i].id === 'COU-NS-4' && couNs[i + 1].id === 'COU-NS-5') continue;
+    doors.push({ id: `J-${couNs[i].id}-${couNs[i + 1].id}`, a: couNs[i].id, b: couNs[i + 1].id, x: 0, z: couNs[i].minZ, width: W_C - 0.04, axis: 'NS' });
+  }
+  doors.push(
+    { id: 'J-NS4-CRX', a: 'COU-NS-4', b: 'COU-CROISEE', x: 0, z: roomsById['COU-NS-4'].minZ, width: W_C - 0.04, axis: 'NS' },
+    { id: 'J-CRX-NS5', a: 'COU-CROISEE', b: 'COU-NS-5', x: 0, z: roomsById['COU-NS-5'].maxZ, width: W_C - 0.04, axis: 'NS' },
+    { id: 'J-CRX-EOW', a: 'COU-CROISEE', b: 'COU-EO-W', x: croisee.minX, z: Z.REO, width: W_C - 0.04, axis: 'EO' },
+    { id: 'J-EOW-EOW2', a: 'COU-EO-W', b: 'COU-EO-W2', x: (roomsById['COU-EO-W'].minX + roomsById['COU-EO-W2'].maxX) / 2, z: Z.REO, width: W_C - 0.04, axis: 'EO' },
+    { id: 'J-EOW2-EOW3', a: 'COU-EO-W2', b: 'COU-EO-W3', x: (roomsById['COU-EO-W2'].minX + roomsById['COU-EO-W3'].maxX) / 2, z: Z.REO, width: W_C - 0.04, axis: 'EO' },
+    { id: 'J-CRX-EOE', a: 'COU-CROISEE', b: 'COU-EO-E', x: croisee.maxX, z: Z.REO, width: W_C - 0.04, axis: 'EO' },
+    { id: 'J-EOE-EOE2', a: 'COU-EO-E', b: 'COU-EO-E2', x: (roomsById['COU-EO-E'].maxX + roomsById['COU-EO-E2'].minX) / 2, z: Z.REO, width: W_C - 0.04, axis: 'EO' },
+    { id: 'J-EOE2-EOE3', a: 'COU-EO-E2', b: 'COU-EO-E3', x: (roomsById['COU-EO-E2'].maxX + roomsById['COU-EO-E3'].minX) / 2, z: Z.REO, width: W_C - 0.04, axis: 'EO' },
+    { id: 'D-NS8-S042', a: 'COU-NS-8', b: 'SAL-042', x: 0, z: roomsById['COU-NS-8'].minZ, width: 2.8, axis: 'NS' }
+  );
+  for (const [cou, sal, side] of [
+    ['COU-NS-0', 'SAL-002', 'E'], ['COU-NS-0', 'SAL-008', 'W'],
+    ['COU-NS-1', 'SAL-006', 'E'], ['COU-NS-1', 'SAL-011', 'W'],
+    ['COU-NS-2', 'SAL-007', 'E'], ['COU-NS-2', 'SAL-013', 'W'],
+    ['COU-NS-3', 'SAL-012', 'E'], ['COU-NS-3', 'SAL-019', 'W'],
+    ['COU-NS-4', 'SAL-015', 'E'], ['COU-NS-4', 'SAL-023', 'W'],
+    ['COU-NS-5', 'SAL-027', 'E'], ['COU-NS-5', 'SAL-026', 'W'],
+    ['COU-NS-6', 'SAL-031', 'E'], ['COU-NS-6', 'SAL-030', 'W'],
+    ['COU-NS-7', 'SAL-035', 'E'], ['COU-NS-7', 'SAL-034', 'W'],
+    ['COU-NS-8', 'SAL-038', 'E'], ['COU-NS-8', 'SAL-039', 'W']
+  ]) {
+    const c = roomsById[cou];
+    doors.push({ id: `D-${cou}-${sal}`, a: cou, b: sal, x: side === 'E' ? c.maxX : c.minX, z: c.zM, width: DOOR_W, axis: 'EO' });
+  }
+  const murPiece = new Map(bat.murs.map((m) => [m.id, m.pieceId]));
+  const seen = new Set(doors.map((d) => clePorte(d.a, d.b)));
+  for (const j of bat.jonctions) {
+    const a = murPiece.get(j.murA); const b = murPiece.get(j.murB);
+    if (!a || !b || a === b || seen.has(clePorte(a, b))) continue;
+    const p = partage(roomsById[a], roomsById[b]);
+    if (!p) continue;
+    doors.push({ id: j.id, a, b, x: p.x, z: p.z, width: Math.max(1.2, Math.min((j.largeur || 220) / 100, p.overlap - 0.2)), axis: p.axis });
+    seen.add(clePorte(a, b));
+  }
+  preparerPortes(doors, roomsById, ROUTES);
+  const validDoors = validerEtDedupliquerPortes(doors, roomsById);
+
+  const openingsByRoom = {};
+  for (const room of rooms) {
+    const opens = {};
+    for (const d of validDoors) {
+      if (d.a !== room.id && d.b !== room.id) continue;
+      const half = d.width / 2;
+      const u = d.axis === 'NS' ? d.x - room.xM : d.z - room.zM;
+      const hOpen = d.width >= W_C - 0.2 ? room.hM : DOOR_H;
+      if (d.axis === 'NS') {
+        const o = Math.abs(room.minZ - d.z) <= 0.35 ? 'north' : Math.abs(room.maxZ - d.z) <= 0.35 ? 'south' : null;
+        if (o) (opens[o] ||= []).push({ start: u - half, end: u + half, doorH: hOpen });
+      } else {
+        const o = Math.abs(room.minX - d.x) <= 0.35 ? 'west' : Math.abs(room.maxX - d.x) <= 0.35 ? 'east' : null;
+        if (o) (opens[o] ||= []).push({ start: u - half, end: u + half, doorH: hOpen });
+      }
+    }
+    for (const o of ['north', 'south', 'east', 'west']) {
+      if (opens[o] && opens[o].length > 1) opens[o] = fusionnerOuvertures(opens[o]);
+    }
+    openingsByRoom[room.id] = opens;
+  }
+  return { rooms, roomsById, doors: validDoors, openingsByRoom };
+}
+

@@ -40,6 +40,7 @@ import {
   TABLETTE_LARGEUR_MIN,
   CLOISON,
   CLOISON_FACE,
+  estSalleVolume,
   placerVolumes,
   sallesAvecCloison,
   type VolumeJson,
@@ -91,6 +92,8 @@ type PieceJson = {
   ordre?: number;
   verriere?: boolean;
   entree?: boolean;
+  categorie?: string;
+  ethnies?: string;
 };
 
 type AccJson = {
@@ -286,8 +289,9 @@ function buildVolumesSalle(
   billboards: THREE.Mesh[],
   volumeGroups: THREE.Group[]
 ): void {
-  // Cloison autoportante centrale v95, si la salle contient des masques 'cloison'.
-  if (placements.some((v) => v.surCloison)) {
+  // Cloison autoportante centrale v95 : construite dans TOUTE salle de volumes
+  // (règle estSalleVolume), même sans aucun volume — fidèle à la v95.
+  if (estSalleVolume(room)) {
     const clW = CLOISON.w;
     const clH = CLOISON.h;
     const clD = CLOISON.d;
@@ -584,7 +588,9 @@ export async function buildBat001World(): Promise<BuiltWorld> {
       dM: cm(p.profondeur, 1000),
       hM: cm(p.hauteur, 330) || H,
       estCouloir: false,
-      verriere: !!p.verriere
+      verriere: !!p.verriere,
+      categorie: p.categorie,
+      ethnies: p.ethnies
     });
     rooms.push(room);
     roomsById[room.id] = room;
@@ -1223,7 +1229,10 @@ export async function buildBat001World(): Promise<BuiltWorld> {
   };
 
   // Chargement des volumes d'une seule salle à la fois : 817 objets d'un coup
-  // saturaient la mémoire et le rendu. On libère la salle précédente.
+  // saturaient la mémoire et le rendu. On libère la salle précédente, y compris
+  // SES collisions (jamais les collisions architecturales permanentes).
+  let salleChargee: string | null = null;
+  let collisionsSalle: number = 0; // index de départ des collisions dynamiques courantes
   const chargerVolumesSalle = (roomId: string): void => {
     if (volumeGroup) {
       volumeGroup.traverse((obj) => {
@@ -1235,11 +1244,20 @@ export async function buildBat001World(): Promise<BuiltWorld> {
       group.remove(volumeGroup);
       volumeGroup = null;
     }
+    // Retire les collisions dynamiques de la salle précédente (cloison, vitrines, îlots).
+    if (salleChargee !== null && collisionsSalle > 0) {
+      collisions.length = Math.min(collisionsSalle, collisions.length);
+    }
+    salleChargee = null;
+    collisionsSalle = 0;
     volumeGroups.length = 0;
     volumesBillboard.length = 0;
     const room = roomsById[roomId];
+    if (!room) return;
+    // La cloison v95 existe même sans volume : ne pas sortir tôt.
+    collisionsSalle = collisions.length;
+    salleChargee = roomId;
     const vols = volumesParSalle.get(roomId) || [];
-    if (!room || !vols.length) return;
     volumeGroup = new THREE.Group();
     buildVolumesSalle(
       volumeGroup,

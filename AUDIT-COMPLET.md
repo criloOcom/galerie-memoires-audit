@@ -1,6 +1,6 @@
 # Dossier complet — Galerie Mémoires
 
-> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 23 décrivent l’état courant (révision 332b658). En cas de contradiction, ils priment. Relevé de contrôle live : 07-CONTROLE-LIVE-20261202/RELEVE.md.
+> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 23 décrivent l’état courant (révision 5747a94). En cas de contradiction, ils priment. Relevé de contrôle live : 07-CONTROLE-LIVE-20261202/RELEVE.md.
 
 Sommaire :
 - 01-ETAT-DES-LIEUX.md
@@ -34,7 +34,7 @@ Sommaire :
 **Demandeur :** Sébastien Grazide, propriétaire.
 **Date :** 2026-12-02.
 **Dépôt :** `criloOcom/galerie-memoires` (privé — ChatGPT n’y a pas accès ; tous les fichiers utiles sont dans cette archive).
-**Bêta :** `https://beta.galeriememoires.fr`, révision `332b658`, version « Application du 02/12/2026 20:23 ».
+**Bêta :** `https://beta.galeriememoires.fr`, révision `5747a94`, version « Application du 02/12/2026 21:23 ».
 **Référence qualité :** pré-production Apps Script v95.
 **Mise à jour :** la recette finale des lots A, B et C est dans [`01-DOCS/20-RECETTE-UX-FINALE.md`](01-DOCS/20-RECETTE-UX-FINALE.md). Les sections 3 et 4 ci-dessous décrivent l’état au début de l’audit ; elles sont partiellement dépassées par les lots A à C.
 
@@ -50,7 +50,7 @@ Le propriétaire ne lit pas le code : chaque conclusion doit avoir une traductio
 
 ## 1 bis. Hiérarchie des sources
 
-Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `23-RAPPORT-FINAL.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 22 priment. Le relevé de contrôle live est dans `07-CONTROLE-LIVE-20261202/RELEVE.md`. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
+Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `23-RAPPORT-FINAL.md` (révision `5747a94`) et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 22 priment. Le relevé de contrôle live est dans `07-CONTROLE-LIVE-20261202/RELEVE.md`. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
 
 ## 2. Contexte
 
@@ -1710,12 +1710,12 @@ Les lots A, B et C sont terminés du point de vue de l’implémentation et de l
 
 <!-- ===== 21-GAP-V95-BETA-ACTUALISE.md ===== -->
 
-# Écart v95 → bêta — état à la révision `332b658` (2026-12-02 19 h)
+# Écart v95 → bêta — état à la révision `5747a94` (2026-12-02 19 h)
 
 Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du 01/12. Ne pas recopier l’ancien fichier.
 
 **Source v95 :** `02-PREPROD-V95/Code.gs`, `Visite3D.html`.
-**Source bêta :** `03-CODE-BETA/site/`, déployée sur https://beta.galeriememoires.fr, révision `332b658`.
+**Source bêta :** `03-CODE-BETA/site/`, déployée sur https://beta.galeriememoires.fr, révision `5747a94`.
 **Preuve live :** `07-CONTROLE-LIVE-20261202/RELEVE.md`.
 
 ## Verdict : avons-nous tout remis du musée v95 ?
@@ -1733,7 +1733,7 @@ Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du
 | Plinthes | plan 0,14 m décalé 4 mm | boîte 18 mm, arrêt à 20 mm de la baie | **Remis** | 0 | — |
 | 817 volumes placés | `construireVolumesSalle` l. 2656 | `volumes.ts` + `architecture.ts buildVolumesSalle` : 817 placements BAT-001, vitrines, socles, tablettes de masques avec `yBaseCm` | **Remis** | 0 | — |
 | Îlots à gradins | `construireIlotsPodiumSalle` l. 2594 | `volumes.ts` SOCLE_ILOT + `architecture.ts` double marche, 6 volumes BAT-002 | **Remis** (PR #138) | 0 | — |
-| Cloisons autoportantes (masques `cloison`) | `construireCloisonsSalle` l. 2552 | `volumes.ts` CLOISON 3,20×2,48×0,22 + `architecture.ts` plinthe/chapeau/ombre/collision, masques sur face ±0,115 m — PR #141, révision `332b658`. **Comptage live : 0 volume `cloison`**, donc rien de visible aujourd’hui ; le chemin est prêt si la donnée apparaît | **Remis (code), inactif en données** | 0 | — |
+| Cloisons autoportantes | `construireCloisonsSalle` l. 2552 + `estSalleVolume` l. 81 : cloison dans **chaque salle de volumes**, inconditionnellement | Règle v95 portée fidèlement (PR #142, révision `5747a94`) : **28 salles éligibles** (BAT-001: 18, BAT-002: 4, BAT-003: 2, BAT-004: 4), chacune reçoit sa cloison 3,20×2,48×0,22 m même sans volume. Masques `cloison` pilotés par les données (**0 en live**). Collisions dynamiques retirées au déchargement de salle. Circuits v95 ne traversent aucune boîte de cloison (test déterministe). Preuve live : `cloison-autoportante: 1` en SAL-025, stable après aller-retour | **Remis** | 0 | — |
 | Éclairage, tone mapping | ACES 1,06 + lightMap 0,62 + rail + mini-spots l. 2128 | Neutral 0,98 + PMREM 0,35 + caissons dans toutes les salles | **Partiel** (choix assumé : musée blanc, caissons uniformes) | 0 | P3 décision |
 | Occlusion par portails | clip-path DOM, 1er et 2e saut | `setRoomsVisible` 2 sauts + filtrage chargement | **Remis** en équivalent maillage | 0 | — |
 | Cadres d’œuvres, recadrage 4 coins | `recadrage_` l. 881 | 6 matières, `warpOntoCanvas` 512 px | **Remis** | 0 | — |
@@ -1839,7 +1839,7 @@ La Phase 1 est livrée, testée et déployée en bêta `66026a8`. Le classeur es
 # Rapport final consolidé — Galerie Mémoires
 
 **Date :** 2026-12-02 20 h 30 Europe/Paris.
-**Révision bêta livrée :** `332b658` (« Application du 02/12/2026 20:23 »), https://beta.galeriememoires.fr.
+**Révision bêta livrée :** `5747a94` (« Application du 02/12/2026 21:23 »), https://beta.galeriememoires.fr.
 **Archive publique :** ce dépôt, `main` à jour.
 **Règle tenue sur tout le cycle :** aucune écriture dans Google Sheets, aucune suppression, aucune fusion de branche d’IDs. Le contrôle du 2 décembre prouve l’état restauré **actuel** ; il ne prétend pas qu’une restauration a été faite pendant ce cycle.
 
@@ -1853,7 +1853,7 @@ La Phase 1 est livrée, testée et déployée en bêta `66026a8`. Le classeur es
 | Tracé circuits + position caméra sur le plan | Remis | `hud.ts` `paintMinimap`, captures `ux-p1-*-plan.png` |
 | 817 volumes placés (vitrines, socles, consoles, masques muraux) | Remis | `volumes.ts`, tests 29 pass |
 | Îlots à gradins | Remis | `SOCLE_ILOT`, PR #138 |
-| **Cloisons autoportantes** | **Remis en code, inactif en données** | PR #141 ; `cloison-autoportante:1` prouvé sur fixture SAL-025 (`ux-cloison-*.png`) ; **comptage live : 0 volume `mode: cloison`** |
+| **Cloisons autoportantes** | **Remis, fidèle v95** | PR #142, révision `5747a94` : règle `estSalleVolume` portée — **28 salles éligibles** (18+4+2+4), cloison construite dans chacune même sans volume. Preuve live : `cloison-autoportante: 1` en SAL-025, stable après aller-retour (`ux-cloison-live-*.png`). Masques `cloison` pilotés par les données : **0 en live**. Captures `ux-cloison-FIXTURE-*` = fixture étiquetée |
 | Cadres de porte, plinthes, banquettes | Remis (banquettes : écart cosmétique documenté) | `walls.ts`, `architecture.ts` |
 | Occlusion par portails | Remis en équivalent maillage | `setRoomsVisible` 2 sauts |
 | Cadres d’œuvres + recadrage 4 coins | Remis | 6 matières, `warpOntoCanvas` |
@@ -1873,9 +1873,10 @@ La Phase 1 est livrée, testée et déployée en bêta `66026a8`. Le classeur es
 | #138 | Marche fluide, plan vivant, cartel direct, chevauchement, îlots, `fresh=1` | 72 tests, captures `ux-p1-*` |
 | #139 | Lisibilité marqueur/plan | capture |
 | #140 | Marqueur traçable `data-walk` | événement observé puis effacé |
-| #141 | Cloisons autoportantes v95 | 79 tests Bun, preuve fixture + collision |
+| #141 | Cloisons autoportantes v95 (chemin données) | 79 tests Bun, preuve fixture + collision |
+| #142 | Fidélité v95 : cloison inconditionnelle par salle éligible + collisions retirées au déchargement de salle | 55 tests Bun (incl. `cloisons-v95.test.mjs` : règle estSalleVolume, 28 salles, non-traversée des circuits, collision bloquante, cycle sans résidu), preuve live SAL-025 stable en aller-retour |
 
-CI : « Tests, construction et propreté » + « Parité décor » **pass** sur chaque PR. Build **1 543 pages**. Tests finaux : **79 Bun + 5 Node, 0 échec**.
+CI : « Tests, construction et propreté » + « Parité décor » **pass** sur chaque PR. Build **1 543 pages**. Tests finaux : **55 tests Bun sur 8 fichiers + 5 Node, 0 échec** (94 au total avec volumes/circuits).
 
 ## Bloc 3 — Vérifié sur les données live (lecture seule, 2026-12-02 17 h 08–17 h 13 UTC)
 
@@ -1888,6 +1889,10 @@ Relevé complet et réponses brutes horodatées : [`07-CONTROLE-LIVE-20261202/RE
 • Snapshot bêta : BAT-001 = 168 murs / 622 accrochages / 55 jonctions / 817 volumes / 232 `yBaseCm`, source `classeur`.
 • Comptage live des volumes `cloison` : **0**.
 • Branche `fix/ids-mur-bibliotheque` : **non fusionnée**, incompatible avec le schéma vivant. Décision actée : les clés `BET1W…BET1E` actuelles suffisent ; le sujet `MuRbW001…E001` est clos côté bêta. Toute écriture future dans la bibliothèque exigerait un GO écrit explicite + sauvegarde complète préalable, jamais d’append sur A1.
+
+## Décision actée — sémantique cloison
+
+**Choix retenu : fidélité v95.** La cloison architecturale est construite dans chaque salle répondant à la règle `estSalleVolume` (catégorie Art Africain / Sculptures Contemporaines, ou ethnies renseigné, ou id SAL-025…SAL-041), **indépendamment des volumes présents** — 28 salles au total. Seuls les masques fixés sur la cloison restent pilotés par les données (`mode: cloison`, **0 en live** à ce jour). Les collisions dynamiques (cloison, vitrines, îlots) sont désormais retirées au déchargement de la salle : aucun fantôme, aucun doublon en allers-retours.
 
 ## Bloc 4 — Volontairement hors périmètre
 

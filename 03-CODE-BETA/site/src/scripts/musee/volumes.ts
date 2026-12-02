@@ -230,6 +230,20 @@ export function placerVolumes(
   return out;
 }
 
+/**
+ * Règle v95 `estSalleVolume` (`Visite3D.html` l. 81) : une salle de volumes a
+ * `categorie` = Art Africain / Sculptures Contemporaines, ou `ethnies`
+ * renseigné, ou un id SAL-025…SAL-041. La cloison y est construite
+ * inconditionnellement, même sans aucun volume.
+ */
+export function estSalleVolume(room: { id: string; categorie?: string; ethnies?: string }): boolean {
+  if (!room) return false;
+  const cat = String(room.categorie || '');
+  if (cat === 'Art Africain' || cat === 'Sculptures Contemporaines') return true;
+  if (room.ethnies) return true;
+  return /^SAL-0(2[5-9]|3[0-9]|4[01])$/.test(String(room.id || ''));
+}
+
 /** Salles qui possèdent au moins un masque sur cloison (v95 : cloison par salle de volumes). */
 export function sallesAvecCloison(placements: VolumePlacement[]): string[] {
   const salles = new Set<string>();
