@@ -1,6 +1,8 @@
 # Preuve CI — dépôt privé de production
 
-Le dépôt public d’audit est un snapshot de relecture ; il ne contient pas toutes les données nécessaires au build. Les exécutions réelles ont lieu dans le dépôt privé `criloOcom/galerie-memoires`.
+Le dépôt public d’audit est un **snapshot de relecture**, pas un environnement exécutable : il ne contient pas toutes les données runtime, les médias ni la configuration de déploiement.
+
+Le workflow public a été retiré pour ne pas laisser croire qu’il valide ce snapshot. Les exécutions réelles ont lieu dans le dépôt privé `criloOcom/galerie-memoires`.
 
 | PR | Vérification | Résultat |
 | --- | --- | --- |
@@ -9,6 +11,4 @@ Le dépôt public d’audit est un snapshot de relecture ; il ne contient pas to
 | #122 | Tests, construction et propreté | pass |
 | #122 | Parité décor pré-prod → site natif | pass |
 
-Le workflow correspondant est fourni dans `.github/workflows/verifier.yml`. La commande Bun inclut visite-live, salles-sheets-write, sheet-layout, recadrage et LQIP.
-
-Les résultats détaillés restent consultables par le propriétaire dans le dépôt privé ; ils ne sont pas rejoués dans ce dépôt public.
+La commande Bun de la CI privée inclut visite-live, salles-sheets-write, sheet-layout, recadrage et LQIP. Les résultats détaillés restent consultables par le propriétaire dans le dépôt privé.
