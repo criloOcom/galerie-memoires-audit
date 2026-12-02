@@ -131,10 +131,20 @@ describe('snapshot vivant de la visite', () => {
     const l = live();
     const mur = 'MUR-0005';
     l.murs = l.murs.filter((m) => m.id !== mur);
+    l.inactifs = { murs: new Set([mur]), accrochages: new Set(), jonctions: new Set() };
     const fusion = mergeBat(base, l, 'BAT-001');
     expect(fusion.murs.some((m) => m.id === mur)).toBe(false);
     expect(fusion.accrochages.every((a) => a.mur !== mur)).toBe(true);
     expect(fusion.jonctions.every((j) => j.murA !== mur && j.murB !== mur)).toBe(true);
+  });
+
+  test('une lecture active incomplète sans statut inactif est refusée', () => {
+    const l = live();
+    l.murs = l.murs.slice(0, Math.ceil(base.murs.length * 0.9));
+    l.inactifs = { murs: [], accrochages: [], jonctions: [] };
+    const fusion = mergeBat(base, l, 'BAT-001');
+    expect(fusion.snapshot.source).toBe('fige');
+    expect(fusion.murs).toEqual(base.murs);
   });
 
   test('un onglet Accrochage vide ne vide jamais les œuvres', () => {

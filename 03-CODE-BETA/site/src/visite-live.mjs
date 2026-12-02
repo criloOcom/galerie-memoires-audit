@@ -130,14 +130,18 @@ function surcharge(row, index, betaKey, historiqueKey, fallback = '') {
   return beta !== '' ? beta : reader(row, index, historiqueKey) || fallback;
 }
 
-export function parseMurs(values) {
+export function parseMursStatut(values) {
   const index = indexKeys(values);
   const rows = Array.isArray(values) ? values.slice(4) : [];
   const out = [];
+  const inactifs = new Set();
   for (const row of rows) {
     const id = reader(row, index, MUR_KEYS.id);
     if (!id || id.startsWith('-')) continue;
-    if (!estActif(reader(row, index, MUR_KEYS.actif))) continue;
+    if (!estActif(reader(row, index, MUR_KEYS.actif))) {
+      inactifs.add(id);
+      continue;
+    }
     const largeur = clamp(nombre(surcharge(row, index, MUR_KEYS.betaLargeur, MUR_KEYS.largeur), 600), 200, 3000);
     let arche = clamp(nombre(surcharge(row, index, MUR_KEYS.betaArche, MUR_KEYS.arche), 0), 0, 2000);
     if (arche > largeur - 120) arche = 0;
@@ -162,17 +166,25 @@ export function parseMurs(values) {
       batimentId: reader(row, index, MUR_KEYS.batimentId)
     });
   }
-  return out;
+  return { actifs: out, inactifs };
 }
 
-export function parseAccrochages(values) {
+export function parseMurs(values) {
+  return parseMursStatut(values).actifs;
+}
+
+export function parseAccrochagesStatut(values) {
   const index = indexKeys(values);
   const rows = Array.isArray(values) ? values.slice(4) : [];
   const out = [];
+  const inactifs = new Set();
   for (const row of rows) {
     const id = reader(row, index, ACCROCHAGE_KEYS.id);
     if (!id || id.startsWith('-')) continue;
-    if (!estActif(reader(row, index, ACCROCHAGE_KEYS.actif))) continue;
+    if (!estActif(reader(row, index, ACCROCHAGE_KEYS.actif))) {
+      inactifs.add(id);
+      continue;
+    }
     const mur = reader(row, index, ACCROCHAGE_KEYS.mur);
     const oeuvre = reader(row, index, ACCROCHAGE_KEYS.oeuvre);
     if (!mur || !oeuvre) continue;
@@ -188,7 +200,11 @@ export function parseAccrochages(values) {
       cadre: reader(row, index, ACCROCHAGE_KEYS.cadre) || 'ocre-galerie'
     });
   }
-  return out;
+  return { actifs: out, inactifs };
+}
+
+export function parseAccrochages(values) {
+  return parseAccrochagesStatut(values).actifs;
 }
 
 export function parseVolumes(values) {
@@ -221,14 +237,18 @@ export function parseVolumes(values) {
   return out;
 }
 
-export function parseJonctions(values) {
+export function parseJonctionsStatut(values) {
   const index = indexKeys(values);
   const rows = Array.isArray(values) ? values.slice(4) : [];
   const out = [];
+  const inactifs = new Set();
   for (const row of rows) {
     const id = reader(row, index, JONCTION_KEYS.id);
     if (!id || id.startsWith('-')) continue;
-    if (!estActif(reader(row, index, JONCTION_KEYS.actif))) continue;
+    if (!estActif(reader(row, index, JONCTION_KEYS.actif))) {
+      inactifs.add(id);
+      continue;
+    }
     const murA = reader(row, index, JONCTION_KEYS.murA);
     if (!murA) continue;
     const decalageRaw = reader(row, index, JONCTION_KEYS.decalage);
@@ -244,7 +264,11 @@ export function parseJonctions(values) {
       batimentId: reader(row, index, JONCTION_KEYS.batimentId)
     });
   }
-  return out;
+  return { actifs: out, inactifs };
+}
+
+export function parseJonctions(values) {
+  return parseJonctionsStatut(values).actifs;
 }
 
 /**
@@ -282,6 +306,14 @@ export function mergeBat(base, live, batId) {
   }
   if (!murs.length) return { ...base, snapshot: { source: 'fige', reason: 'aucun mur du bâtiment', at: new Date().toISOString() } };
 
+  const inactifsMurs = new Set(Array.from(live?.inactifs?.murs || [], String));
+  const manquantsMurs = base.murs.filter(
+    (m) => !vus.has(String(m.id)) && !inactifsMurs.has(String(m.id))
+  );
+  if (manquantsMurs.length) {
+    return { ...base, snapshot: { source: 'fige', reason: 'murs absents non expliqués', at: new Date().toISOString() } };
+  }
+
   // Les murs du fichier figé qui ne sont plus actifs dans le classeur disparaissent.
   // (archivage : la ligne existe toujours, elle n'est simplement plus publiée)
   const idsMurs = new Set(murs.map((m) => String(m.id)));
@@ -295,6 +327,17 @@ export function mergeBat(base, live, batId) {
   if (accrochages.length < (base.accrochages || []).length * 0.5) {
     return { ...base, snapshot: { source: 'fige', reason: 'accrochages absents ou incomplets', at: new Date().toISOString() } };
   }
+  const vusAcc = new Set(accrochages.map((a) => String(a.id)));
+  const inactifsAcc = new Set(Array.from(live?.inactifs?.accrochages || [], String));
+  const manquantsAcc = (base.accrochages || []).filter(
+    (a) =>
+      !vusAcc.has(String(a.id)) &&
+      !inactifsAcc.has(String(a.id)) &&
+      !inactifsMurs.has(String(a.mur))
+  );
+  if (manquantsAcc.length) {
+    return { ...base, snapshot: { source: 'fige', reason: 'accrochages absents non expliqués', at: new Date().toISOString() } };
+  }
 
   const baseJons = new Map((base.jonctions || []).map((j) => [String(j.id), j]));
   const jonctions = liveJons
@@ -307,6 +350,18 @@ export function mergeBat(base, live, batId) {
 
   if ((base.jonctions || []).length > 0 && jonctions.length < (base.jonctions || []).length * 0.5) {
     return { ...base, snapshot: { source: 'fige', reason: 'jonctions absentes ou incomplètes', at: new Date().toISOString() } };
+  }
+  const vusJon = new Set(jonctions.map((j) => String(j.id)));
+  const inactifsJon = new Set(Array.from(live?.inactifs?.jonctions || [], String));
+  const manquantsJon = (base.jonctions || []).filter(
+    (j) =>
+      !vusJon.has(String(j.id)) &&
+      !inactifsJon.has(String(j.id)) &&
+      !inactifsMurs.has(String(j.murA)) &&
+      (!j.murB || !inactifsMurs.has(String(j.murB)))
+  );
+  if (manquantsJon.length) {
+    return { ...base, snapshot: { source: 'fige', reason: 'jonctions absentes non expliquées', at: new Date().toISOString() } };
   }
 
   const liveVols = Array.isArray(live?.volumes) ? live.volumes : [];

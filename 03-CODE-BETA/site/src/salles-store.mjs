@@ -121,13 +121,17 @@ async function ecrireCle(sheets, gid, key, row, value) {
 }
 
 async function restaurerCellules(sheets, cellules) {
+  let ok = true;
   for (const c of cellules) {
     try {
       await ecrireCle(sheets, c.gid, c.key, c.row, c.ancienne);
+      const relu = await lireCle(sheets, c.gid, c.key, c.row);
+      if (String(relu) !== String(c.ancienne)) ok = false;
     } catch {
-      /* restauration au mieux : le journal garde l'intention */
+      ok = false;
     }
   }
+  return ok;
 }
 
 /** Valeur bêta si renseignée, sinon valeur historique. */
@@ -361,20 +365,39 @@ export async function moveAccrochage(accroId, targetMurId, actor = 'admin', shee
     };
   }
 
+  const ancienneCellule = liveSource || ancienne;
   try {
     await ecrireCle(sheets, SHEET_GIDS.accrochage, SALLES_IDS.accroMur, accro.row, target);
     const verify = await lireCle(sheets, SHEET_GIDS.accrochage, SALLES_IDS.accroMur, accro.row);
     if (verify !== target) {
+      const restaure = await restaurerCellules(sheets, [
+        { gid: SHEET_GIDS.accrochage, key: SALLES_IDS.accroMur, row: accro.row, ancienne: ancienneCellule }
+      ]);
       await markLatestJournalCancelled(journalId, 'relecture incohérente');
-      return { status: 502, error: 'Écriture Accrochage refusée : relecture incohérente.' };
+      return {
+        status: 502,
+        rollback: restaure ? 'ok' : 'unverified',
+        error: restaure
+          ? 'Écriture Accrochage refusée : ancienne valeur restaurée.'
+          : 'Écriture Accrochage refusée et restauration non prouvée : état à vérifier.'
+      };
     }
   } catch {
+    const restaure = await restaurerCellules(sheets, [
+      { gid: SHEET_GIDS.accrochage, key: SALLES_IDS.accroMur, row: accro.row, ancienne: ancienneCellule }
+    ]);
     try {
       await markLatestJournalCancelled(journalId, 'écriture classeur refusée');
     } catch {
       /* best effort */
     }
-    return { status: 502, error: 'Écriture Accrochage refusée.' };
+    return {
+      status: 502,
+      rollback: restaure ? 'ok' : 'unverified',
+      error: restaure
+        ? 'Écriture Accrochage refusée : ancienne valeur restaurée.'
+        : 'Écriture Accrochage refusée et restauration non prouvée : état à vérifier.'
+    };
   }
 
   // Rafraîchir le plan mémoire seulement après écriture classeur réussie (#32).
@@ -550,12 +573,18 @@ export async function resetAccrochagePosition(accroId, actor = 'admin', sheets =
     ]);
     if (lx !== '' || ly !== '') throw new Error('relecture incohérente');
   } catch {
-    await restaurerCellules(sheets, [
+    const restaure = await restaurerCellules(sheets, [
       { ...BETA_COLUMNS.accrochageX, row: accro.row, ancienne: bx },
       { ...BETA_COLUMNS.accrochageY, row: accro.row, ancienne: by }
     ]);
     try { await markLatestJournalCancelled(journalId, 'effacement refusé'); } catch {}
-    return { status: 502, error: 'Effacement de la position refusé.' };
+    return {
+      status: 502,
+      rollback: restaure ? 'ok' : 'unverified',
+      error: restaure
+        ? 'Effacement de la position refusé. Aucune modification conservée.'
+        : 'Effacement refusé et restauration non prouvée : état à vérifier.'
+    };
   }
 
   delete accro.x;
@@ -666,13 +695,22 @@ export async function setAccrochagePosition(accroId, xValue, yValue, actor = 'ad
       if (relu !== c.nouvelle) throw new Error('relecture incohérente');
     }
   } catch {
-    await restaurerCellules(sheets, ecrites.map((c) => ({ ...c.beta, row: accro.row, ancienne: c.ancienne })));
+    const restaure = await restaurerCellules(
+      sheets,
+      ecrites.map((c) => ({ ...c.beta, row: accro.row, ancienne: c.ancienne }))
+    );
     try {
       await markLatestJournalCancelled(journalId, 'écriture ou relecture refusée');
     } catch {
       /* trace au mieux */
     }
-    return { status: 502, error: 'Écriture de la position refusée. Aucune modification conservée.' };
+    return {
+      status: 502,
+      rollback: restaure ? 'ok' : 'unverified',
+      error: restaure
+        ? 'Écriture de la position refusée. Aucune modification conservée.'
+        : 'Écriture refusée et restauration non prouvée : état à vérifier.'
+    };
   }
 
   accro.x = x;
@@ -743,8 +781,12 @@ export async function setMurChamps(murId, champs = {}, actor = 'admin', sheets =
 
   for (const [cle, meta] of Object.entries(opts.expected || {})) {
     if (!mapping[cle]) continue;
-    const actuel = entier(actuels[cle]?.valeur, NaN);
-    if (entier(meta) !== actuel) {
+    const actuel = actuels[cle]?.valeur ?? '';
+    const identique =
+      cle === 'enduit'
+        ? String(meta ?? '').trim() === String(actuel).trim()
+        : entier(meta, NaN) === entier(actuel, NaN);
+    if (!identique) {
       return { status: 409, error: `Conflit : ${cle} a changé.`, conflit: true, champ: mapping[cle].beta.key, actuel };
     }
   }
@@ -790,13 +832,22 @@ export async function setMurChamps(murId, champs = {}, actor = 'admin', sheets =
       if (String(relu) !== String(c.nouvelle)) throw new Error('relecture incohérente');
     }
   } catch {
-    await restaurerCellules(sheets, ecrites.map((c) => ({ ...c.beta, row: mur.row, ancienne: c.ancienne })));
+    const restaure = await restaurerCellules(
+      sheets,
+      ecrites.map((c) => ({ ...c.beta, row: mur.row, ancienne: c.ancienne }))
+    );
     try {
       await markLatestJournalCancelled(journalId, 'écriture ou relecture refusée');
     } catch {
       /* trace au mieux */
     }
-    return { status: 502, error: 'Écriture du mur refusée. Aucune modification conservée.' };
+    return {
+      status: 502,
+      rollback: restaure ? 'ok' : 'unverified',
+      error: restaure
+        ? 'Écriture du mur refusée. Aucune modification conservée.'
+        : 'Écriture refusée et restauration non prouvée : état à vérifier.'
+    };
   }
 
   Object.assign(mur, futurs);

@@ -367,7 +367,7 @@ test('setMurChamps écrit S/T/U/V/W et refuse la cimaise hors hauteur', async ()
   });
 
   const result = await setMurChamps(mur.id, { largeur: 1250, enduit: 'bleu-nuit' }, 'preuve', sheets, {
-    expected: { largeur: 1200 }
+    expected: { largeur: 1200, hauteur: 330, cimaise: 158, arche: 0, enduit: 'blanc-mat' }
   });
   assert.equal(result.status, 200, JSON.stringify(result));
   const writes = sheets.calls.filter((c) => c.op === 'write');
@@ -376,6 +376,11 @@ test('setMurChamps écrit S/T/U/V/W et refuse la cimaise hors hauteur', async ()
   assert.equal(writes.find((w) => w.a1 === `W${mur.row}`).value, 'bleu-nuit');
 
   const avant = sheets.calls.filter((c) => c.op === 'write').length;
+  const conflitEnduit = await setMurChamps(mur.id, { enduit: 'bleu-nuit' }, 'preuve', sheets, {
+    expected: { enduit: 'vert-empire' }
+  });
+  assert.equal(conflitEnduit.status, 409);
+
   const invalide = await setMurChamps(mur.id, { cimaise: 300 }, 'preuve', sheets);
   assert.equal(invalide.status, 400);
   assert.equal(sheets.calls.filter((c) => c.op === 'write').length, avant);
@@ -396,4 +401,42 @@ test('resetAccrochagePosition efface L/M et laisse la position historique', asyn
   assert.equal(sheets.cells.get(key(SHEET_GIDS.accrochage, `M${accro.row}`)), '');
   const writes = sheets.calls.filter((c) => c.op === 'write');
   assert.deepEqual(writes.map((w) => w.a1).sort(), [`L${accro.row}`, `M${accro.row}`].sort());
+});
+
+
+test('moveAccrochage restaure l’ancienne valeur si la relecture diverge', async () => {
+  const seed = __seedPlan();
+  await __replacePlanForTests(structuredClone(seed));
+  const active = pickMovable(seed);
+  const dest = pickDest(seed, active.murId);
+  assert.ok(active && dest);
+
+  let valeur = active.murId;
+  let ecritures = 0;
+  const sheets = {
+    calls: [],
+    async columnFor(gid, key) {
+      const col = COLONNES[Number(gid)]?.[String(key)];
+      if (!col) throw new Error('colonne inconnue');
+      return col;
+    },
+    async readCell(gid, a1) {
+      if (Number(gid) === SHEET_GIDS.accrochage && a1 === `B${active.row}`) {
+        return ecritures === 1 ? 'MUR-BIDON' : valeur;
+      }
+      if (Number(gid) === SHEET_GIDS.mur && a1.startsWith('Q')) return 'TRUE';
+      return '';
+    },
+    async writeCell(gid, a1, v) {
+      if (Number(gid) === SHEET_GIDS.accrochage && a1 === `B${active.row}`) {
+        valeur = String(v);
+        ecritures += 1;
+      }
+    }
+  };
+  const result = await moveAccrochage(active.id, dest.id, 'preuve', sheets);
+  assert.equal(result.status, 502);
+  assert.equal(result.rollback, 'ok');
+  assert.equal(valeur, active.murId);
+  assert.equal(ecritures, 2);
 });

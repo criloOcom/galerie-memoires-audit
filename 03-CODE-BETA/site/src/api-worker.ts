@@ -39,7 +39,13 @@ import {
   setMurChamps,
   WRITABLE_COLUMNS
 } from './salles-store.mjs';
-import { mergeBat, parseMurs, parseAccrochages, parseJonctions, parseVolumes } from './visite-live.mjs';
+import {
+  mergeBat,
+  parseMursStatut,
+  parseAccrochagesStatut,
+  parseJonctionsStatut,
+  parseVolumes
+} from './visite-live.mjs';
 import { detecterLigneMarqueurs } from './sheet-layout.mjs';
 import { rangeIn, SHEET_GIDS, sheetTitlesFromMetadata } from './sheet-ids.mjs';
 import { rateLimitAdmin, withSecurityHeaders } from './security-headers';
@@ -1879,7 +1885,16 @@ function createSallesSheetsBridge(env: Env) {
  * Jonction, superposée au fichier figé du bâtiment. Aucune écriture classeur.
  * Cache mémoire 60 s + cache HTTP 60 s ; le repli est le fichier figé.
  */
-let liveSheetsCache: { at: number; promise: Promise<{ murs: unknown[]; accrochages: unknown[]; jonctions: unknown[]; volumes: unknown[] }> } | null = null;
+let liveSheetsCache: {
+  at: number;
+  promise: Promise<{
+    murs: unknown[];
+    accrochages: unknown[];
+    jonctions: unknown[];
+    volumes: unknown[];
+    inactifs: { murs: string[]; accrochages: string[]; jonctions: string[] };
+  }>;
+} | null = null;
 
 async function readSheetRange(env: Env, gid: number, suffix: string, id: string): Promise<unknown[][]> {
   const titles = await loadSheetTitles(env);
@@ -1898,15 +1913,28 @@ function getLiveSheets(env: Env) {
       readSheetRange(env, SHEET_GIDS.jonction, 'A:J', 'live-jon'),
       readSheetRange(env, SHEET_GIDS.volume, 'A:M', 'live-vol').catch(() => [])
     ]);
-    const murs = parseMurs(murV);
-    const accrochages = parseAccrochages(accV);
-    const jonctions = parseJonctions(jonV);
+    const mursStatut = parseMursStatut(murV);
+    const accStatut = parseAccrochagesStatut(accV);
+    const jonStatut = parseJonctionsStatut(jonV);
     const volumes = parseVolumes(volV);
+    const murs = mursStatut.actifs;
+    const accrochages = accStatut.actifs;
+    const jonctions = jonStatut.actifs;
     // Atomicité : les trois onglets structurants doivent être exploitables.
     if (!murs.length || !accrochages.length || !jonctions.length) {
       throw new Error('Lecture classeur incomplète : snapshot figé conservé.');
     }
-    return { murs, accrochages, jonctions, volumes };
+    return {
+      murs,
+      accrochages,
+      jonctions,
+      volumes,
+      inactifs: {
+        murs: [...mursStatut.inactifs],
+        accrochages: [...accStatut.inactifs],
+        jonctions: [...jonStatut.inactifs]
+      }
+    };
   })();
   liveSheetsCache = { at: now, promise };
   // Un échec ne doit pas empoisonner le cache pendant 60 s.
@@ -1918,6 +1946,10 @@ function getLiveSheets(env: Env) {
 
 /** Purge le cache local des quatre snapshots (après une écriture admin). */
 async function purgeVisiteCache(): Promise<void> {
+  // Invalider la lecture mémoire ET le cache HTTP : sinon une requête juste
+  // après l'écriture peut remettre l'ancienne lecture en cache.
+  liveSheetsCache = null;
+  adminBatsCache = null;
   try {
     if (typeof caches === 'undefined') return;
     await Promise.all(
