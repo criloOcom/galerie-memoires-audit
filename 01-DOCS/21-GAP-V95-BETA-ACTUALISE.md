@@ -1,9 +1,9 @@
-# Écart v95 → bêta — état à la révision `66026a8` (2026-12-02 19 h)
+# Écart v95 → bêta — état à la révision `332b658` (2026-12-02 19 h)
 
 Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du 01/12. Ne pas recopier l’ancien fichier.
 
 **Source v95 :** `02-PREPROD-V95/Code.gs`, `Visite3D.html`.
-**Source bêta :** `03-CODE-BETA/site/`, déployée sur https://beta.galeriememoires.fr, révision `66026a8`.
+**Source bêta :** `03-CODE-BETA/site/`, déployée sur https://beta.galeriememoires.fr, révision `332b658`.
 **Preuve live :** `07-CONTROLE-LIVE-20261202/RELEVE.md`.
 
 ## Verdict : avons-nous tout remis du musée v95 ?
@@ -21,7 +21,7 @@ Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du
 | Plinthes | plan 0,14 m décalé 4 mm | boîte 18 mm, arrêt à 20 mm de la baie | **Remis** | 0 | — |
 | 817 volumes placés | `construireVolumesSalle` l. 2656 | `volumes.ts` + `architecture.ts buildVolumesSalle` : 817 placements BAT-001, vitrines, socles, tablettes de masques avec `yBaseCm` | **Remis** | 0 | — |
 | Îlots à gradins | `construireIlotsPodiumSalle` l. 2594 | `volumes.ts` SOCLE_ILOT + `architecture.ts` double marche, 6 volumes BAT-002 | **Remis** (PR #138) | 0 | — |
-| Cloisons autoportantes (masques `cloison`) | `construireCloisonsSalle` l. 2552 | non portées ; mode `cloison` traité comme socle | **Non remis** | 2 h | P1 |
+| Cloisons autoportantes (masques `cloison`) | `construireCloisonsSalle` l. 2552 | `volumes.ts` CLOISON 3,20×2,48×0,22 + `architecture.ts` plinthe/chapeau/ombre/collision, masques sur face ±0,115 m — PR #141, révision `332b658`. **Comptage live : 0 volume `cloison`**, donc rien de visible aujourd’hui ; le chemin est prêt si la donnée apparaît | **Remis (code), inactif en données** | 0 | — |
 | Éclairage, tone mapping | ACES 1,06 + lightMap 0,62 + rail + mini-spots l. 2128 | Neutral 0,98 + PMREM 0,35 + caissons dans toutes les salles | **Partiel** (choix assumé : musée blanc, caissons uniformes) | 0 | P3 décision |
 | Occlusion par portails | clip-path DOM, 1er et 2e saut | `setRoomsVisible` 2 sauts + filtrage chargement | **Remis** en équivalent maillage | 0 | — |
 | Cadres d’œuvres, recadrage 4 coins | `recadrage_` l. 881 | 6 matières, `warpOntoCanvas` 512 px | **Remis** | 0 | — |
@@ -38,7 +38,6 @@ Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du
 
 ## Ce qui reste ouvert, par ordre
 
-1. **Cloisons autoportantes** pour les masques en mode `cloison` (P1, 2 h).
 2. **Textures de mur J/K** : attendre des valeurs réelles dans le classeur, puis brancher ou documenter (P2).
 3. **Rail + mini-spots vs caissons** : décision esthétique à documenter, pas un bug (P3).
 4. **Banquettes du hall** : position et ton (P3, 15 min).

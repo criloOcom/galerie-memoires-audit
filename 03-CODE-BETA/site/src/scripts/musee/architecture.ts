@@ -38,7 +38,10 @@ import {
   TABLETTE_DEBORD,
   TABLETTE_EPAISSEUR,
   TABLETTE_LARGEUR_MIN,
+  CLOISON,
+  CLOISON_FACE,
   placerVolumes,
+  sallesAvecCloison,
   type VolumeJson,
   type VolumePlacement
 } from './volumes';
@@ -264,6 +267,8 @@ type MateriauxVolumes = {
   verre: THREE.Material;
   cadreVitre: THREE.Material;
   ombre: THREE.Material;
+  cloison: THREE.Material;
+  plintheCloison: THREE.Material;
 };
 
 /**
@@ -281,13 +286,57 @@ function buildVolumesSalle(
   billboards: THREE.Mesh[],
   volumeGroups: THREE.Group[]
 ): void {
+  // Cloison autoportante centrale v95, si la salle contient des masques 'cloison'.
+  if (placements.some((v) => v.surCloison)) {
+    const clW = CLOISON.w;
+    const clH = CLOISON.h;
+    const clD = CLOISON.d;
+    const grpC = new THREE.Group();
+    grpC.position.set(room.xM, 0, room.zM);
+    grpC.userData = { type: 'cloison-autoportante', roomId: room.id };
+    volumeGroups.push(grpC);
+
+    const ombMat = new THREE.MeshBasicMaterial({
+      map: (mats.ombre as THREE.MeshStandardMaterial).map ?? null,
+      transparent: true,
+      opacity: 0.65,
+      depthWrite: false,
+      fog: false
+    });
+    ombMat.userData = { unique: true };
+    const omb = new THREE.Mesh(new THREE.PlaneGeometry(clW + 0.7, clD + 0.7), ombMat);
+    omb.rotation.x = -Math.PI / 2;
+    omb.position.set(0, 0.007, 0);
+    grpC.add(omb);
+
+    const plinthe = new THREE.Mesh(new THREE.BoxGeometry(clW + 0.01, 0.11, clD + 0.01), mats.plintheCloison);
+    plinthe.position.set(0, 0.055, 0);
+    grpC.add(plinthe);
+
+    const corps = new THREE.Mesh(new THREE.BoxGeometry(clW, clH - 0.11, clD), mats.cloison);
+    corps.position.set(0, 0.11 + (clH - 0.11) * 0.5, 0);
+    grpC.add(corps);
+
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(clW + 0.02, 0.025, clD + 0.02), mats.plintheCloison);
+    cap.position.set(0, clH + 0.012, 0);
+    grpC.add(cap);
+
+    group.add(grpC);
+    collisions.push(
+      { x1: room.xM - clW / 2, z1: room.zM - clD / 2, x2: room.xM + clW / 2, z2: room.zM - clD / 2 },
+      { x1: room.xM + clW / 2, z1: room.zM - clD / 2, x2: room.xM + clW / 2, z2: room.zM + clD / 2 },
+      { x1: room.xM + clW / 2, z1: room.zM + clD / 2, x2: room.xM - clW / 2, z2: room.zM + clD / 2 },
+      { x1: room.xM - clW / 2, z1: room.zM + clD / 2, x2: room.xM - clW / 2, z2: room.zM - clD / 2 }
+    );
+  }
+
   for (const v of placements) {
     const grp = new THREE.Group();
     grp.position.set(v.x, 0, v.z);
     volumeGroups.push(grp);
     grp.rotation.y = v.rotationY;
     grp.userData = {
-      type: v.surMur ? 'volume-masque' : v.mode === 'ilot' ? 'volume-ilot' : v.vitrine ? 'volume-vitrine' : 'volume-socle',
+      type: v.surMur || v.surCloison ? 'volume-masque' : v.mode === 'ilot' ? 'volume-ilot' : v.vitrine ? 'volume-vitrine' : 'volume-socle',
       roomId: room.id,
       oeuvreId: v.oeuvreId
     };
@@ -302,7 +351,7 @@ function buildVolumesSalle(
     });
     mat.userData = { unique: true };
 
-    if (v.surMur) {
+    if (v.surMur || v.surCloison) {
       const tabW = Math.max(TABLETTE_LARGEUR_MIN, v.wObjM + TABLETTE_DEBORD);
       const tablette = new THREE.Mesh(
         new THREE.BoxGeometry(tabW, TABLETTE_EPAISSEUR, 0.22),
@@ -885,7 +934,9 @@ export async function buildBat001World(): Promise<BuiltWorld> {
     tige: matTige,
     verre: matVerre,
     cadreVitre: matCadreVitre,
-    ombre: matOmbreVolume
+    ombre: matOmbreVolume,
+    cloison: new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.86, metalness: 0.02 }),
+    plintheCloison: new THREE.MeshStandardMaterial({ color: 0x3b3630, roughness: 0.54, metalness: 0.14 })
   };
   const cadresMats = new Map<string, THREE.Material>();
   for (const c of (bat.cadres || []) as { id?: string; hex?: string }[]) {

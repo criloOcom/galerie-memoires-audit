@@ -16,11 +16,15 @@ import { join } from 'node:path';
 import {
   MASQUE_LIFT,
   MASQUE_Y_BASE_DEFAUT,
+  CLOISON,
+  CLOISON_FACE,
+  CLOISON_Y_BASE,
   SOCLE_ILOT,
   SOCLE_STATUE,
   SOCLE_TABOURET,
   SOCLE_VITRINE,
   compterVolumes,
+  sallesAvecCloison,
   hauteurObjet,
   largeurObjet,
   placerVolumes,
@@ -254,5 +258,93 @@ describe('placerVolumes — îlot à gradins', () => {
     expect(p.socleH).toBe(SOCLE_ILOT.h);
     expect(p.topY).toBe(SOCLE_ILOT.h);
     expect(p.socleW).toBeGreaterThanOrEqual(SOCLE_ILOT.w);
+  });
+});
+
+describe('placerVolumes — cloisons autoportantes v95', () => {
+  const modele = (over = {}) => ({
+    id: 'VOL-CLOISON-1',
+    oeuvreId: 'OEUVRE-CLOISON',
+    pieceId: 'SAL-025',
+    type: 'masque',
+    mode: 'cloison',
+    posX: 0,
+    posZ: 0,
+    uCm: 120,
+    murOrient: 'south',
+    hauteurCm: 40,
+    urlPng: '',
+    ...over
+  });
+
+  test('un masque cloison est placé sur la face sud à +0,115 m du centre', () => {
+    const [p] = placerVolumes([modele()], roomsById);
+    const r = roomsById['SAL-025'];
+    expect(p.surCloison).toBe(true);
+    expect(p.mode).toBe('cloison');
+    expect(p.x).toBeCloseTo(r.xM + 1.2, 5);
+    expect(p.z).toBeCloseTo(r.zM + CLOISON_FACE, 5);
+    expect(p.rotationY).toBe(0);
+    expect(p.yBase).toBeCloseTo(CLOISON_Y_BASE, 5);
+  });
+
+  test('face nord : décalage négatif et rotation de 180°', () => {
+    const [p] = placerVolumes([modele({ murOrient: 'north', uCm: -80 })], roomsById);
+    const r = roomsById['SAL-025'];
+    expect(p.z).toBeCloseTo(r.zM - CLOISON_FACE, 5);
+    expect(p.x).toBeCloseTo(r.xM - 0.8, 5);
+    expect(p.rotationY).toBeCloseTo(Math.PI, 5);
+  });
+
+  test('yBaseCm prioritaire, borné sous le plafond', () => {
+    const [p] = placerVolumes([modele({ yBaseCm: 90 })], roomsById);
+    expect(p.yBase).toBeCloseTo(0.9, 5);
+    const [haut] = placerVolumes([modele({ yBaseCm: 9999 })], roomsById);
+    const r = roomsById['SAL-025'];
+    expect(haut.yBase).toBeLessThanOrEqual(r.hM);
+  });
+
+  test('sallesAvecCloison ne rend que les salles concernées', () => {
+    const placements = placerVolumes(
+      [modele(), modele({ id: 'VOL-CLOISON-2', pieceId: 'SAL-026', murOrient: 'north' }), ...BAT.volumes],
+      roomsById
+    );
+    const salles = sallesAvecCloison(placements);
+    expect(salles).toContain('SAL-025');
+    expect(salles).toContain('SAL-026');
+    expect(salles.length).toBe(2);
+    expect(compterVolumes(placements)['cloison']).toBe(2);
+  });
+
+  test('aucune cloison sans masque cloison (donnée live actuelle : 0)', () => {
+    expect(sallesAvecCloison(PLACEMENTS)).toEqual([]);
+    expect(compterVolumes(PLACEMENTS)['cloison']).toBeUndefined();
+  });
+
+  test('dimensions v95 constantes', () => {
+    expect(CLOISON).toEqual({ w: 3.2, h: 2.48, d: 0.22 });
+    expect(CLOISON_FACE).toBeCloseTo(0.115, 5);
+    expect(CLOISON_Y_BASE).toBeCloseTo(1.18, 5);
+  });
+});
+
+describe('collision cloison autoportante', () => {
+  test('on ne traverse pas la cloison en marchant', async () => {
+    const { resolveCollisions } = await import('../src/scripts/musee/navigation.ts');
+    const cx = 0, cz = 0;
+    const hw = CLOISON.w / 2;
+    const hd = CLOISON.d / 2;
+    const collisions = [
+      { x1: cx - hw, z1: cz - hd, x2: cx + hw, z2: cz - hd },
+      { x1: cx + hw, z1: cz - hd, x2: cx + hw, z2: cz + hd },
+      { x1: cx + hw, z1: cz + hd, x2: cx - hw, z2: cz + hd },
+      { x1: cx - hw, z1: cz + hd, x2: cx - hw, z2: cz - hd }
+    ];
+    let pos = { x: cx, z: cz + 3.0 };
+    for (let i = 0; i < 60; i++) {
+      const r = resolveCollisions(pos.x, pos.z - 0.2, collisions, []);
+      pos = { x: r.x, z: r.z };
+    }
+    expect(pos.z).toBeGreaterThan(cz - hd);
   });
 });

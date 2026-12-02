@@ -58,6 +58,7 @@ export type VolumePlacement = {
   hObjM: number;
   vitrine: boolean;
   surMur: boolean;
+  surCloison: boolean;
   url: string;
 };
 
@@ -83,6 +84,12 @@ export const SOCLE_TABOURET = { w: 0.5, h: 0.48 };
 export const SOCLE_ILOT = { w: 0.9, h: 0.34 };
 /** Marge sous le plafond pour le sommet d'un masque (m). */
 export const MARGE_PLAFOND = 0.02;
+/** Cloison autoportante v95 : largeur, hauteur, épaisseur (m). */
+export const CLOISON = { w: 3.2, h: 2.48, d: 0.22 };
+/** Décalage de la face de la cloison (m), v95 ±0,115 m. */
+export const CLOISON_FACE = 0.115;
+/** Hauteur de pose par défaut d'un masque sur cloison (m), v95 1,18 m. */
+export const CLOISON_Y_BASE = 1.18;
 
 const ORIENTATIONS = ['north', 'south', 'east', 'west'] as const;
 type Orient = (typeof ORIENTATIONS)[number];
@@ -130,6 +137,37 @@ export function placerVolumes(
     const orient = estOrient(v.murOrient) ? v.murOrient : null;
     const surMur = kind === 'masque' && orient !== null;
 
+    // Masque sur cloison autoportante centrale (v95) : face Nord/Sud à ±0,115 m
+    // du centre de la salle, x = centre + uCm, yBase = yBaseCm ou 1,18 m.
+    if (kind === 'masque' && v.mode === 'cloison') {
+      const faceSud = (v.murOrient || 'south') !== 'north';
+      const yBase = Math.max(
+        0.2,
+        Math.min((Number(v.yBaseCm) || CLOISON_Y_BASE * 100) / 100, room.hM - MARGE_PLAFOND - MASQUE_LIFT - hObjM)
+      );
+      out.push({
+        id: v.id,
+        oeuvreId: v.oeuvreId,
+        roomId: room.id,
+        kind,
+        mode: 'cloison',
+        x: room.xM + (Number(v.uCm) || 0) / 100,
+        z: room.zM + (faceSud ? CLOISON_FACE : -CLOISON_FACE),
+        rotationY: faceSud ? 0 : Math.PI,
+        yBase,
+        topY: yBase,
+        socleW: 0,
+        socleH: 0,
+        wObjM,
+        hObjM,
+        vitrine: false,
+        surMur: false,
+        surCloison: true,
+        url
+      });
+      continue;
+    }
+
     if (surMur && orient) {
       const pt = pointMurVersMonde(room, orient, (Number(v.uCm) || 0) / 100);
       const brut = (Number(v.yBaseCm) || MASQUE_Y_BASE_DEFAUT * 100) / 100;
@@ -152,6 +190,7 @@ export function placerVolumes(
         hObjM,
         vitrine: false,
         surMur: true,
+        surCloison: false,
         url
       });
       continue;
@@ -184,17 +223,25 @@ export function placerVolumes(
       hObjM,
       vitrine,
       surMur: false,
+      surCloison: false,
       url
     });
   }
   return out;
 }
 
+/** Salles qui possèdent au moins un masque sur cloison (v95 : cloison par salle de volumes). */
+export function sallesAvecCloison(placements: VolumePlacement[]): string[] {
+  const salles = new Set<string>();
+  for (const p of placements) if (p.surCloison) salles.add(p.roomId);
+  return [...salles];
+}
+
 /** Compte les placements par famille, pour les preuves. */
 export function compterVolumes(placements: VolumePlacement[]): Record<string, number> {
   const stats: Record<string, number> = {};
   for (const p of placements) {
-    const cle = p.surMur ? `masque-${p.mode}` : p.mode === 'ilot' ? 'ilot' : p.vitrine ? 'vitrine' : 'socle';
+    const cle = p.surMur ? `masque-${p.mode}` : p.surCloison ? 'cloison' : p.mode === 'ilot' ? 'ilot' : p.vitrine ? 'vitrine' : 'socle';
     stats[cle] = (stats[cle] || 0) + 1;
   }
   return stats;

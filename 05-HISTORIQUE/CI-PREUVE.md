@@ -35,7 +35,7 @@ Le workflow public a été retiré pour ne pas laisser croire qu’il valide ce 
 
 - `npm test` : 47 tests Bun + 5 tests Node, 0 échec.
 - `bun run build` : 1 543 pages.
-- Révision bêta déployée : `95aea35`.
+- Révision bêta déployée : `332b658`.
 - Captures finales : `04-CAPTURES/ux-final-*.png`.
 - Aucune écriture dans Google Sheets.
 
@@ -56,3 +56,12 @@ Le mandat `[UX][MANDAT AUTONOME] Finaliser les lots A, B et C` a été clos le 2
 
 Résultats locaux : 72 tests Bun + 5 Node, 0 échec ; build 1 543 pages ; bêta `66026a8`.
 Contrôle live du classeur en lecture seule : `07-CONTROLE-LIVE-20261202/RELEVE.md` (aucune écriture).
+
+## Cloisons autoportantes (PR #141, révision 332b658)
+
+| PR | Vérification | Résultat |
+| --- | --- | --- |
+| #141 | Tests, construction et propreté | pass |
+| #141 | Parité décor pré-prod → site natif | pass |
+
+Tests finaux : 79 Bun + 5 Node, 0 échec ; build 1 543 pages ; bêta `332b658` (« Application du 02/12/2026 20:23 »). Comptage live des volumes `mode: cloison` : 0 (lecture seule, archivé dans 07-CONTROLE-LIVE-20261202/raw). Rapport final : 01-DOCS/23-RAPPORT-FINAL.md.

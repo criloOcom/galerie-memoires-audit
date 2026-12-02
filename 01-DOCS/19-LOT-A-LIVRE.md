@@ -1,5 +1,7 @@
 # Lot A UX livré — onboarding, recherche des salles, état d’enregistrement
 
+> **État antérieur** à la révision `332b658` ; le rapport final consolidé est [`23-RAPPORT-FINAL.md`](23-RAPPORT-FINAL.md).
+
 **Date :** 2026-12-02 13:40 Europe/Paris.
 **Mise à jour :** 2026-12-02 16:50 — voir la section 5 pour l’état final testé sur la bêta `95aea35`.
 **Périmètre :** expérience utilisateur uniquement. Aucune écriture dans le classeur.

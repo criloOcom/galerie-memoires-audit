@@ -1,6 +1,6 @@
 # Dossier complet — Galerie Mémoires
 
-> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 22 décrivent l’état courant. En cas de contradiction, ils priment. Le relevé de contrôle live du classeur est dans 07-CONTROLE-LIVE-20261202/RELEVE.md.
+> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 23 décrivent l’état courant (révision 332b658). En cas de contradiction, ils priment. Relevé de contrôle live : 07-CONTROLE-LIVE-20261202/RELEVE.md.
 
 Sommaire :
 - 01-ETAT-DES-LIEUX.md
@@ -19,6 +19,7 @@ Sommaire :
 - 20-RECETTE-UX-FINALE.md
 - 21-GAP-V95-BETA-ACTUALISE.md
 - 22-RECETTE-PHASE1.md
+- 23-RAPPORT-FINAL.md
 - RAPPORT-VIBE-20261202.md
 
 ---
@@ -33,7 +34,7 @@ Sommaire :
 **Demandeur :** Sébastien Grazide, propriétaire.
 **Date :** 2026-12-02.
 **Dépôt :** `criloOcom/galerie-memoires` (privé — ChatGPT n’y a pas accès ; tous les fichiers utiles sont dans cette archive).
-**Bêta :** `https://beta.galeriememoires.fr`, révision `95aea35`, version « Application du 02/12/2026 16:46 ».
+**Bêta :** `https://beta.galeriememoires.fr`, révision `332b658`, version « Application du 02/12/2026 20:23 ».
 **Référence qualité :** pré-production Apps Script v95.
 **Mise à jour :** la recette finale des lots A, B et C est dans [`01-DOCS/20-RECETTE-UX-FINALE.md`](01-DOCS/20-RECETTE-UX-FINALE.md). Les sections 3 et 4 ci-dessous décrivent l’état au début de l’audit ; elles sont partiellement dépassées par les lots A à C.
 
@@ -49,7 +50,7 @@ Le propriétaire ne lit pas le code : chaque conclusion doit avoir une traductio
 
 ## 1 bis. Hiérarchie des sources
 
-Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `22-RECETTE-PHASE1.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 22 priment. Le relevé de contrôle live est dans `07-CONTROLE-LIVE-20261202/RELEVE.md`. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
+Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `23-RAPPORT-FINAL.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 22 priment. Le relevé de contrôle live est dans `07-CONTROLE-LIVE-20261202/RELEVE.md`. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
 
 ## 2. Contexte
 
@@ -1454,6 +1455,8 @@ Ne proposez pas de modification de sécurité, de Cloudflare ou de base de donn�
 
 # Lot A UX livré — onboarding, recherche des salles, état d’enregistrement
 
+> **État antérieur** à la révision `332b658` ; le rapport final consolidé est [`23-RAPPORT-FINAL.md`](23-RAPPORT-FINAL.md).
+
 **Date :** 2026-12-02 13:40 Europe/Paris.
 **Mise à jour :** 2026-12-02 16:50 — voir la section 5 pour l’état final testé sur la bêta `95aea35`.
 **Périmètre :** expérience utilisateur uniquement. Aucune écriture dans le classeur.
@@ -1574,6 +1577,8 @@ Le point « Enregistré — vérifiez la visite » est dépassé par le Lot C : 
 <!-- ===== 20-RECETTE-UX-FINALE.md ===== -->
 
 # Recette UX finale — lots A, B et C
+
+> **État antérieur** à la révision `332b658` ; le rapport final consolidé est [`23-RAPPORT-FINAL.md`](23-RAPPORT-FINAL.md).
 
 **Date :** 2026-12-02 16:50 Europe/Paris.
 **Révision bêta :** `95aea35`.
@@ -1705,12 +1710,12 @@ Les lots A, B et C sont terminés du point de vue de l’implémentation et de l
 
 <!-- ===== 21-GAP-V95-BETA-ACTUALISE.md ===== -->
 
-# Écart v95 → bêta — état à la révision `66026a8` (2026-12-02 19 h)
+# Écart v95 → bêta — état à la révision `332b658` (2026-12-02 19 h)
 
 Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du 01/12. Ne pas recopier l’ancien fichier.
 
 **Source v95 :** `02-PREPROD-V95/Code.gs`, `Visite3D.html`.
-**Source bêta :** `03-CODE-BETA/site/`, déployée sur https://beta.galeriememoires.fr, révision `66026a8`.
+**Source bêta :** `03-CODE-BETA/site/`, déployée sur https://beta.galeriememoires.fr, révision `332b658`.
 **Preuve live :** `07-CONTROLE-LIVE-20261202/RELEVE.md`.
 
 ## Verdict : avons-nous tout remis du musée v95 ?
@@ -1728,7 +1733,7 @@ Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du
 | Plinthes | plan 0,14 m décalé 4 mm | boîte 18 mm, arrêt à 20 mm de la baie | **Remis** | 0 | — |
 | 817 volumes placés | `construireVolumesSalle` l. 2656 | `volumes.ts` + `architecture.ts buildVolumesSalle` : 817 placements BAT-001, vitrines, socles, tablettes de masques avec `yBaseCm` | **Remis** | 0 | — |
 | Îlots à gradins | `construireIlotsPodiumSalle` l. 2594 | `volumes.ts` SOCLE_ILOT + `architecture.ts` double marche, 6 volumes BAT-002 | **Remis** (PR #138) | 0 | — |
-| Cloisons autoportantes (masques `cloison`) | `construireCloisonsSalle` l. 2552 | non portées ; mode `cloison` traité comme socle | **Non remis** | 2 h | P1 |
+| Cloisons autoportantes (masques `cloison`) | `construireCloisonsSalle` l. 2552 | `volumes.ts` CLOISON 3,20×2,48×0,22 + `architecture.ts` plinthe/chapeau/ombre/collision, masques sur face ±0,115 m — PR #141, révision `332b658`. **Comptage live : 0 volume `cloison`**, donc rien de visible aujourd’hui ; le chemin est prêt si la donnée apparaît | **Remis (code), inactif en données** | 0 | — |
 | Éclairage, tone mapping | ACES 1,06 + lightMap 0,62 + rail + mini-spots l. 2128 | Neutral 0,98 + PMREM 0,35 + caissons dans toutes les salles | **Partiel** (choix assumé : musée blanc, caissons uniformes) | 0 | P3 décision |
 | Occlusion par portails | clip-path DOM, 1er et 2e saut | `setRoomsVisible` 2 sauts + filtrage chargement | **Remis** en équivalent maillage | 0 | — |
 | Cadres d’œuvres, recadrage 4 coins | `recadrage_` l. 881 | 6 matières, `warpOntoCanvas` 512 px | **Remis** | 0 | — |
@@ -1745,7 +1750,6 @@ Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du
 
 ## Ce qui reste ouvert, par ordre
 
-1. **Cloisons autoportantes** pour les masques en mode `cloison` (P1, 2 h).
 2. **Textures de mur J/K** : attendre des valeurs réelles dans le classeur, puis brancher ou documenter (P2).
 3. **Rail + mini-spots vs caissons** : décision esthétique à documenter, pas un bug (P3).
 4. **Banquettes du hall** : position et ton (P3, 15 min).
@@ -1759,6 +1763,8 @@ Le 02/12 à 17 h 09, les 4 bâtiments répondaient `fige` avec la raison « stat
 <!-- ===== 22-RECETTE-PHASE1.md ===== -->
 
 # Recette Phase 1 — corrections logicielles sans écriture Sheet
+
+> **État antérieur** à la révision `332b658` ; voir [`23-RAPPORT-FINAL.md`](23-RAPPORT-FINAL.md).
 
 **Date :** 2026-12-02 19 h 15 Europe/Paris.
 **Révision bêta :** `66026a8` (page « Application du 02/12/2026 18:50 »).
@@ -1826,6 +1832,80 @@ Relevé complet : [`07-CONTROLE-LIVE-20261202/RELEVE.md`](../07-CONTROLE-LIVE-20
 ## 6. Conclusion
 
 La Phase 1 est livrée, testée et déployée en bêta `66026a8`. Le classeur est prouvé restauré par lecture live. Le musée sert ses données vivantes. Les seules décisions qui restent en suspens sont hors code : aucune.
+
+
+<!-- ===== 23-RAPPORT-FINAL.md ===== -->
+
+# Rapport final consolidé — Galerie Mémoires
+
+**Date :** 2026-12-02 20 h 30 Europe/Paris.
+**Révision bêta livrée :** `332b658` (« Application du 02/12/2026 20:23 »), https://beta.galeriememoires.fr.
+**Archive publique :** ce dépôt, `main` à jour.
+**Règle tenue sur tout le cycle :** aucune écriture dans Google Sheets, aucune suppression, aucune fusion de branche d’IDs. Le contrôle du 2 décembre prouve l’état restauré **actuel** ; il ne prétend pas qu’une restauration a été faite pendant ce cycle.
+
+---
+
+## Bloc 1 — Remis par rapport à la v95 (musée)
+
+| Fonction v95 | État dans la bêta `332b658` | Preuve |
+| --- | --- | --- |
+| Circuits, rubans, pastilles | Remis | `circuits.ts`, 95 segments, 7 pastilles |
+| Tracé circuits + position caméra sur le plan | Remis | `hud.ts` `paintMinimap`, captures `ux-p1-*-plan.png` |
+| 817 volumes placés (vitrines, socles, consoles, masques muraux) | Remis | `volumes.ts`, tests 29 pass |
+| Îlots à gradins | Remis | `SOCLE_ILOT`, PR #138 |
+| **Cloisons autoportantes** | **Remis en code, inactif en données** | PR #141 ; `cloison-autoportante:1` prouvé sur fixture SAL-025 (`ux-cloison-*.png`) ; **comptage live : 0 volume `mode: cloison`** |
+| Cadres de porte, plinthes, banquettes | Remis (banquettes : écart cosmétique documenté) | `walls.ts`, `architecture.ts` |
+| Occlusion par portails | Remis en équivalent maillage | `setRoomsVisible` 2 sauts |
+| Cadres d’œuvres + recadrage 4 coins | Remis | 6 matières, `warpOntoCanvas` |
+| Double-clic au sol avec marche fluide + marqueur | Remis | `main.ts` `walkToFloor`, PR #138/#140, `data-walk` prouvé |
+| Cartel enrichi, fiche directe | Remis | `chargerSlugs` préchargé, PR #138 |
+| HUD 3 niveaux, recherche salles, clavier | Remis, dépasse la v95 | `hud.ts`, recette lots A–C |
+| Données classeur → visite (vivant) | Remis et prouvé | `x-visite-snapshot: classeur` sur BAT-001…004 |
+| Chevauchement refusé | Ajout bêta | 409 + test, PR #138 |
+
+**Verdict v95 : tout est remis ou documenté comme choix, sauf les cloisons qui sont codées mais inactives faute de données (0 en live).**
+
+## Bloc 2 — Corrigé et déployé dans ce cycle
+
+| PR | Sujet | Vérification |
+| --- | --- | --- |
+| #137 | Snapshot vivant rétabli (ligne modèle `{{ID_Mur}}` ignorée) | `classeur` sur les 4 bâtiments en live |
+| #138 | Marche fluide, plan vivant, cartel direct, chevauchement, îlots, `fresh=1` | 72 tests, captures `ux-p1-*` |
+| #139 | Lisibilité marqueur/plan | capture |
+| #140 | Marqueur traçable `data-walk` | événement observé puis effacé |
+| #141 | Cloisons autoportantes v95 | 79 tests Bun, preuve fixture + collision |
+
+CI : « Tests, construction et propreté » + « Parité décor » **pass** sur chaque PR. Build **1 543 pages**. Tests finaux : **79 Bun + 5 Node, 0 échec**.
+
+## Bloc 3 — Vérifié sur les données live (lecture seule, 2026-12-02 17 h 08–17 h 13 UTC)
+
+Relevé complet et réponses brutes horodatées : [`07-CONTROLE-LIVE-20261202/RELEVE.md`](../07-CONTROLE-LIVE-20261202/RELEVE.md).
+
+• Bibliothèque gid `291641404` : lignes 1–8 conformes ; **ligne 1 avec formule `LET`/`HYPERLINK` intacte** ; `rowCount = 1591` (lignes 1592–1596 absentes) ; 17 clés uniques en ligne 2 ; 3 colonnes `-Fx-` avec ARRAYFORMULA.
+• Classeur principal : Mur gid `1796732043` = **23 colonnes** (X:AB supprimées), S:W = `BET1W…BET1E`, ligne 2 unique, marqueurs ligne 6 ; Accrochage gid `1855342408` = L:M `BET1X`/`BET1Y` ; statuts 288/748/89 actifs.
+• Onglets Œuvre et Qui : **2 doublons historiques conservés et tolérés** (`x33c8TPp`, `9Xe94Tbk`), mapColumns historique ; jamais utilisés pour l’écriture.
+• Formules `-Fx-` lues intactes sur bibliothèque, Œuvre, Qui, Où, Collection, IDs.
+• Snapshot bêta : BAT-001 = 168 murs / 622 accrochages / 55 jonctions / 817 volumes / 232 `yBaseCm`, source `classeur`.
+• Comptage live des volumes `cloison` : **0**.
+• Branche `fix/ids-mur-bibliotheque` : **non fusionnée**, incompatible avec le schéma vivant. Décision actée : les clés `BET1W…BET1E` actuelles suffisent ; le sujet `MuRbW001…E001` est clos côté bêta. Toute écriture future dans la bibliothèque exigerait un GO écrit explicite + sauvegarde complète préalable, jamais d’append sur A1.
+
+## Bloc 4 — Volontairement hors périmètre
+
+• **Sécurité, Cloudflare Access, JWT, concurrence** : cycle séparé, non rouvert.
+• **Textures de mur J/K** : colonne vide en live (293 vides) ; rien à brancher tant qu’aucune valeur n’apparaît.
+• **Rail + mini-spots vs caissons** : choix esthétique documenté, pas un bug.
+• **Banquettes du hall** (position, ton) : cosmétique P3, documenté.
+• **Téléphone physique** : non testé — formats 390×844 et 1280×800 émulés uniquement. Ce contrôle reste à faire sur un appareil réel.
+• **Édition de production** : reste suspendue jusqu’à la validation du cycle sécurité.
+
+## Liens
+
+• Relevé live : `07-CONTROLE-LIVE-20261202/RELEVE.md`
+• Écart v95 actualisé : `01-DOCS/21-GAP-V95-BETA-ACTUALISE.md`
+• Recette Phase 1 : `01-DOCS/22-RECETTE-PHASE1.md`
+• Recette lots A/B/C : `01-DOCS/20-RECETTE-UX-FINALE.md`
+• Captures : `04-CAPTURES/ux-p1-*.png`, `ux-cloison-*.png`, `ux-final-*.png`
+• CI : `05-HISTORIQUE/CI-PREUVE.md`
 
 
 <!-- ===== RAPPORT-VIBE-20261202.md ===== -->

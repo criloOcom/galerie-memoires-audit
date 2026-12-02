@@ -1,5 +1,7 @@
 # Recette UX finale — lots A, B et C
 
+> **État antérieur** à la révision `332b658` ; le rapport final consolidé est [`23-RAPPORT-FINAL.md`](23-RAPPORT-FINAL.md).
+
 **Date :** 2026-12-02 16:50 Europe/Paris.
 **Révision bêta :** `95aea35`.
 **URL :** https://beta.galeriememoires.fr/fr/visite/

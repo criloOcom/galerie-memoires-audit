@@ -1,5 +1,7 @@
 # Recette Phase 1 — corrections logicielles sans écriture Sheet
 
+> **État antérieur** à la révision `332b658` ; voir [`23-RAPPORT-FINAL.md`](23-RAPPORT-FINAL.md).
+
 **Date :** 2026-12-02 19 h 15 Europe/Paris.
 **Révision bêta :** `66026a8` (page « Application du 02/12/2026 18:50 »).
 **URL :** https://beta.galeriememoires.fr/fr/visite/
