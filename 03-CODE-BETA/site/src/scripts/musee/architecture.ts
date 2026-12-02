@@ -397,8 +397,18 @@ function buildVolumesSalle(
   }
 }
 
+type OeuvreCadre = {
+  id: string;
+  titre?: string;
+  photo?: string;
+  recadrage?: unknown;
+  artiste?: string;
+  type?: string;
+  annee?: string;
+};
+
 function makeFrame(
-  work: { id: string; titre?: string; photo?: string; recadrage?: unknown },
+  work: OeuvreCadre,
   w: number,
   h: number,
   artworks: ArtworkCache,
@@ -425,7 +435,10 @@ function makeFrame(
   });
   const img = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   img.position.z = 0.03;
-  img.userData = { type: 'tableau', work };
+  img.userData = {
+    type: 'tableau',
+    work: { ...work, url, largeurCm: Math.round(w * 100), hauteurCm: Math.round(h * 100) }
+  };
   grp.add(img);
   if (url) {
     artworks.register({
@@ -457,7 +470,7 @@ export async function buildBat001World(): Promise<BuiltWorld> {
       .catch(() => ({ ids: [] }))
   ]);
 
-  const worksById: Record<string, { id: string; titre?: string; photo?: string; recadrage?: unknown }> = {};
+  const worksById: Record<string, OeuvreCadre> = {};
   for (const w of boot.oeuvres || []) worksById[String(w.id)] = w;
   const volumes = new Set((volumesIdx.ids || []).map(String));
   const texLoader = new THREE.TextureLoader();

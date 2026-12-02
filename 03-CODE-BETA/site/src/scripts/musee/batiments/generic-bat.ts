@@ -112,8 +112,17 @@ function placeholderTex(titre: string, seed: string): THREE.Texture {
   return tex;
 }
 
+type OeuvreCadre = {
+  id: string;
+  titre?: string;
+  photo?: string;
+  artiste?: string;
+  type?: string;
+  annee?: string;
+};
+
 function makeFrame(
-  work: { id: string; titre?: string; photo?: string },
+  work: OeuvreCadre,
   w: number,
   h: number,
   texLoader: THREE.TextureLoader,
@@ -160,7 +169,10 @@ function makeFrame(
   }
   const img = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   img.position.z = 0.03;
-  img.userData = { type: 'tableau', work };
+  img.userData = {
+    type: 'tableau',
+    work: { ...work, url, largeurCm: Math.round(w * 100), hauteurCm: Math.round(h * 100) }
+  };
   grp.add(img);
   return grp;
 }
@@ -174,7 +186,7 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
       .catch(() => ({ ids: [] }))
   ]);
 
-  const worksById: Record<string, { id: string; titre?: string; photo?: string }> = {};
+  const worksById: Record<string, OeuvreCadre> = {};
   for (const w of boot.oeuvres || []) worksById[String(w.id)] = w;
   const volumes = new Set((volumesIdx.ids || []).map(String));
   const texLoader = new THREE.TextureLoader();

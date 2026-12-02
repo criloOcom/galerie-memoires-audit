@@ -31,56 +31,87 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
         <p id="visite-version" class="visite-source">Application du {buildLabel}</p>
       </div>
       <div class="visite-outils" role="toolbar" aria-label="Outils de visite">
-        <button class="visite-btn" id="visiteBtnClairObscur" type="button" aria-pressed="false" title="Basculer Clair-Obscur">Jour clair</button>
-        <button class="visite-btn is-actif" id="visiteBtnOptique" type="button" aria-pressed="true" title="Regard 35 mm / grand-angle">Regard 35 mm</button>
-        <label class="visite-field">
-          <span>Bâtiment</span>
-          <select id="visiteBatimentSelect" name="batiment">
-            <option value="BAT-001">Le Grand Musée en Croix (V1)</option>
-            <option value="BAT-002">La Rotonde &amp; Salons d’Art (V2)</option>
-            <option value="BAT-003">Le Palais-Atrium (V3)</option>
-            <option value="BAT-004">Le Cloître Doré (V4)</option>
-          </select>
-        </label>
-        <label class="visite-field">
-          <span>Parcours</span>
-          <select id="visiteParcoursSelect" name="parcours">
-            <option value="complet" selected>Parcours Complet</option>
-            <option value="maitres">Maîtres &amp; huiles</option>
-            <option value="afrique">Art africain</option>
-            <option value="moderne">Peinture moderne</option>
-          </select>
-        </label>
-        <button class="visite-btn" id="visiteBtnAutoPlay" type="button" aria-pressed="false">Visite guidée</button>
-        <button class="visite-btn" id="visiteBtnPlanSalle" type="button" aria-pressed="false">Plan &amp; Salle</button>
-        <button class="visite-btn" id="visiteBtnSalles" type="button" aria-pressed="false" title="Rechercher une salle">Salles</button>
-        <button class="visite-btn" id="visiteBtnVueEnsemble" type="button">Vue d'ensemble</button>
-        <button class="visite-btn" id="visiteBtnConservateur" type="button" aria-pressed="false" title="Inventaire technique de la salle">Conservateur</button>
-        <button class="visite-btn" id="visiteBtnGuideVocal" type="button" aria-pressed="false">Guide vocal</button>
-        <button class="visite-btn visite-btn--mobile" id="visiteBtnAvancer" type="button" title="Avancer d’un pas">Avancer ↑</button>
+        <div class="visite-groupe" role="group" aria-label="Navigation">
+          <button class="visite-btn" id="visiteBtnPlanSalle" type="button" aria-pressed="false" title="Afficher ou masquer le plan">Plan</button>
+          <button class="visite-btn" id="visiteBtnSalles" type="button" aria-pressed="false" title="Rechercher une salle">Salles</button>
+          <button class="visite-btn" id="visiteBtnVueEnsemble" type="button" title="Voir toute la salle">Vue d'ensemble</button>
+          <button class="visite-btn visite-btn--mobile" id="visiteBtnAvancer" type="button" title="Avancer d’un pas">Avancer ↑</button>
+        </div>
+
+        <div class="visite-menu" data-menu>
+          <button class="visite-btn visite-menu__bouton" id="visiteBtnDecouvrir" type="button" aria-expanded="false" aria-controls="visiteMenuDecouvrir">
+            Découvrir <span class="visite-menu__chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="visite-menu__panneau" id="visiteMenuDecouvrir" hidden role="group" aria-label="Découvrir">
+            <button class="visite-btn" id="visiteBtnAutoPlay" type="button" aria-pressed="false">Visite guidée</button>
+            <button class="visite-btn" id="visiteBtnGuideVocal" type="button" aria-pressed="false">Guide vocal</button>
+            <button class="visite-btn" id="visiteBtnConservateur" type="button" aria-pressed="false" title="Inventaire technique de la salle">Mode conservateur</button>
+          </div>
+        </div>
+
+        <div class="visite-menu" data-menu>
+          <button class="visite-btn visite-menu__bouton" id="visiteBtnReglages" type="button" aria-expanded="false" aria-controls="visiteMenuReglages">
+            Réglages <span class="visite-menu__chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="visite-menu__panneau" id="visiteMenuReglages" hidden role="group" aria-label="Réglages">
+            <label class="visite-field">
+              <span>Bâtiment</span>
+              <select id="visiteBatimentSelect" name="batiment">
+                <option value="BAT-001">Le Grand Musée en Croix (V1)</option>
+                <option value="BAT-002">La Rotonde &amp; Salons d’Art (V2)</option>
+                <option value="BAT-003">Le Palais-Atrium (V3)</option>
+                <option value="BAT-004">Le Cloître Doré (V4)</option>
+              </select>
+            </label>
+            <label class="visite-field">
+              <span>Parcours</span>
+              <select id="visiteParcoursSelect" name="parcours">
+                <option value="complet" selected>Parcours complet</option>
+                <option value="maitres">Maîtres &amp; huiles</option>
+                <option value="afrique">Art africain</option>
+                <option value="moderne">Peinture moderne</option>
+              </select>
+            </label>
+            <div class="visite-reglages-ligne">
+              <button class="visite-btn" id="visiteBtnClairObscur" type="button" aria-pressed="false" title="Basculer entre jour clair et clair-obscur">Jour clair</button>
+              <button class="visite-btn is-actif" id="visiteBtnOptique" type="button" aria-pressed="true" title="Vue 35 mm : champ étroit, rendu photographique">Vue 35 mm</button>
+            </div>
+            <p class="visite-menu__aide">Vue 35 mm : champ étroit, rendu photographique. Le grand-angle montre toute la salle.</p>
+          </div>
+        </div>
+
+        <button class="visite-btn visite-btn--icone" id="visiteBtnAide" type="button" aria-label="Revoir l’aide des trois gestes" title="Aide">?</button>
         <p class="visite-pill" title="Salles du bâtiment">
           <span id="pillMurs">0</span>
           <span class="visite-pill__label">salles</span>
         </p>
-        <p class="visite-hint" id="visite-salle-nom">Hall d'entrée MÉMOIRES</p>
       </div>
     </header>
 
     <div class="visite-scene">
       <div id="visite-stage" class="visite-stage" role="img" tabindex="0" aria-label="Scène 3D du musée — flèches ou ZQSD pour marcher, glisser pour regarder, double-clic au sol pour avancer" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D"></div>
-      <div id="visite-loading" class="visite-loading" aria-live="polite">Ouverture de la salle…</div>
+      <div id="visite-loading" class="visite-loading" role="status" aria-live="polite">
+        <span class="visite-spinner" aria-hidden="true"></span>
+        <span id="visite-loading-texte">Ouverture du musée…</span>
+      </div>
       <div id="visite-fallback" class="visite-fallback is-hidden">
         WebGL indisponible sur cet appareil. Le catalogue reste accessible
         <a href="/fr/oeuvres/">par les fiches œuvres</a>.
       </div>
       <aside id="visiteConservateur" class="visite-conservateur" hidden aria-label="Inventaire technique de la salle"></aside>
-      <aside id="visiteSallesPanel" class="visite-salles-panel" hidden aria-label="Rechercher une salle">
+
+      <aside id="visiteSallesPanel" class="visite-salles-panel" hidden role="dialog" aria-modal="false" aria-labelledby="visiteSallesTitre">
         <div class="visite-salles-panel__tete">
-          <input id="visiteSallesRecherche" type="search" placeholder="Rechercher une salle…" aria-label="Rechercher une salle" autocomplete="off" />
-          <button id="visiteSallesFermer" type="button" aria-label="Fermer">×</button>
+          <h2 id="visiteSallesTitre">Toutes les salles</h2>
+          <button id="visiteSallesFermer" type="button" aria-label="Fermer la liste des salles">×</button>
+        </div>
+        <div class="visite-salles-panel__filtre">
+          <input id="visiteSallesRecherche" type="search" placeholder="Nom ou numéro de salle…" aria-label="Rechercher une salle" autocomplete="off" />
+          <p id="visiteSallesCompte" class="visite-salles-panel__compte" role="status"></p>
         </div>
         <div id="visiteSallesListe" class="visite-salles-panel__liste"></div>
       </aside>
+
       <div id="visiteOnboarding" class="visite-onboarding" hidden role="dialog" aria-modal="true" aria-labelledby="onboardingTitre">
         <div class="visite-onboarding__boite">
           <p class="visite-onboarding__eyebrow">Bienvenue</p>
@@ -90,33 +121,51 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
             <li><strong>Avancez</strong> : double-cliquez au sol, ou utilisez les flèches / le bouton Avancer.</li>
             <li><strong>Découvrez</strong> : cliquez ou touchez une œuvre pour ouvrir son cartel.</li>
           </ol>
-          <p class="visite-onboarding__note">Cette aide ne s’affichera qu’une fois.</p>
-          <button id="visiteOnboardingClose" class="visite-btn" type="button">Commencer la visite</button>
+          <p class="visite-onboarding__note">Cette aide ne s’affichera qu’une fois. Le bouton « ? » permet de la revoir.</p>
+          <button id="visiteOnboardingClose" class="visite-btn visite-btn--principal" type="button">Commencer la visite</button>
         </div>
       </div>
+
       <p id="visite-status" class="visite-status" role="status"></p>
       <p class="visite-controls-hint" id="visiteControlsHint">
-        <span class="hint-desk">Double-cliquez au sol pour avancer · Glissez pour regarder · Flèches ou ZQSD · Cliquez un tableau</span>
-        <span class="hint-mob">Glissez pour regarder · Double-tap au sol · Touchez un tableau</span>
+        Double-cliquez au sol pour avancer · Glissez pour regarder · Flèches ou ZQSD · Cliquez un tableau
       </p>
-      <aside id="visiteCartel" class="visite-cartel is-hidden" aria-live="polite">
-        <button id="visiteCartelClose" class="visite-cartel__close" type="button" aria-label="Fermer">×</button>
+
+      <aside id="visiteCartel" class="visite-cartel is-hidden" role="dialog" aria-labelledby="visiteCartelTitle" aria-live="polite" tabindex="-1">
+        <button id="visiteCartelClose" class="visite-cartel__close" type="button" aria-label="Fermer le cartel">×</button>
+        <div class="visite-cartel__visuel">
+          <img id="visiteCartelImage" alt="" loading="lazy" decoding="async" hidden />
+        </div>
+        <p class="visite-cartel__eyebrow">Œuvre</p>
         <h2 id="visiteCartelTitle" class="visite-cartel__title"></h2>
+        <p id="visiteCartelArtiste" class="visite-cartel__artiste"></p>
         <p id="visiteCartelMeta" class="visite-cartel__meta"></p>
-        <a id="visiteCartelLink" class="button" href="/fr/oeuvres/">Voir la fiche complète</a>
+        <div class="visite-cartel__actions">
+          <a id="visiteCartelLink" class="button" href="/fr/oeuvres/">Voir la fiche complète</a>
+          <button id="visiteCartelRetour" class="visite-btn" type="button" hidden>Revenir où j’étais</button>
+        </div>
       </aside>
-      <div class="visite-barre-bas" id="visiteBarreBas">
-        <button class="visite-chevron" id="visiteSallesPrev" type="button" aria-label="Salles précédentes">‹</button>
-        <div class="visite-salles" id="visiteSalles"></div>
-        <button class="visite-chevron" id="visiteSallesNext" type="button" aria-label="Salles suivantes">›</button>
+
+      <div class="visite-barre-bas" id="visiteBarreBas" role="group" aria-label="Navigation entre les salles">
+        <button class="visite-chevron" id="visiteSallesPrev" type="button" aria-label="Salle précédente">‹</button>
+        <button class="visite-salle-courante" id="visiteSalleCourante" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="visiteSallesPanel" title="Voir toutes les salles">
+          <span class="visite-salle-courante__eyebrow">Salle actuelle</span>
+          <span class="visite-salle-courante__nom" id="visite-salle-nom">Hall d'entrée MÉMOIRES</span>
+        </button>
+        <button class="visite-chevron" id="visiteSallesNext" type="button" aria-label="Salle suivante">›</button>
+        <button class="visite-btn visite-btn--toutes" id="visiteToutesSalles" type="button">Toutes les salles</button>
+        <div class="visite-salles" id="visiteSalles" hidden aria-hidden="true"></div>
       </div>
+
       <aside class="visite-minimap" id="visiteMinimap" aria-label="Plan du bâtiment">
         <div class="visite-minimap-titre">
           <span>Plan du musée</span>
           <span id="visiteMinimapNb"></span>
         </div>
-        <svg id="visiteMinimapSvg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"></svg>
+        <svg id="visiteMinimapSvg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Plan cliquable des salles"></svg>
+        <p class="visite-minimap-aide">Cliquez une salle pour y entrer.</p>
       </aside>
+
       <div id="visiteGuideVocal" class="visite-audio-bar is-hidden" role="status">
         <span>Guide</span>
         <p id="visiteGuideVocalTexte">Bienvenue dans la visite immersive Galerie Mémoires.</p>
@@ -163,52 +212,61 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       flex-wrap: wrap;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 1rem 1.5rem;
-      padding: 0.85rem var(--page-gutter) 0.75rem;
+      gap: 0.8rem 1.25rem;
+      padding: 0.75rem var(--page-gutter) 0.7rem;
       border-bottom: 1px solid #2c261f;
       background: #1a1612;
-      z-index: 5;
+      z-index: 30;
     }
 
     .visite-tete h1 {
       margin: 0;
-      font-size: clamp(1.25rem, 2vw, 1.7rem);
+      font-size: clamp(1.2rem, 2vw, 1.65rem);
       color: #f7f0e6;
+      letter-spacing: 0.01em;
     }
 
     .visite-tete .eyebrow {
-      margin-bottom: 0.35rem;
+      margin-bottom: 0.3rem;
       color: #c4a27a;
     }
 
     .visite-meta {
-      margin: 0.35rem 0 0;
-      color: #9f9588;
-      font-size: 0.85rem;
+      margin: 0.3rem 0 0;
+      color: #b7aea2;
+      font-size: 0.84rem;
     }
 
     .visite-source {
-      margin: 0.45rem 0 0;
-      color: #b7aea2;
-      font-size: 0.8rem;
+      margin: 0.35rem 0 0;
+      color: #a89d8f;
+      font-size: 0.76rem;
       letter-spacing: 0.01em;
     }
 
     .visite-outils {
       display: flex;
       flex-wrap: wrap;
-      align-items: flex-end;
-      gap: 0.55rem 0.7rem;
+      align-items: center;
+      gap: 0.45rem 0.55rem;
+    }
+
+    .visite-groupe {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      padding-right: 0.2rem;
     }
 
     .visite-field {
       display: flex;
       flex-direction: column;
       gap: 0.2rem;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #9f9588;
+      color: #b7aea2;
     }
 
     .visite-field select,
@@ -218,7 +276,7 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       background: #241f1a;
       border: 1px solid #3b342c;
       border-radius: 8px;
-      padding: 0.45rem 0.65rem;
+      padding: 0.44rem 0.66rem;
       min-height: 2.35rem;
     }
 
@@ -231,11 +289,13 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
 
     .visite-btn {
       cursor: pointer;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
     }
-    .visite-btn--mobile,
-    .hint-mob {
-      display: none;
+
+    .visite-btn:hover {
+      border-color: #6d5c47;
+      background: #2b241d;
     }
 
     .visite-btn.is-actif,
@@ -245,12 +305,95 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       background: #2c241c;
     }
 
+    .visite-btn--principal {
+      background: #c4a27a;
+      border-color: #c4a27a;
+      color: #1d1812;
+      font-weight: 650;
+    }
+
+    .visite-btn--principal:hover {
+      background: #d3b184;
+      border-color: #d3b184;
+      color: #1d1812;
+    }
+
+    .visite-btn--icone {
+      width: 2.35rem;
+      padding: 0;
+      font-weight: 700;
+    }
+
+    .visite-btn--mobile,
+    .hint-mob {
+      display: none;
+    }
+
+    .visite-menu {
+      position: relative;
+    }
+
+    .visite-menu__chevron {
+      display: inline-block;
+      margin-left: 0.15rem;
+      font-size: 0.7em;
+      transform: translateY(-1px);
+    }
+
+    .visite-menu__panneau {
+      position: absolute;
+      top: calc(100% + 0.45rem);
+      right: 0;
+      z-index: 18;
+      display: grid;
+      gap: 0.4rem;
+      width: 17rem;
+      padding: 0.75rem;
+      background: #1c1814;
+      border: 1px solid #4a4034;
+      border-radius: 10px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+    }
+
+    .visite-menu__panneau[hidden] {
+      display: none;
+    }
+
+    .visite-menu__panneau .visite-btn {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    .visite-menu__panneau .visite-field select {
+      min-width: 0;
+      width: 100%;
+    }
+
+    .visite-reglages-ligne {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .visite-reglages-ligne .visite-btn {
+      justify-content: center;
+      text-align: center;
+    }
+
+    .visite-menu__aide {
+      margin: 0.1rem 0 0;
+      color: #b7aea2;
+      font-size: 0.72rem;
+      line-height: 1.35;
+    }
+
     .visite-pill {
       display: flex;
       align-items: baseline;
       gap: 0.35rem;
       margin: 0;
-      padding: 0.45rem 0.7rem;
+      padding: 0.44rem 0.68rem;
       border-radius: 999px;
       background: #2a231c;
       border: 1px solid #3b342c;
@@ -258,10 +401,10 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
     }
 
     .visite-pill__label {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #9f9588;
+      color: #b7aea2;
     }
 
     .visite-scene {
@@ -270,189 +413,7 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       height: clamp(56vh, 68vh, 720px);
       min-height: 56vh;
       background: #e8e2d6;
-    }
-
-    .visite-minimap {
-      position: absolute;
-      right: 0.65rem;
-      bottom: 0.55rem;
-      z-index: 7;
-      width: min(38vw, 158px);
-      background: rgba(20, 17, 14, 0.9);
-      border: 1px solid #3b342c;
-      border-radius: 10px;
-      padding: 0.35rem 0.4rem 0.45rem;
-      color: #f3ebe1;
-      pointer-events: none;
-    }
-    .visite-minimap-titre {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.68rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: #c4a27a;
-      margin-bottom: 0.25rem;
-    }
-    .visite-minimap svg {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 1;
-    }
-
-    .visite-barre-bas {
-      position: absolute;
-      left: 0.35rem;
-      right: 12rem;
-      bottom: 0.5rem;
-      z-index: 6;
-      display: flex;
-      align-items: center;
-      gap: 0.28rem;
-      padding: 0;
-      pointer-events: none;
-    }
-    .visite-barre-bas > * {
-      pointer-events: auto;
-    }
-    .visite-chevron {
-      flex: 0 0 1.85rem;
-      height: 1.85rem;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(16, 13, 10, 0.82);
-      color: #fff;
-      font-size: 0.95rem;
-      cursor: pointer;
-      line-height: 1;
-    }
-    /* :global — chips créés en JS sans data-astro */
-    :global(.visite-salles) {
-      flex: 1 1 auto;
-      display: flex;
-      gap: 0.28rem;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      padding: 0.1rem 0;
-      -ms-overflow-style: none;
-    }
-    :global(.visite-salles::-webkit-scrollbar) {
-      display: none;
-      width: 0;
-      height: 0;
-    }
-    :global(.visite-salle-chip) {
-      flex: 0 0 auto;
-      appearance: none;
-      -webkit-appearance: none;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: #14110e;
-      color: #f3ebe1;
-      border-radius: 999px;
-      padding: 0.26rem 0.55rem;
-      font: inherit;
-      font-size: 0.68rem;
-      line-height: 1.15;
-      white-space: nowrap;
-      cursor: pointer;
-      max-width: 13.5rem;
       overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    :global(.visite-salle-chip.is-actif) {
-      border-color: #c4a27a;
-      background: #2c241c;
-      color: #f7e7d2;
-    }
-
-    @media (max-width: 720px) {
-      :global(body:has(.visite-page) .site-header) {
-        display: none;
-      }
-      .visite-page {
-        height: 100dvh;
-        min-height: 100dvh;
-        overflow: hidden;
-      }
-      .visite-tete {
-        padding: 0.28rem 0.45rem 0.3rem;
-        gap: 0.25rem;
-      }
-      .visite-tete h1 {
-        font-size: 0.95rem;
-      }
-      .visite-tete__titre .eyebrow,
-      .visite-meta {
-        display: none;
-      }
-      .visite-outils {
-        gap: 0.22rem;
-      }
-      .visite-field select,
-      .visite-btn {
-        min-height: 1.75rem;
-        padding: 0.2rem 0.35rem;
-        font-size: 0.68rem;
-      }
-      .visite-field select {
-        min-width: 6.2rem;
-      }
-      .visite-pill {
-        padding: 0.22rem 0.4rem;
-        font-size: 0.72rem;
-      }
-      .visite-scene {
-        flex: 1 1 auto;
-        height: auto;
-        min-height: 0;
-        overflow: hidden;
-      }
-      .visite-stage {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        min-height: 0;
-      }
-      .visite-btn--mobile {
-        display: inline-flex;
-      }
-      .hint-desk { display: none; }
-      .hint-mob { display: inline; }
-      :global(.visite-minimap):not(.is-open),
-      .visite-minimap:not(.is-open) {
-        display: none !important;
-      }
-      :global(.visite-minimap.is-open),
-      .visite-minimap.is-open {
-        display: block !important;
-        right: 0.45rem;
-        bottom: 3.1rem;
-        width: min(54vw, 200px);
-        pointer-events: auto;
-      }
-      .visite-barre-bas {
-        left: 0.2rem;
-        right: 0.2rem;
-        bottom: 0.25rem;
-      }
-      .visite-controls-hint {
-        font-size: 0.72rem;
-        padding: 0.32rem 0.7rem;
-        border-radius: 14px;
-        bottom: 2.65rem;
-        left: 50%;
-        right: auto;
-        max-width: calc(100vw - 1.2rem);
-        white-space: normal;
-        overflow: visible;
-        line-height: 1.25;
-      }
-      .visite-hint {
-        display: none;
-      }
     }
 
     .visite-stage {
@@ -463,6 +424,12 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       min-height: 56vh;
       display: block;
       touch-action: none;
+      outline: none;
+    }
+
+    .visite-stage:focus-visible {
+      outline: 2px solid #e8c98a;
+      outline-offset: -4px;
     }
 
     :global(.visite-stage canvas) {
@@ -470,6 +437,170 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       height: 100% !important;
       display: block;
       touch-action: none;
+    }
+
+    :global(.gm-trackpad) {
+      position: fixed;
+      left: 16px;
+      bottom: 104px;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: rgba(20, 16, 12, 0.55);
+      border: 1px solid rgba(226, 198, 141, 0.55);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      touch-action: none;
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      backdrop-filter: blur(4px);
+    }
+
+    :global(.gm-trackpad__stick) {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f3e7cd, #b8985d);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      transition: transform 60ms linear;
+    }
+
+    :global(body:has(.visite-cartel:not(.is-hidden)) .gm-trackpad),
+    :global(body:has(.visite-salles-panel:not([hidden])) .gm-trackpad),
+    :global(body:has(.visite-menu__panneau:not([hidden])) .gm-trackpad),
+    :global(body:has(.visite-onboarding:not([hidden])) .gm-trackpad),
+    :global(body:has(.visite-conservateur:not([hidden])) .gm-trackpad) {
+      display: none;
+    }
+
+    .visite-minimap {
+      position: absolute;
+      right: 0.65rem;
+      bottom: 0.55rem;
+      z-index: 7;
+      width: min(38vw, 158px);
+      background: rgba(20, 17, 14, 0.92);
+      border: 1px solid #3b342c;
+      border-radius: 10px;
+      padding: 0.35rem 0.4rem 0.45rem;
+      color: #f3ebe1;
+      pointer-events: none;
+    }
+
+    .visite-minimap-titre {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.4rem;
+      font-size: 0.66rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #c4a27a;
+      margin-bottom: 0.25rem;
+    }
+
+    .visite-minimap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+    }
+
+    .visite-minimap-aide {
+      margin: 0.2rem 0 0;
+      font-size: 0.62rem;
+      line-height: 1.2;
+      color: #b7aea2;
+      text-align: center;
+    }
+
+    :global(.visite-minimap [data-room]) {
+      cursor: pointer;
+    }
+
+    :global(.visite-minimap [data-room]:focus-visible rect) {
+      stroke: #e8c98a;
+      stroke-width: 1.4;
+    }
+
+    .visite-barre-bas {
+      position: absolute;
+      left: 0.45rem;
+      right: 12rem;
+      bottom: 0.5rem;
+      z-index: 8;
+      display: flex;
+      align-items: stretch;
+      gap: 0.32rem;
+      pointer-events: none;
+    }
+
+    .visite-barre-bas > * {
+      pointer-events: auto;
+    }
+
+    .visite-chevron {
+      flex: 0 0 2.15rem;
+      min-height: 2.15rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(16, 13, 10, 0.86);
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .visite-chevron:hover {
+      background: rgba(44, 36, 28, 0.95);
+      border-color: #c4a27a;
+    }
+
+    .visite-salle-courante {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 0.05rem;
+      padding: 0.28rem 0.7rem;
+      border-radius: 8px;
+      border: 1px solid rgba(196, 162, 122, 0.55);
+      background: rgba(20, 17, 14, 0.9);
+      color: #f7e7d2;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .visite-salle-courante:hover {
+      background: rgba(44, 36, 28, 0.96);
+    }
+
+    .visite-salle-courante__eyebrow {
+      font-size: 0.58rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #c4a27a;
+    }
+
+    .visite-salle-courante__nom {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .visite-btn--toutes {
+      flex: 0 0 auto;
+      min-height: 2.15rem;
+      padding: 0.3rem 0.65rem;
+      font-size: 0.74rem;
+    }
+
+    .visite-salles {
+      display: none;
     }
 
     .visite-loading,
@@ -482,18 +613,39 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       margin: 0;
       padding: 0.8rem 1rem;
       border-radius: 10px;
-      background: rgba(20, 17, 14, 0.82);
+      background: rgba(20, 17, 14, 0.86);
       color: #f3ebe1;
       text-align: center;
-      z-index: 4;
+      z-index: 9;
       max-width: min(28rem, 90vw);
+    }
+
+    .visite-loading {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.92rem;
+    }
+
+    .visite-spinner {
+      width: 1.05rem;
+      height: 1.05rem;
+      border-radius: 50%;
+      border: 2px solid rgba(243, 235, 225, 0.28);
+      border-top-color: #e8c98a;
+      animation: visite-spin 900ms linear infinite;
+    }
+
+    @keyframes visite-spin {
+      to { transform: rotate(360deg); }
     }
 
     .visite-status {
       top: auto;
-      bottom: 1rem;
+      bottom: 3.4rem;
       transform: translateX(-50%);
-      font-size: 0.85rem;
+      font-size: 0.84rem;
+      pointer-events: none;
     }
 
     .visite-status.error {
@@ -509,66 +661,136 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
     .visite-cartel {
       position: absolute;
       right: 1rem;
-      bottom: 1rem;
-      width: min(18rem, calc(100% - 2rem));
-      padding: 1rem;
+      bottom: 0.75rem;
+      width: min(20rem, calc(100% - 2rem));
+      max-height: min(72vh, 560px);
+      overflow: auto;
+      padding: 0.9rem 1rem 1rem;
       border-radius: 12px;
-      background: rgba(26, 22, 18, 0.94);
-      border: 1px solid #3b342c;
-      z-index: 6;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      background: rgba(26, 22, 18, 0.97);
+      border: 1px solid #4a4034;
+      z-index: 10;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+    }
+
+    .visite-cartel:focus-visible {
+      outline: 2px solid #e8c98a;
+      outline-offset: 2px;
     }
 
     .visite-cartel__close {
       position: absolute;
-      right: 0.6rem;
-      top: 0.45rem;
-      border: 0;
+      right: 0.5rem;
+      top: 0.35rem;
+      width: 2.2rem;
+      height: 2.2rem;
+      border: 1px solid transparent;
+      border-radius: 8px;
       background: transparent;
-      color: #b7aea2;
-      font-size: 1.2rem;
+      color: #d7cec1;
+      font-size: 1.3rem;
       cursor: pointer;
       line-height: 1;
     }
+
+    .visite-cartel__close:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: #4a4034;
+    }
+
+    .visite-cartel__visuel {
+      margin: 0 0 0.55rem;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #14110e;
+    }
+
+    .visite-cartel__visuel img {
+      display: block;
+      width: 100%;
+      max-height: 11rem;
+      object-fit: contain;
+      background: #0f0d0b;
+    }
+
+    .visite-cartel__visuel img[hidden] {
+      display: none;
+    }
+
+    .visite-cartel__eyebrow {
+      margin: 0 0 0.15rem;
+      color: #c4a27a;
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
     .visite-cartel__title {
-      margin: 0 0 0.35rem;
+      margin: 0 0 0.25rem;
+      padding-right: 1.8rem;
       font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
       font-size: 1.05rem;
+      line-height: 1.25;
+    }
+
+    .visite-cartel__artiste {
+      margin: 0 0 0.2rem;
+      color: #e8dfd3;
+      font-size: 0.86rem;
     }
 
     .visite-cartel__meta {
-      margin: 0 0 0.85rem;
+      margin: 0 0 0.75rem;
       color: #b7aea2;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
+      line-height: 1.35;
+    }
+
+    .visite-cartel__actions {
+      display: grid;
+      gap: 0.4rem;
     }
 
     .visite-cartel .button {
       display: inline-flex;
+      box-sizing: border-box;
       width: 100%;
+      max-width: 100%;
       justify-content: center;
       text-decoration: none;
       background: #c4a27a;
       color: #1a1612;
       border: 0;
       border-radius: 8px;
-      padding: 0.55rem 0.75rem;
-      font-weight: 600;
+      padding: 0.6rem 0.75rem;
+      font-weight: 650;
+    }
+
+    .visite-cartel .button:hover {
+      background: #d3b184;
+    }
+
+    .visite-cartel__actions .visite-btn {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      justify-content: center;
     }
 
     .visite-audio-bar {
       position: absolute;
       left: 1rem;
       right: 1rem;
-      bottom: 1rem;
+      bottom: 0.9rem;
       display: grid;
       grid-template-columns: auto 1fr;
       gap: 0.65rem;
       align-items: start;
       padding: 0.7rem 0.85rem;
       border-radius: 10px;
-      background: rgba(26, 22, 18, 0.9);
+      background: rgba(26, 22, 18, 0.92);
       border: 1px solid #3b342c;
-      z-index: 5;
+      z-index: 8;
       font-size: 0.85rem;
     }
 
@@ -585,28 +807,21 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       color: #e8dfd3;
     }
 
-    .visite-hint {
-      margin: 0;
-      color: #c4a27a;
-      font-size: 0.85rem;
-      max-width: 18rem;
-    }
-
     .visite-controls-hint {
       position: absolute;
       left: 50%;
-      bottom: 2.85rem;
+      bottom: 3.3rem;
       transform: translateX(-50%);
       margin: 0;
-      padding: 0.45rem 0.85rem;
+      padding: 0.42rem 0.85rem;
       border-radius: 999px;
-      background: rgba(26, 22, 18, 0.86);
+      background: rgba(26, 22, 18, 0.88);
       border: 1px solid #3b342c;
       color: #e8dfd3;
-      font-size: 0.74rem;
-      z-index: 6;
+      font-size: 0.72rem;
+      z-index: 7;
       text-align: center;
-      max-width: min(36rem, calc(100vw - 12.5rem));
+      max-width: min(36rem, calc(100vw - 14rem));
       white-space: normal;
       overflow: visible;
       line-height: 1.3;
@@ -617,30 +832,16 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       bottom: 6.2rem;
     }
 
-    @media (min-width: 721px) {
-      .visite-cartel {
-        top: 0.75rem;
-        right: 0.75rem;
-        bottom: auto;
-        z-index: 8;
-      }
-    }
-
-    .is-hidden {
-      display: none !important;
-    }
-
-  
     .visite-conservateur {
       position: absolute;
       top: 14px;
       right: 14px;
-      z-index: 12;
+      z-index: 14;
       width: min(380px, calc(100% - 28px));
       max-height: min(66vh, 620px);
       overflow: auto;
       padding: 14px 16px 18px;
-      background: rgba(18, 16, 14, 0.94);
+      background: rgba(18, 16, 14, 0.96);
       color: #efe9df;
       border: 1px solid rgba(184, 152, 93, 0.55);
       border-radius: 10px;
@@ -648,6 +849,7 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       font-size: 0.78rem;
       line-height: 1.4;
     }
+
     .visite-conservateur[hidden] { display: none; }
     .visite-conservateur h2 {
       margin: 0 0 2px;
@@ -657,13 +859,15 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
     }
     .visite-conservateur .cons-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
     .visite-conservateur .cons-fermer {
+      width: 2rem;
+      height: 2rem;
       border: 1px solid rgba(239, 233, 223, 0.35);
       background: transparent;
       color: inherit;
       border-radius: 6px;
-      padding: 2px 8px;
+      padding: 0;
       cursor: pointer;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
     }
     .visite-conservateur p { margin: 4px 0; }
     .visite-conservateur .cons-meta { color: #bdb2a3; font-size: 0.72rem; }
@@ -682,67 +886,145 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       border-bottom: 1px dotted rgba(239, 233, 223, 0.12);
     }
     .visite-conservateur li span:last-child { color: #bdb2a3; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    @media (max-width: 720px) {
-      .visite-conservateur { top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; max-height: 48vh; }
+    .visite-conservateur :focus-visible,
+    .visite-salles-panel :focus-visible,
+    .visite-menu__panneau :focus-visible,
+    .visite-onboarding :focus-visible {
+      outline: 2px solid #e8c98a;
+      outline-offset: 2px;
     }
-  
+
     .visite-salles-panel {
       position: absolute;
       top: 14px;
       left: 14px;
-      z-index: 13;
-      width: min(360px, calc(100% - 28px));
-      max-height: min(62vh, 560px);
+      z-index: 15;
+      width: min(390px, calc(100% - 28px));
+      max-height: min(66vh, 600px);
       display: flex;
       flex-direction: column;
-      background: rgba(18, 16, 14, 0.96);
+      background: rgba(18, 16, 14, 0.97);
       border: 1px solid rgba(184, 152, 93, 0.55);
       border-radius: 10px;
       box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
       color: #efe9df;
       overflow: hidden;
     }
+
     .visite-salles-panel[hidden] { display: none; }
-    .visite-salles-panel__tete { display: flex; gap: 8px; padding: 10px; border-bottom: 1px solid rgba(184, 152, 93, 0.25); }
-    .visite-salles-panel__tete input {
-      flex: 1;
-      min-width: 0;
-      border: 1px solid rgba(239, 233, 223, 0.25);
-      border-radius: 6px;
-      background: rgba(255,255,255,0.06);
-      color: inherit;
-      padding: 8px 10px;
-      font: inherit;
+
+    .visite-salles-panel__tete {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(184, 152, 93, 0.25);
     }
-    .visite-salles-panel__tete input::placeholder { color: #bdb2a3; }
+
+    .visite-salles-panel__tete h2 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-size: 0.98rem;
+      color: #f4e7cf;
+    }
+
     .visite-salles-panel__tete button {
+      width: 2.1rem;
+      height: 2.1rem;
       border: 1px solid rgba(239, 233, 223, 0.3);
       background: transparent;
       color: inherit;
       border-radius: 6px;
-      width: 34px;
       cursor: pointer;
       font-size: 1rem;
     }
-    .visite-salles-panel__liste { overflow: auto; padding: 6px; display: grid; gap: 3px; }
-    .visite-salles-panel__liste button {
+
+    .visite-salles-panel__filtre {
+      padding: 9px 10px 4px;
+    }
+
+    .visite-salles-panel__filtre input {
+      box-sizing: border-box;
+      width: 100%;
+      border: 1px solid rgba(239, 233, 223, 0.25);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      color: inherit;
+      padding: 9px 10px;
+      font: inherit;
+    }
+
+    .visite-salles-panel__filtre input::placeholder { color: #bdb2a3; }
+
+    .visite-salles-panel__compte {
+      margin: 6px 2px 0;
+      color: #bdb2a3;
+      font-size: 0.68rem;
+      letter-spacing: 0.02em;
+    }
+
+    .visite-salles-panel__liste {
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 4px 6px 8px;
+      display: grid;
+      gap: 3px;
+    }
+
+    :global(.visite-salles-panel__liste button) {
+      box-sizing: border-box;
       text-align: left;
       width: 100%;
       border: 1px solid transparent;
       background: transparent;
       color: inherit;
-      border-radius: 6px;
+      border-radius: 7px;
       padding: 8px 10px;
       font: inherit;
       cursor: pointer;
       display: flex;
-      justify-content: space-between;
+      align-items: center;
       gap: 10px;
     }
-    .visite-salles-panel__liste button:hover,
-    .visite-salles-panel__liste button.is-actif { background: rgba(184, 152, 93, 0.18); border-color: rgba(184, 152, 93, 0.45); }
-    .visite-salles-panel__liste button > span { min-width: 0; }
-    .visite-salles-panel__liste small { color: #bdb2a3; white-space: nowrap; margin-left: auto; padding-left: 10px; }
+
+    :global(.visite-salles-panel__liste button:hover),
+    :global(.visite-salles-panel__liste button:focus-visible) {
+      background: rgba(184, 152, 93, 0.16);
+      border-color: rgba(184, 152, 93, 0.45);
+    }
+
+    :global(.visite-salles-panel__liste button.is-actif) {
+      background: rgba(184, 152, 93, 0.2);
+      border-color: rgba(196, 162, 122, 0.7);
+    }
+
+    :global(.visite-salles-panel__liste button > span) {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    :global(.visite-salles-panel__liste small) {
+      display: none;
+    }
+
+    :global(.visite-salles-panel__liste .visite-salle-ici) {
+      color: #e8c98a;
+      font-size: 0.62rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding-left: 6px;
+    }
+
+    :global(.visite-salles-panel__liste .visite-salles-vide) {
+      margin: 0;
+      padding: 12px 10px;
+      color: #bdb2a3;
+      font-size: 0.8rem;
+    }
+
     .visite-onboarding {
       position: fixed;
       inset: 0;
@@ -750,10 +1032,12 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       display: grid;
       place-items: center;
       padding: 18px;
-      background: rgba(10, 8, 6, 0.58);
+      background: rgba(10, 8, 6, 0.62);
       backdrop-filter: blur(3px);
     }
+
     .visite-onboarding[hidden] { display: none; }
+
     .visite-onboarding__boite {
       width: min(520px, 100%);
       background: #f7f3ea;
@@ -762,14 +1046,231 @@ const buildLabel = new Intl.DateTimeFormat('fr-FR', {
       padding: 24px 26px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
     }
-    .visite-onboarding__eyebrow { margin: 0 0 4px; color: #8a6b45; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; }
+
+    .visite-onboarding__eyebrow { margin: 0 0 4px; color: #7a5c39; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; }
     .visite-onboarding h2 { margin: 0 0 12px; font-family: Georgia, serif; font-size: 1.35rem; }
     .visite-onboarding ol { margin: 0 0 12px; padding-left: 1.2rem; line-height: 1.55; }
     .visite-onboarding li + li { margin-top: 6px; }
-    .visite-onboarding__note { margin: 0 0 16px; color: #6b645c; font-size: 0.84rem; }
+    .visite-onboarding__note { margin: 0 0 16px; color: #5f574d; font-size: 0.84rem; }
+
+    .is-hidden,
+    :global(.is-hidden) {
+      display: none !important;
+    }
+
+    .visite-page :focus-visible {
+      outline: 2px solid #e8c98a;
+      outline-offset: 2px;
+    }
+
+    @media (min-width: 721px) {
+      .visite-cartel {
+        top: 0.75rem;
+        right: 0.75rem;
+        bottom: auto;
+      }
+    }
+
+    @media (max-width: 1100px) {
+      .visite-outils {
+        align-items: flex-start;
+      }
+      .visite-pill {
+        display: none;
+      }
+    }
+
     @media (max-width: 720px) {
-      .visite-salles-panel { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 48vh; }
-      .visite-onboarding__boite { padding: 20px; }
+      :global(body:has(.visite-page) .site-header) {
+        display: none;
+      }
+      .visite-page {
+        height: 100dvh;
+        min-height: 100dvh;
+        overflow: hidden;
+      }
+      .visite-tete {
+        padding: 0.3rem 0.45rem 0.38rem;
+        gap: 0.3rem;
+        align-items: flex-start;
+      }
+      .visite-tete__titre {
+        width: 100%;
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+      .visite-tete h1 {
+        font-size: 0.95rem;
+      }
+      .visite-tete__titre .eyebrow,
+      .visite-meta,
+      .visite-source {
+        display: none;
+      }
+      .visite-outils {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto auto auto;
+        gap: 0.28rem;
+        align-items: center;
+      }
+      .visite-groupe {
+        display: contents;
+      }
+      .visite-field select,
+      .visite-btn {
+        min-height: 2.75rem;
+        padding: 0.34rem 0.5rem;
+        font-size: 0.74rem;
+      }
+      .visite-btn--icone {
+        width: 2.75rem;
+      }
+      .visite-btn--mobile {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .visite-menu {
+        display: contents;
+      }
+      .visite-menu__bouton {
+        min-width: 0;
+      }
+      .visite-menu__panneau {
+        position: fixed;
+        left: 10px;
+        right: 10px;
+        bottom: 62px;
+        top: auto;
+        width: auto;
+        max-height: 58vh;
+        overflow: auto;
+        z-index: 25;
+      }
+      .visite-menu__panneau .visite-btn {
+        min-height: 2.75rem;
+        justify-content: center;
+      }
+      .visite-menu__panneau .visite-field {
+        min-height: 2.75rem;
+      }
+      .visite-menu__panneau .visite-field select {
+        min-height: 2.75rem;
+        font-size: 0.9rem;
+      }
+      .visite-scene {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .visite-barre-bas {
+        left: 0.25rem;
+        right: 0.25rem;
+        bottom: 0.28rem;
+        gap: 0.28rem;
+      }
+      .visite-chevron {
+        flex-basis: 2.75rem;
+        min-height: 2.75rem;
+      }
+      .visite-salle-courante {
+        padding: 0.3rem 0.55rem;
+      }
+      .visite-salle-courante__nom {
+        font-size: 0.74rem;
+      }
+      .visite-btn--toutes {
+        min-height: 2.75rem;
+        padding: 0.3rem 0.55rem;
+        font-size: 0.7rem;
+      }
+      .visite-minimap:not(.is-open) {
+        display: none !important;
+      }
+      .visite-minimap.is-open {
+        display: block;
+        right: 0.45rem;
+        bottom: 3.5rem;
+        width: min(58vw, 210px);
+        pointer-events: auto;
+      }
+      .visite-controls-hint {
+        display: none;
+      }
+      .visite-status {
+        bottom: 3.8rem;
+        font-size: 0.78rem;
+        width: calc(100% - 1.2rem);
+      }
+      .visite-cartel {
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: 3.4rem;
+        width: auto;
+        max-height: 62vh;
+      }
+      .visite-cartel__visuel img {
+        max-height: 8.5rem;
+      }
+      .visite-conservateur {
+        top: auto;
+        bottom: 3.4rem;
+        right: 0.5rem;
+        left: 0.5rem;
+        width: auto;
+        max-height: 52vh;
+      }
+      .visite-salles-panel {
+        top: auto;
+        bottom: 3.4rem;
+        left: 0.5rem;
+        right: 0.5rem;
+        width: auto;
+        max-height: 56vh;
+      }
+      :global(.visite-salles-panel__liste .visite-salle-ici) { margin-left: auto; padding-left: 6px; }
+      .visite-audio-bar {
+        bottom: 3.4rem;
+      }
+      .visite-audio-bar:not(.is-hidden) {
+        bottom: 3.4rem;
+      }
+      :global(.gm-trackpad) {
+        width: 76px;
+        height: 76px;
+        left: 10px;
+        bottom: 3.55rem;
+      }
+      :global(.gm-trackpad__stick) {
+        width: 32px;
+        height: 32px;
+      }
+      .visite-onboarding__boite {
+        padding: 20px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .visite-outils {
+        grid-template-columns: 1fr auto auto;
+      }
+      .visite-btn--toutes {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .visite-page *,
+      .visite-page *::before,
+      .visite-page *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
 

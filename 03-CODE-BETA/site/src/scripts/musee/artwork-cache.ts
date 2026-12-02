@@ -90,6 +90,7 @@ export class ArtworkCache {
   private inFlight = new Map<string, Set<ArtworkRef>>();
   private pending: ArtworkRef[] = [];
   private getPlaceholder: () => THREE.Texture;
+  private maxLoadsPerUpdate: number;
   private thumbs = new Map<string, THREE.Texture>();
   private thumbInFlight = new Set<string>();
   private gen = 0;
@@ -103,6 +104,7 @@ export class ArtworkCache {
       loadDistance?: number;
       evictDistance?: number;
       placeholder?: () => THREE.Texture;
+      maxLoadsPerUpdate?: number;
     } = {}
   ) {
     this.loader = loader;
@@ -111,6 +113,8 @@ export class ArtworkCache {
     this.loadDistance = opts.loadDistance ?? ARTWORK_LOAD_DISTANCE;
     this.evictDistance = opts.evictDistance ?? ARTWORK_EVICT_DISTANCE;
     this.getPlaceholder = opts.placeholder ?? placeholderPartagee;
+    // Évite une rafale de décodages/dessins canvas au premier rendu.
+    this.maxLoadsPerUpdate = Math.max(1, opts.maxLoadsPerUpdate ?? 6);
   }
 
   /** Enregistre une œuvre à charger paresseusement. */
@@ -120,6 +124,16 @@ export class ArtworkCache {
     ref.mat.map = this.getPlaceholder();
     ref.mat.needsUpdate = true;
     this.pending.push(ref);
+  }
+
+  /** Priorise le chargement d'une œuvre ciblée (cartel, lien direct). */
+  prioritize(url?: string): void {
+    if (!url) return;
+    const index = this.pending.findIndex((ref) => ref.url === url);
+    if (index < 0) return;
+    const [ref] = this.pending.splice(index, 1);
+    this.ensureThumb(ref);
+    this.load(ref);
   }
 
   /** Charge la vignette 16 px et l'applique si la texture nette n'est pas là. */
@@ -165,6 +179,7 @@ export class ArtworkCache {
     this.tmpCam.set(camPos.x, camPos.y, camPos.z);
     // 1. charger les œuvres proches en attente
     const rest: ArtworkRef[] = [];
+    let budget = this.maxLoadsPerUpdate;
     for (const ref of this.pending) {
       const d = ref.position.distanceTo(this.tmpCam);
       // On ne charge que ce que la caméra voit, ou ce qui est tout proche.
@@ -176,7 +191,12 @@ export class ArtworkCache {
         // Vignette seulement pour la salle courante ou les objets très proches :
         // éviter 1 700 requêtes au démarrage.
         if (ref.room === currentRoom || d <= 8) this.ensureThumb(ref);
-        this.load(ref);
+        if (budget > 0) {
+          this.load(ref);
+          budget--;
+        } else {
+          rest.push(ref);
+        }
       } else rest.push(ref);
     }
     this.pending = rest;

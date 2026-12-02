@@ -1,0 +1,2776 @@
+---
+/**
+ * Admin — tableau de bord (4.2) + liste Œuvres + panneau d’édition (même page).
+ * Compteurs : dashboard-synth.json (mesure datée, pas d’écriture classeur).
+ * Source liste : full-works.json. Édition : PATCH /api/admin/works/:id.
+ */
+import worksData from '../../data/full-works.json';
+import referentiels from '../../data/referentiels-nouvelle-oeuvre.json';
+import dashboardSynth from '../../data/dashboard-synth.json';
+
+const title = 'Tableau de bord — Galerie Mémoires';
+const PAGE_SIZE = 48;
+const synth = dashboardSynth as {
+  measured_at_label: string;
+  measured_at: string;
+  counters: Array<{ id: string; label: string; value: number; sheet: string; column: string }>;
+  alerts: Array<{ id: string; label: string; value: number; sheet: string; detail: string; severity: string }>;
+  journal: Array<{
+    id: string;
+    qui: string;
+    quand: string;
+    champ: string;
+    ancienne: string;
+    nouvelle: string;
+    onglet: string;
+  }>;
+};
+
+type WorkRow = {
+  id: string;
+  legacyId?: string;
+  slug: string;
+  title: string;
+  sourceTitle?: string;
+  artist?: string | null;
+  category?: string;
+  period?: string;
+  culture?: string | null;
+  country?: string;
+  description?: string | null;
+  images?: string[];
+};
+
+type RefItem = { id: string; nom: string; label: string };
+
+function normKey(value: string): string {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function indexRefs(items: RefItem[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const item of items) {
+    map.set(normKey(item.label), item.id);
+    map.set(normKey(item.nom), item.id);
+  }
+  return map;
+}
+
+const works = worksData as WorkRow[];
+const totalWorks = works.length;
+const quoiList = [...(referentiels.quoi as RefItem[])].sort((a, b) =>
+  a.label.localeCompare(b.label, 'fr')
+);
+const quiList = [...(referentiels.qui as RefItem[])].sort((a, b) =>
+  a.label.localeCompare(b.label, 'fr')
+);
+const collectionList = [...(referentiels.collection as RefItem[])].sort((a, b) =>
+  a.label.localeCompare(b.label, 'fr')
+);
+const quoiByLabel = indexRefs(quoiList);
+const quiByLabel = indexRefs(quiList);
+
+const artists = [
+  ...new Set(
+    works
+      .map((w) => (w.artist && String(w.artist).trim()) || '')
+      .filter(Boolean)
+  )
+].sort((a, b) => a.localeCompare(b, 'fr'));
+
+const types = [
+  ...new Set(works.map((w) => (w.category && String(w.category).trim()) || '').filter(Boolean))
+].sort((a, b) => a.localeCompare(b, 'fr'));
+
+const periods = [
+  ...new Set(works.map((w) => (w.period && String(w.period).trim()) || '').filter(Boolean))
+].sort((a, b) => a.localeCompare(b, 'fr'));
+
+const navItems = [
+  { id: 'dashboard', label: 'Tableau de bord', active: true, href: null, view: 'dashboard' },
+  { id: 'oeuvres', label: 'Œuvres', active: false, href: null, view: 'list' },
+  { id: 'salles', label: 'Salles', active: false, href: '/admin/salles/', view: null },
+  { id: 'positions', label: 'Accrochage', active: false, href: '/admin/positions/', view: null },
+  { id: 'collections', label: 'Collections', active: false, href: '/admin/referentiel/collection/', view: null },
+  { id: 'artistes', label: 'Artistes', active: false, href: '/admin/referentiel/qui/', view: null },
+  { id: 'cultures', label: 'Cultures', active: false, href: '/admin/referentiel/quoi/', view: null },
+  { id: 'pays', label: 'Pays', active: false, href: '/admin/referentiel/ou/', view: null },
+  { id: 'medias', label: 'Médias', active: false, href: '/admin/medias/', view: null },
+  { id: 'visite', label: 'Visite 3D', active: false, href: '/admin/visite/', view: null },
+  { id: 'parametres', label: 'Paramètres', active: false, href: '/admin/parametres/', view: null }
+] as const;
+
+const CHAMP_LABELS: Record<string, string> = {
+  Yx343cfD: 'Type',
+  '9Xe94Tbk': 'Qui',
+  '3qeg4C3F': 'Collection',
+  pLPe93k8: 'Année',
+  sD9w53iT: 'Détail',
+  '8KS2bk4a': 'Vendu',
+  '6yTwQ3k8': 'URL image',
+  '4YyRpc43': 'Id photo'
+};
+
+function formatQuand(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso || '—';
+  return d.toLocaleString('fr-FR', {
+    timeZone: 'Europe/Paris',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+const payload = works.map((w) => {
+  const quiNeedle = (w.artist && String(w.artist).trim()) || (w.culture && String(w.culture).trim()) || '';
+  const typeId = quoiByLabel.get(normKey(w.category || '')) || '';
+  const quiId = quiByLabel.get(normKey(quiNeedle)) || '';
+  const period = w.period && w.period !== 'Non documenté' ? String(w.period) : '';
+  const detail = w.description ? String(w.description) : '';
+  return {
+    id: w.id,
+    legacyId: w.legacyId ? String(w.legacyId) : '',
+    slug: w.slug,
+    title: w.title || '',
+    sourceTitle: w.sourceTitle || '',
+    artist: w.artist ? String(w.artist) : '',
+    category: w.category ? String(w.category) : '',
+    period: w.period ? String(w.period) : '',
+    culture: w.culture ? String(w.culture) : '',
+    country: w.country ? String(w.country) : '',
+    image: Array.isArray(w.images) && w.images[0] ? String(w.images[0]) : '',
+    fields: {
+      Yx343cfD: typeId,
+      '9Xe94Tbk': quiId,
+      '3qeg4C3F': '',
+      pLPe93k8: period,
+      sD9w53iT: detail,
+      '8KS2bk4a': 'Non'
+    }
+  };
+});
+
+const refsPayload = {
+  quoi: quoiList.map((i) => ({ id: i.id, label: i.label })),
+  qui: quiList.map((i) => ({ id: i.id, label: i.label })),
+  collection: collectionList.map((i) => ({ id: i.id, label: i.label }))
+};
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title}</title>
+    <style is:global>
+      :root {
+        --bg: #f4f1ec;
+        --surface: #ffffff;
+        --ink: #1e1d1b;
+        --muted: #6b645c;
+        --line: #ddd5ca;
+        --bronze: #7c5c3e;
+        --green: #1f6e43;
+        --green-bg: #e8f3ec;
+        --red: #9e382b;
+        --red-bg: #fbe9e6;
+        --gray-bg: #eee7de;
+        --hover: #faf8f5;
+        --rail: 240px;
+        --top: 56px;
+        --focus: 0 0 0 2px #fff, 0 0 0 4px var(--bronze);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      a { color: inherit; }
+      button, input, select {
+        font: inherit;
+        color: inherit;
+      }
+      :focus-visible {
+        outline: none;
+        box-shadow: var(--focus);
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        height: var(--top);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0 20px;
+        background: var(--ink);
+        color: #fff;
+      }
+      .topbar__brand {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.2rem;
+        margin: 0;
+        white-space: nowrap;
+      }
+      .topbar__right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .topbar__site {
+        color: #f3ebe1;
+        text-decoration: none;
+        border: 1px solid rgba(243, 235, 225, 0.45);
+        border-radius: 999px;
+        padding: 8px 14px;
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+      }
+      .topbar__site:hover { border-color: #fff; }
+      .topbar__account {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #f3ebe1;
+        font-size: 0.9rem;
+      }
+      .topbar__avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--bronze);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      .menu-toggle {
+        display: none;
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgba(243, 235, 225, 0.45);
+        border-radius: 8px;
+        background: transparent;
+        color: #fff;
+        cursor: pointer;
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: var(--rail) minmax(0, 1fr);
+        min-height: calc(100vh - var(--top));
+      }
+      .rail {
+        position: sticky;
+        top: var(--top);
+        align-self: start;
+        height: calc(100vh - var(--top));
+        overflow: auto;
+        padding: 12px 8px;
+        background: var(--surface);
+        border-right: 1px solid var(--line);
+      }
+      .rail__list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 2px;
+      }
+      .rail__btn {
+        width: 100%;
+        height: 40px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        text-align: left;
+        color: var(--muted);
+        cursor: not-allowed;
+      }
+      .rail__btn[aria-current="page"] {
+        background: var(--hover);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: inset 3px 0 0 var(--bronze);
+        cursor: default;
+      }
+      .rail__btn:not([aria-current="page"]):hover {
+        background: transparent;
+      }
+      .rail__btn[aria-current="page"]:hover {
+        background: var(--hover);
+      }
+      .rail__sep {
+        height: 1px;
+        margin: 8px 12px;
+        background: var(--line);
+        border: 0;
+      }
+
+      .main {
+        min-width: 0;
+        padding: 1.25rem 1.4rem 2rem;
+      }
+      .page-head h1 {
+        margin: 0 0 8px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.5rem;
+        font-weight: 600;
+      }
+      .page-head p {
+        margin: 0 0 1rem;
+        color: var(--muted);
+      }
+
+      .toolbar {
+        position: sticky;
+        top: var(--top);
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        padding: 12px 0 16px;
+        background: color-mix(in srgb, var(--bg) 92%, transparent);
+        backdrop-filter: blur(4px);
+      }
+      .field {
+        display: grid;
+        gap: 0.25rem;
+        min-width: 0;
+      }
+      .field--search { flex: 1 1 280px; max-width: 360px; }
+      .field label {
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .field input,
+      .field select {
+        height: 36px;
+        min-width: 120px;
+        padding: 0 0.65rem;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      .field--search input { width: 100%; }
+      .btn {
+        height: 36px;
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        cursor: pointer;
+      }
+      .btn:hover { background: var(--hover); }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .btn--ghost { background: transparent; }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .table-wrap { overflow-x: auto; }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 880px;
+      }
+      th, td {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: middle;
+      }
+      th {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        background: var(--surface);
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      th.sortable {
+        cursor: pointer;
+        user-select: none;
+      }
+      th.sortable:hover { color: var(--ink); }
+      th .sort-ind { margin-left: 0.25rem; color: var(--bronze); }
+      tbody tr { height: 60px; }
+      tbody tr:hover { background: var(--hover); }
+      tbody tr:last-child td { border-bottom: 0; }
+      .link-row {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+      }
+      .link-row:hover .title { color: var(--bronze); }
+      .thumb {
+        width: 48px;
+        height: 48px;
+        border-radius: 6px;
+        object-fit: cover;
+        background: var(--gray-bg);
+        display: block;
+      }
+      .thumb--empty {
+        display: grid;
+        place-items: center;
+        font-size: 0.65rem;
+        color: var(--muted);
+        text-align: center;
+        line-height: 1.1;
+        padding: 4px;
+      }
+      .title {
+        font-size: 0.9rem;
+        max-width: 280px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .cell-clip {
+        max-width: 160px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cell-center { text-align: center; }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        min-height: 24px;
+        padding: 0 0.55rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background: var(--gray-bg);
+        color: var(--muted);
+      }
+      .pill--ok { background: var(--green-bg); color: var(--green); }
+      .pill--sold { background: var(--red-bg); color: var(--red); }
+
+      .cards { display: none; }
+      .card {
+        display: grid;
+        grid-template-columns: 48px 1fr;
+        gap: 0.75rem;
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+        color: inherit;
+      }
+      .card:last-child { border-bottom: 0; }
+      .card:hover { background: var(--hover); }
+      .card__meta { color: var(--muted); font-size: 0.82rem; margin-top: 0.2rem; }
+
+      .pager {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 48px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .pager__btns { display: flex; gap: 0.5rem; }
+      .pager button {
+        min-width: 44px;
+        min-height: 44px;
+        height: auto;
+        padding: 0 12px;
+      }
+
+      .state {
+        padding: 2.5rem 1.25rem;
+        text-align: center;
+        color: var(--muted);
+      }
+      .state strong { display: block; color: var(--ink); margin-bottom: 0.4rem; }
+      .state--error {
+        margin: 0;
+        padding: 0.85rem 1rem;
+        background: var(--red-bg);
+        color: var(--red);
+        border-bottom: 1px solid #f0c7bf;
+        text-align: left;
+      }
+      .skeleton {
+        display: grid;
+        gap: 0.65rem;
+        padding: 1rem;
+      }
+      .skeleton__row {
+        display: grid;
+        grid-template-columns: 48px 1fr 1fr 1fr;
+        gap: 0.75rem;
+        align-items: center;
+      }
+      .skeleton__box,
+      .skeleton__bar {
+        background: linear-gradient(90deg, #eee7de, #f7f3ec, #eee7de);
+        background-size: 200% 100%;
+        animation: shimmer 1.2s linear infinite;
+        border-radius: 6px;
+      }
+      .skeleton__box { width: 48px; height: 48px; }
+      .skeleton__bar { height: 12px; }
+      @keyframes shimmer {
+        0% { background-position: 100% 0; }
+        100% { background-position: -100% 0; }
+      }
+
+
+      /* Éditeur phase 2 */
+      .editor { max-width: 980px; }
+      .editor__crumb {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+        margin: 0 0 0.75rem; color: var(--muted); font-size: 0.9rem;
+      }
+      .editor__crumb button {
+        border: 0; background: transparent; color: var(--bronze);
+        cursor: pointer; padding: 0; text-decoration: underline;
+      }
+      .editor__head {
+        display: grid; gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .editor__title-row {
+        display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-start;
+        justify-content: space-between;
+      }
+      .editor__title { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.45rem; }
+      .editor__badge {
+        display: inline-flex; align-items: center; gap: 0.5rem;
+        min-height: 32px; padding: 0 0.75rem; border-radius: 999px;
+        font-size: 0.8rem; font-weight: 600;
+      }
+      .editor__badge--draft { background: #f7e7c8; color: #7a5310; }
+      .editor__badge--ok { background: var(--green-bg); color: var(--green); }
+      .editor__id {
+        display: grid; gap: 0.25rem; max-width: 420px;
+      }
+      .editor__id input {
+        height: 36px; padding: 0 0.65rem; border: 1px solid var(--line);
+        border-radius: 8px; background: #F3ECE3; color: var(--muted);
+      }
+      .status-banner {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
+        padding: 0.75rem 1rem; border: 1px solid var(--line);
+        border-radius: 10px; background: var(--surface);
+      }
+      .status-toggle {
+        display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden;
+      }
+      .status-toggle button {
+        border: 0; background: transparent; padding: 0.45rem 0.9rem; cursor: pointer; min-height: 36px;
+      }
+      .status-toggle button[aria-pressed="true"] {
+        background: var(--ink); color: #fff;
+      }
+      .editor-layout {
+        display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1.25rem; align-items: start;
+      }
+      .editor-form {
+        display: grid; gap: 0.85rem; max-width: 720px;
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 12px; padding: 1rem 1.1rem 1.2rem;
+      }
+      .editor-form .field label { font-size: 0.82rem; color: var(--muted); }
+      .editor-form .field input,
+      .editor-form .field select,
+      .editor-form .field textarea {
+        width: 100%; min-height: 40px; padding: 0.55rem 0.7rem;
+        border: 1px solid var(--line); border-radius: 8px; background: #fff;
+      }
+      .editor-form .field textarea { min-height: 110px; resize: vertical; }
+      .editor-form .field.is-bad input,
+      .editor-form .field.is-bad select,
+      .editor-form .field.is-bad textarea {
+        border-color: var(--red); box-shadow: 0 0 0 1px var(--red);
+      }
+      .field-error { color: var(--red); font-size: 0.8rem; min-height: 1.1em; }
+      .editor-side {
+        position: sticky; top: calc(var(--top) + 12px);
+        display: grid; gap: 0.85rem;
+      }
+      .editor-side__card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 12px; padding: 0.9rem;
+      }
+      .editor-side__thumb {
+        width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px;
+        background: var(--gray-bg);
+      }
+      .editor-side__thumb--empty {
+        display: grid; place-items: center; color: var(--muted); font-size: 0.85rem;
+      }
+
+      /* Photos phase 3.2 */
+      .photos { max-width: 720px; margin: 1.25rem 0 0; }
+      .photos h2 { margin: 0 0 0.35rem; font-size: 1.125rem; font-family: Georgia, serif; }
+      .photos__help { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--muted); }
+      .photos__drop {
+        min-height: 168px; padding: 24px; border-radius: 12px;
+        border: 2px dashed var(--line); background: var(--surface);
+        display: grid; place-items: center; gap: 0.75rem; text-align: center;
+      }
+      .photos__drop.is-over { border-color: var(--bronze); background: var(--bg); }
+      .photos__drop input { display: none; }
+      .photos__choose {
+        min-height: 44px; padding: 0 1rem; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--surface); cursor: pointer; font: inherit;
+      }
+      .photos__list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 8px; }
+      .photos__row {
+        display: grid; grid-template-columns: 64px 1fr auto; gap: 0.75rem; align-items: center;
+        min-height: 80px; padding: 0.5rem 0.65rem; background: var(--surface);
+        border: 1px solid var(--line); border-radius: 10px;
+      }
+      .photos__thumb {
+        width: 64px; height: 64px; border-radius: 4px; background: #EEE7DE;
+        object-fit: contain; display: grid; place-items: center; overflow: hidden;
+      }
+      .photos__thumb img { width: 100%; height: 100%; object-fit: contain; }
+      .photos__meta { min-width: 0; }
+      .photos__name { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .photos__state { font-size: 0.8rem; color: var(--muted); }
+      .photos__bar {
+        height: 4px; margin-top: 0.35rem; background: #eee7de; border-radius: 999px; overflow: hidden;
+      }
+      .photos__bar > span { display: block; height: 100%; background: var(--bronze); width: 0%; }
+      .photos__bar.is-indeterminate > span {
+        width: 40%; animation: photos-indeterminate 1s linear infinite;
+      }
+      @keyframes photos-indeterminate {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(280%); }
+      }
+      .photos__summary { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--muted); }
+      .photos__add { margin-top: 0.75rem; }
+
+      .editor-actions {
+        position: sticky; bottom: 0; z-index: 15;
+        display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
+        min-height: 56px; margin-top: 1rem; padding: 0.65rem 0;
+        background: color-mix(in srgb, var(--bg) 92%, transparent);
+        border-top: 1px solid var(--line);
+      }
+      .btn--primary {
+        background: var(--ink); color: #fff; border-color: var(--ink);
+      }
+      .btn--primary:hover { background: #000; }
+      .btn--primary:disabled { background: var(--ink); }
+      .banner-error {
+        margin: 0 0 0.75rem; padding: 0.75rem 0.9rem;
+        background: var(--red-bg); color: var(--red);
+        border: 1px solid #f0c7bf; border-radius: 8px;
+      }
+      .banner-error[hidden], .editor[hidden], #list-view[hidden], #dashboard-view[hidden] { display: none !important; }
+
+      .dash-meta {
+        margin: 0 0 1.25rem;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .dash-actions {
+        margin: 0 0 1.4rem;
+        padding: 1rem 1.1rem 1.1rem;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .dash-actions h2 {
+        margin: 0 0 0.75rem;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.05rem;
+      }
+      .dash-actions__grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .dash-action {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 0.75rem 0.85rem;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        color: var(--ink);
+        text-decoration: none;
+        background: #faf8f4;
+        min-height: 74px;
+      }
+      .dash-action:hover,
+      .dash-action:focus-visible {
+        border-color: var(--bronze);
+        background: #f6efe4;
+      }
+      .dash-action strong { font-size: 0.92rem; }
+      .dash-action span { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
+      @media (max-width: 760px) {
+        .dash-actions__grid { grid-template-columns: 1fr; }
+        .dash-action { min-height: 0; }
+      }
+      .dash-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 1.5rem;
+      }
+      .dash-card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 1rem 1.05rem 0.9rem;
+        min-height: 112px;
+      }
+      .dash-card__value {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 2rem;
+        line-height: 1.1;
+        margin: 0 0 0.35rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .dash-card__label {
+        margin: 0;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+      .dash-card__meta {
+        margin: 0.45rem 0 0;
+        color: var(--muted);
+        font-size: 0.78rem;
+        line-height: 1.35;
+      }
+      .dash-cols {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 16px;
+        margin-bottom: 1rem;
+      }
+      .dash-panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 1rem 1.1rem 1.05rem;
+      }
+      .dash-panel h2 {
+        margin: 0 0 0.85rem;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.15rem;
+      }
+      .dash-feed {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+      .dash-feed li {
+        border-top: 1px solid var(--line);
+        padding-top: 0.65rem;
+      }
+      .dash-feed li:first-child { border-top: 0; padding-top: 0; }
+      .dash-feed__when {
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+      .dash-feed__body {
+        margin: 0.15rem 0 0;
+        font-size: 0.92rem;
+      }
+      .dash-alert {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        align-items: flex-start;
+        padding: 0.7rem 0;
+        border-top: 1px solid var(--line);
+      }
+      .dash-alert:first-of-type { border-top: 0; padding-top: 0; }
+      .dash-alert__value {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.45rem;
+        min-width: 2.5rem;
+        text-align: right;
+      }
+      .dash-alert--warn .dash-alert__value { color: var(--red); }
+      .dash-alert__detail {
+        margin: 0.2rem 0 0;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      .dash-empty { color: var(--muted); margin: 0; font-size: 0.92rem; }
+      @media (max-width: 1100px) {
+        .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .dash-cols { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 640px) {
+        .dash-grid { grid-template-columns: 1fr; }
+      }
+      .editor-loading, .editor-empty {
+        padding: 2rem 1rem; text-align: center; color: var(--muted);
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      }
+      dialog.confirm {
+        border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.2rem;
+        max-width: min(420px, 92vw); color: var(--ink);
+      }
+      dialog.confirm::backdrop { background: rgba(30,29,27,0.4); }
+      dialog.confirm h3 { margin: 0 0 0.5rem; font-family: Georgia, serif; }
+      dialog.confirm p { margin: 0 0 1rem; color: var(--muted); }
+      dialog.confirm .dialog-actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
+      .row-btn {
+        display: block; width: 100%; text-align: left; border: 0; background: transparent;
+        padding: 0; cursor: pointer; color: inherit; font: inherit;
+      }
+      .row-btn:hover .title { color: var(--bronze); }
+      tr.is-open { background: #f7f1e8; }
+      @media (max-width: 1023px) {
+        .editor-layout { grid-template-columns: 1fr; }
+        .editor-side { position: static; }
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 1.25rem;
+        transform: translateX(-50%);
+        z-index: 50;
+        background: var(--ink);
+        color: #fff;
+        padding: 0.65rem 1rem;
+        border-radius: 999px;
+        font-size: 0.88rem;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+      .toast.is-on { opacity: 1; }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      @media (max-width: 1023px) {
+        :root { --rail: 64px; }
+        .rail__btn {
+          padding: 0;
+          text-align: center;
+          font-size: 0;
+        }
+        .rail__btn::before {
+          content: attr(data-initial);
+          font-size: 0.85rem;
+          font-weight: 600;
+        }
+      }
+      @media (max-width: 767px) {
+        .menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+        .shell { display: block; }
+        .rail {
+          position: fixed;
+          inset: var(--top) auto 0 0;
+          width: min(80vw, 240px);
+          z-index: 35;
+          transform: translateX(-105%);
+          transition: transform 0.2s ease;
+          box-shadow: 8px 0 24px rgba(0,0,0,0.12);
+        }
+        .rail.is-open { transform: translateX(0); }
+        .rail__btn {
+          padding: 0 16px;
+          text-align: left;
+          font-size: 0.95rem;
+        }
+        .rail__btn::before { content: none; }
+        .backdrop {
+          display: none;
+          position: fixed;
+          inset: var(--top) 0 0 0;
+          background: rgba(30, 29, 27, 0.35);
+          z-index: 30;
+        }
+        .backdrop.is-on { display: block; }
+        .table-wrap { display: none; }
+        .cards { display: block; }
+        .toolbar { top: var(--top); }
+        .field--search { max-width: none; flex-basis: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="sr-only" href="#contenu">Aller au contenu</a>
+
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:0.75rem;min-width:0">
+        <button class="menu-toggle" type="button" id="menu-toggle" aria-expanded="false" aria-controls="admin-rail">
+          Menu
+        </button>
+        <p class="topbar__brand">Galerie Mémoires</p>
+      </div>
+      <div class="topbar__right">
+        <a class="topbar__site" href="/fr/" target="_blank" rel="noopener noreferrer">Voir le site</a>
+        <div class="topbar__account" title="Identité gérée par Cloudflare Access">
+          <span class="topbar__avatar" aria-hidden="true">GM</span>
+          <span>Connecté</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="backdrop" id="rail-backdrop" hidden></div>
+
+    <div class="shell">
+      <nav class="rail" id="admin-rail" aria-label="Administration">
+        <ul class="rail__list">
+          {
+            navItems.flatMap((item, index) => {
+              const nodes = [];
+              if (index === 2 || index === 7) {
+                nodes.push(
+                  <li aria-hidden="true">
+                    <hr class="rail__sep" />
+                  </li>
+                );
+              }
+              nodes.push(
+                <li>
+                  {item.href ? (
+                    <a
+                      class="rail__btn"
+                      href={item.href}
+                      data-nav={item.id}
+                      data-initial={item.label.slice(0, 1)}
+                      title={item.label}
+                      style="display:flex;align-items:center;text-decoration:none;cursor:pointer;color:var(--muted)"
+                    >
+                      {item.label}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      class="rail__btn"
+                      data-nav={item.id}
+                      data-view={item.view || undefined}
+                      data-initial={item.label.slice(0, 1)}
+                      title={item.label}
+                      aria-current={item.active ? 'page' : undefined}
+                      aria-disabled={!item.active && !item.view ? 'true' : undefined}
+                    >
+                      {item.label}
+                    </button>
+                  )}
+                </li>
+              );
+              return nodes;
+            })
+          }
+        </ul>
+      </nav>
+
+      <main class="main" id="contenu">
+        <div id="dashboard-view">
+          <header class="page-head">
+            <h1>Tableau de bord</h1>
+            <p class="dash-meta">
+              Mesure du <time datetime={synth.measured_at}>{synth.measured_at_label}</time>
+              · chiffres issus de la synthèse site (aucune écriture classeur)
+            </p>
+          </header>
+
+          <section class="dash-actions" aria-labelledby="dash-actions-heading">
+            <h2 id="dash-actions-heading">Commencer</h2>
+            <div class="dash-actions__grid">
+              <a class="dash-action" href="/admin/salles/">
+                <strong>Organiser les salles</strong>
+                <span>Pièces, murs et déplacements d’œuvres.</span>
+              </a>
+              <a class="dash-action" href="/admin/positions/">
+                <strong>Accrocher une œuvre</strong>
+                <span>Position sur le mur, hauteur et finition.</span>
+              </a>
+              <a class="dash-action" href="/fr/visite/" target="_blank" rel="noopener noreferrer">
+                <strong>Vérifier la visite</strong>
+                <span>Voir le résultat dans la visite 3D.</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="dash-grid" aria-label="Compteurs">
+            {
+              synth.counters.map((c) => (
+                <article class="dash-card" data-counter={c.id}>
+                  <p class="dash-card__value">{c.value.toLocaleString('fr-FR')}</p>
+                  <p class="dash-card__label">{c.label}</p>
+                  <p class="dash-card__meta">
+                    Onglet {c.sheet} · col. {c.column}
+                    <br />
+                    Mesuré le {synth.measured_at_label}
+                  </p>
+                </article>
+              ))
+            }
+          </section>
+
+          <div class="dash-cols">
+            <section class="dash-panel" aria-labelledby="dash-journal-heading">
+              <h2 id="dash-journal-heading">Dernières modifications</h2>
+              {
+                synth.journal.length === 0 ? (
+                  <p class="dash-empty">Aucune entrée de journal pour le moment.</p>
+                ) : (
+                  <ul class="dash-feed">
+                    {synth.journal.map((entry) => (
+                      <li>
+                        <div class="dash-feed__when">{formatQuand(entry.quand)} · {entry.onglet}</div>
+                        <p class="dash-feed__body">
+                          <strong>{entry.qui || 'admin'}</strong>
+                          {' — '}
+                          {CHAMP_LABELS[entry.champ] || entry.champ}
+                          {entry.ancienne !== undefined && entry.ancienne !== '' ? (
+                            <>
+                              {' '}
+                              : « {entry.ancienne} » → « {entry.nouvelle} »
+                            </>
+                          ) : (
+                            <>
+                              {' '}
+                              → « {entry.nouvelle} »
+                            </>
+                          )}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              }
+            </section>
+
+            <section class="dash-panel" aria-labelledby="dash-alerts-heading">
+              <h2 id="dash-alerts-heading">Alertes</h2>
+              {
+                synth.alerts.map((a) => (
+                  <div class={`dash-alert${a.severity === 'warn' ? ' dash-alert--warn' : ''}`} data-alert={a.id}>
+                    <div>
+                      <strong>{a.label}</strong>
+                      <p class="dash-alert__detail">
+                        {a.detail} · source {a.sheet}
+                      </p>
+                    </div>
+                    <div class="dash-alert__value">{a.value.toLocaleString('fr-FR')}</div>
+                  </div>
+                ))
+              }
+            </section>
+          </div>
+        </div>
+
+        <div id="list-view" hidden>
+        <header class="page-head">
+          <h1>Œuvres</h1>
+          <p id="works-count">{totalWorks.toLocaleString('fr-FR')} œuvres</p>
+        </header>
+
+        <div class="toolbar" role="search" aria-label="Filtres du catalogue">
+          <div class="field field--search">
+            <label for="q">Rechercher</label>
+            <input id="q" type="search" autocomplete="off" placeholder="Titre, artiste, identifiant…" />
+          </div>
+          <div class="field">
+            <label for="filter-status">Statut</label>
+            <select id="filter-status">
+              <option value="">Toutes</option>
+              <option value="disponible">Disponible</option>
+              <option value="vendue">Vendue</option>
+              <option value="nr">Non renseigné</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-type">Type</label>
+            <select id="filter-type">
+              <option value="">Tous les types</option>
+              {types.map((t) => <option value={t}>{t}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-artist">Artiste</label>
+            <select id="filter-artist">
+              <option value="">Tous les artistes</option>
+              <option value="__none__">Sans artiste</option>
+              {artists.map((a) => <option value={a}>{a}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-period">Année</label>
+            <select id="filter-period">
+              <option value="">Toutes les années</option>
+              {periods.map((p) => <option value={p}>{p}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label for="sort">Tri</label>
+            <select id="sort">
+              <option value="title-asc">Titre A→Z</option>
+              <option value="title-desc">Titre Z→A</option>
+              <option value="artist-asc">Artiste A→Z</option>
+              <option value="period-desc">Année récent→ancien</option>
+              <option value="period-asc">Année ancien→récent</option>
+            </select>
+          </div>
+          <button class="btn btn--ghost" type="button" id="reset">Réinitialiser</button>
+        </div>
+
+        <section class="panel" aria-labelledby="liste-heading">
+          <h2 id="liste-heading" class="sr-only">Liste des œuvres</h2>
+          <div id="error" class="state--error" hidden>
+            Impossible de charger les œuvres.
+            <button class="btn" type="button" id="retry" style="margin-left:0.75rem">Réessayer</button>
+          </div>
+          <div id="loading" class="skeleton" aria-busy="true" aria-live="polite">
+            <p class="sr-only">Chargement du catalogue…</p>
+            {Array.from({ length: 8 }).map(() => (
+              <div class="skeleton__row" aria-hidden="true">
+                <div class="skeleton__box" />
+                <div class="skeleton__bar" />
+                <div class="skeleton__bar" />
+                <div class="skeleton__bar" />
+              </div>
+            ))}
+          </div>
+          <div id="empty" class="state" hidden>
+            <strong>Aucune œuvre ne correspond.</strong>
+            Essayez d’autres filtres ou réinitialisez la recherche.
+            <div style="margin-top:1rem">
+              <button class="btn" type="button" id="empty-reset">Réinitialiser les filtres</button>
+            </div>
+          </div>
+          <div id="empty-catalog" class="state" hidden>
+            <strong>Catalogue vide</strong>
+            <a class="topbar__site" href="/fr/" target="_blank" rel="noopener noreferrer" style="color:var(--bronze);border-color:var(--line)">Voir le site</a>
+          </div>
+
+          <div class="table-wrap" id="table-wrap" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Vignette</th>
+                  <th scope="col" class="sortable" data-sort="title" tabindex="0">Titre <span class="sort-ind" data-ind="title"></span></th>
+                  <th scope="col" class="sortable" data-sort="artist" tabindex="0">Artiste <span class="sort-ind" data-ind="artist"></span></th>
+                  <th scope="col">Collection</th>
+                  <th scope="col" class="sortable cell-center" data-sort="period" tabindex="0">Année <span class="sort-ind" data-ind="period"></span></th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Date</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+          <div class="cards" id="cards" hidden></div>
+
+          <div class="pager" id="pager" hidden>
+            <p id="pager-label">Œuvres 0–0 sur 0</p>
+            <div class="pager__btns">
+              <button class="btn" type="button" id="prev" aria-label="Page précédente">← Précédente</button>
+              <button class="btn" type="button" id="next" aria-label="Page suivante">Suivante →</button>
+            </div>
+          </div>
+          <p class="sr-only" id="live" aria-live="polite"></p>
+        </section>
+
+        </div>
+
+        <section class="editor" id="editor-view" hidden aria-labelledby="editor-title">
+          <div class="editor__crumb">
+            <button type="button" id="editor-back">Œuvres</button>
+            <span aria-hidden="true">›</span>
+            <span id="editor-crumb-title">Fiche</span>
+          </div>
+
+          <div id="editor-loading" class="editor-loading" hidden>
+            <p>Ouverture de la fiche…</p>
+            <div class="skeleton" aria-hidden="true" style="max-width:480px;margin:1rem auto 0">
+              <div class="skeleton__row"><div class="skeleton__box"></div><div class="skeleton__bar"></div><div class="skeleton__bar"></div><div class="skeleton__bar"></div></div>
+              <div class="skeleton__row"><div class="skeleton__box"></div><div class="skeleton__bar"></div><div class="skeleton__bar"></div><div class="skeleton__bar"></div></div>
+            </div>
+          </div>
+
+          <div id="editor-missing" class="editor-empty" hidden>
+            <strong style="display:block;color:var(--ink);margin-bottom:0.4rem">Cette œuvre n’est plus dans le catalogue.</strong>
+            <button class="btn" type="button" id="editor-missing-back">Retour à la liste</button>
+          </div>
+
+          <div id="editor-body" hidden>
+            <header class="editor__head">
+              <div class="editor__title-row">
+                <h1 class="editor__title" id="editor-title">Œuvre</h1>
+                <span class="editor__badge" id="editor-draft-badge" hidden>Modifications non enregistrées</span>
+              </div>
+              <div class="editor__id">
+                <label for="field-id">Identifiant</label>
+                <input id="field-id" type="text" readonly tabindex="-1" value="" />
+              </div>
+              <div class="status-banner" aria-label="Statut de vente">
+                <span class="pill" id="status-pill">Disponible</span>
+                <div class="status-toggle" role="group" aria-label="Bascule Vendue">
+                  <button type="button" id="status-dispo" aria-pressed="true">Disponible</button>
+                  <button type="button" id="status-vendue" aria-pressed="false">Vendue</button>
+                </div>
+                <span class="muted" style="font-size:0.82rem;color:var(--muted)">Confirmation demandée avant enregistrement du statut</span>
+              </div>
+            </header>
+
+            <p class="banner-error" id="editor-error" hidden role="alert"></p>
+
+            <div class="editor-layout">
+              <form class="editor-form" id="editor-form" novalidate>
+                <div class="field" data-field="Yx343cfD">
+                  <label for="field-type">Type</label>
+                  <select id="field-type" name="Yx343cfD" required></select>
+                  <div class="field-error" id="err-Yx343cfD"></div>
+                </div>
+                <div class="field" data-field="9Xe94Tbk">
+                  <label for="field-qui">Qui</label>
+                  <select id="field-qui" name="9Xe94Tbk" required></select>
+                  <div class="field-error" id="err-9Xe94Tbk"></div>
+                </div>
+                <div class="field" data-field="3qeg4C3F">
+                  <label for="field-collection">Collection</label>
+                  <select id="field-collection" name="3qeg4C3F">
+                    <option value="">— Aucune —</option>
+                  </select>
+                  <div class="field-error" id="err-3qeg4C3F"></div>
+                </div>
+                <div class="field" data-field="pLPe93k8">
+                  <label for="field-annee">Année</label>
+                  <input id="field-annee" name="pLPe93k8" type="text" autocomplete="off" />
+                  <div class="field-error" id="err-pLPe93k8"></div>
+                </div>
+                <div class="field" data-field="sD9w53iT">
+                  <label for="field-detail">Détail</label>
+                  <textarea id="field-detail" name="sD9w53iT" rows="4"></textarea>
+                  <div class="field-error" id="err-sD9w53iT"></div>
+                </div>
+                <p class="muted" style="margin:0;font-size:0.82rem;color:var(--muted)">
+                  6 champs éditables (phase 2). L’identifiant (colonne A) est protégé. Lieu (Où) en lecture seule ci-contre.
+                </p>
+              </form>
+
+              <aside class="editor-side">
+                <div class="editor-side__card">
+                  <div id="editor-thumb" class="editor-side__thumb editor-side__thumb--empty" aria-hidden="true">Pas d’image</div>
+                </div>
+                <div class="editor-side__card">
+                  <div class="field">
+                    <label for="field-ou">Où (lecture seule)</label>
+                    <input id="field-ou" type="text" readonly tabindex="-1" value="" />
+                  </div>
+                  <p style="margin:0.6rem 0 0;font-size:0.8rem;color:var(--muted)">Le site public montre la dernière version enregistrée, pas le brouillon.</p>
+                  <p style="margin:0.6rem 0 0;font-size:0.8rem" id="editor-last-change"></p>
+                </div>
+              </aside>
+            </div>
+
+
+            <section class="photos" id="photos" aria-labelledby="photos-title">
+              <h2 id="photos-title">Photos</h2>
+              <p class="photos__help">
+                Déposez une ou plusieurs photos, puis <strong>Ajouter les photos</strong>. Elles sont allégées.
+                L’original n’est pas gardé. Au-delà de 400 Ko après allègement, la photo est refusée.
+              </p>
+              <div class="photos__drop" id="photos-drop">
+                <p id="photos-drop-label">Glissez des photos ici</p>
+                <button class="photos__choose" type="button" id="photos-choose">Choisir des photos</button>
+                <input id="photos-input" type="file" accept="image/*" multiple />
+              </div>
+              <p class="photos__summary" id="photos-summary" aria-live="polite"></p>
+              <ul class="photos__list" id="photos-list"></ul>
+              <button class="btn btn--primary photos__add" type="button" id="photos-add" disabled>Ajouter les photos</button>
+            </section>
+
+            <div class="editor-actions">
+              <button class="btn btn--primary" type="button" id="btn-save" disabled>Enregistrer</button>
+              <button class="btn" type="button" id="btn-undo" disabled title="Aucune modification récente à annuler">Annuler la dernière modification</button>
+              <a class="btn" id="btn-preview" href="#" target="_blank" rel="noopener noreferrer">Aperçu</a>
+              <button class="btn btn--ghost" type="button" id="btn-reload" hidden>Recharger la fiche</button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <dialog class="confirm" id="dlg-leave">
+      <h3>Modifications non enregistrées</h3>
+      <p>Vos changements locaux seront perdus.</p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" data-act="stay">Rester</button>
+        <button class="btn btn--primary" type="button" data-act="leave">Quitter sans enregistrer</button>
+      </div>
+    </dialog>
+    <dialog class="confirm" id="dlg-status">
+      <h3>Changer le statut ?</h3>
+      <p id="dlg-status-text"></p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" data-act="cancel">Retour</button>
+        <button class="btn btn--primary" type="button" data-act="ok">Confirmer</button>
+      </div>
+    </dialog>
+    <dialog class="confirm" id="dlg-undo">
+      <h3>Annuler la dernière modification ?</h3>
+      <p id="dlg-undo-text"></p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" data-act="cancel">Retour</button>
+        <button class="btn btn--primary" type="button" data-act="ok">Confirmer l’annulation</button>
+      </div>
+    </dialog>
+    <dialog class="confirm" id="dlg-reload">
+      <h3>Recharger la fiche ?</h3>
+      <p>Le brouillon local sera perdu.</p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" data-act="cancel">Rester</button>
+        <button class="btn btn--primary" type="button" data-act="ok">Recharger</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script id="works-data" type="application/json" set:html={JSON.stringify(payload)} />
+    <script id="refs-data" type="application/json" set:html={JSON.stringify(refsPayload)} />
+    <script id="list-config" type="application/json" set:html={JSON.stringify({ pageSize: PAGE_SIZE, totalWorks })} />
+
+    <script is:inline>
+      (function () {
+        const config = JSON.parse(document.getElementById('list-config').textContent || '{}');
+        const refs = JSON.parse(document.getElementById('refs-data').textContent || '{}');
+        const PAGE = Number(config.pageSize) || 48;
+        const totalWorks = Number(config.totalWorks) || 0;
+        const $ = (id) => document.getElementById(id);
+        const EDITABLE = ['Yx343cfD', '9Xe94Tbk', '3qeg4C3F', 'pLPe93k8', 'sD9w53iT', '8KS2bk4a'];
+        const FORBIDDEN_PREFIX = /^[=+\-@]/;
+
+        const toastEl = $('toast');
+        const loading = $('loading');
+        const errorEl = $('error');
+        const emptyEl = $('empty');
+        const emptyCatalog = $('empty-catalog');
+        const tableWrap = $('table-wrap');
+        const cards = $('cards');
+        const tbody = $('tbody');
+        const pager = $('pager');
+        const pagerLabel = $('pager-label');
+        const live = $('live');
+        const countEl = $('works-count');
+        const qInput = $('q');
+        const statusSel = $('filter-status');
+        const typeSel = $('filter-type');
+        const artistSel = $('filter-artist');
+        const periodSel = $('filter-period');
+        const sortSel = $('sort');
+        const prevBtn = $('prev');
+        const nextBtn = $('next');
+        const rail = $('admin-rail');
+        const backdrop = $('rail-backdrop');
+        const menuToggle = $('menu-toggle');
+        const listView = $('list-view');
+        const dashboardView = $('dashboard-view');
+        const editorView = $('editor-view');
+        const editorLoading = $('editor-loading');
+        const editorMissing = $('editor-missing');
+        const editorBody = $('editor-body');
+        const editorError = $('editor-error');
+        const draftBadge = $('editor-draft-badge');
+        const fieldId = $('field-id');
+        const fieldType = $('field-type');
+        const fieldQui = $('field-qui');
+        const fieldCollection = $('field-collection');
+        const fieldAnnee = $('field-annee');
+        const fieldDetail = $('field-detail');
+        const fieldOu = $('field-ou');
+        const statusPill = $('status-pill');
+        const statusDispo = $('status-dispo');
+        const statusVendue = $('status-vendue');
+        const btnSave = $('btn-save');
+        const btnUndo = $('btn-undo');
+        const btnPreview = $('btn-preview');
+        const btnReload = $('btn-reload');
+        const editorThumb = $('editor-thumb');
+        const editorTitle = $('editor-title');
+        const editorCrumb = $('editor-crumb-title');
+        const lastChange = $('editor-last-change');
+        const dlgLeave = $('dlg-leave');
+        const dlgStatus = $('dlg-status');
+        const dlgUndo = $('dlg-undo');
+        const dlgReload = $('dlg-reload');
+
+        let all = [];
+        let filtered = [];
+        let page = 1;
+        let debounceTimer = 0;
+        let sortKey = 'title-asc';
+        let currentWork = null;
+        let baseline = null;
+        let draft = null;
+        let canUndo = false;
+        let saving = false;
+        let pendingLeave = null;
+        let pendingStatus = null;
+        let photoQueue = [];
+        let photoSeq = 0;
+        let uploading = false;
+
+        function showToast(message) {
+          toastEl.textContent = message;
+          toastEl.classList.add('is-on');
+          window.clearTimeout(showToast._t);
+          showToast._t = window.setTimeout(() => toastEl.classList.remove('is-on'), 1800);
+        }
+
+        function setRailOpen(open) {
+          rail.classList.toggle('is-open', open);
+          backdrop.classList.toggle('is-on', open);
+          backdrop.hidden = !open;
+          menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        menuToggle.addEventListener('click', () => setRailOpen(!rail.classList.contains('is-open')));
+        backdrop.addEventListener('click', () => setRailOpen(false));
+
+        function setRailCurrent(navId) {
+          rail.querySelectorAll('.rail__btn').forEach((el) => {
+            if (el.getAttribute('data-nav') === navId) el.setAttribute('aria-current', 'page');
+            else el.removeAttribute('aria-current');
+          });
+        }
+
+        function showDashboard() {
+          dashboardView.hidden = false;
+          listView.hidden = true;
+          editorView.hidden = true;
+          currentWork = null;
+          baseline = null;
+          draft = null;
+          setEditInUrl('');
+          setRailCurrent('dashboard');
+          document.title = 'Tableau de bord — Galerie Mémoires';
+        }
+
+        rail.querySelectorAll('.rail__btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const view = btn.getAttribute('data-view');
+            if (view === 'dashboard') {
+              if (!editorView.hidden) requestLeave(() => showDashboard());
+              else showDashboard();
+              setRailOpen(false);
+              return;
+            }
+            if (view === 'list') {
+              if (!editorView.hidden) requestLeave(() => showList());
+              else showList();
+              setRailOpen(false);
+              return;
+            }
+            if (btn.getAttribute('aria-current') === 'page') {
+              if (!dashboardView.hidden || !listView.hidden) window.scrollTo({ top: 0, behavior: 'smooth' });
+              else requestLeave(() => showDashboard());
+              return;
+            }
+            const href = btn.getAttribute('href');
+            if (href) {
+              const go = () => {
+                window.location.href = href;
+              };
+              if (!editorView.hidden) requestLeave(go);
+              else go();
+              return;
+            }
+            showToast('Disponible à une prochaine étape');
+          });
+        });
+
+        function escapeHtml(value) {
+          return String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function statusOf() {
+          return { key: 'nr', label: 'Non renseigné', cls: '' };
+        }
+
+        function compare(a, b, key) {
+          const av = (a[key] || '').toLocaleLowerCase('fr');
+          const bv = (b[key] || '').toLocaleLowerCase('fr');
+          return av.localeCompare(bv, 'fr');
+        }
+
+        function applySort(list) {
+          const next = list.slice();
+          switch (sortKey) {
+            case 'title-desc':
+              next.sort((a, b) => compare(b, a, 'title'));
+              break;
+            case 'artist-asc':
+              next.sort((a, b) => compare(a, b, 'artist') || compare(a, b, 'title'));
+              break;
+            case 'period-desc':
+              next.sort((a, b) => compare(b, a, 'period') || compare(a, b, 'title'));
+              break;
+            case 'period-asc':
+              next.sort((a, b) => compare(a, b, 'period') || compare(a, b, 'title'));
+              break;
+            default:
+              next.sort((a, b) => compare(a, b, 'title'));
+          }
+          return next;
+        }
+
+        function readPageFromUrl() {
+          const params = new URLSearchParams(window.location.search);
+          const raw = Number(params.get('page') || '1');
+          return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
+        }
+
+        function writePageToUrl(p) {
+          const url = new URL(window.location.href);
+          if (p <= 1) url.searchParams.delete('page');
+          else url.searchParams.set('page', String(p));
+          const edit = url.searchParams.get('edit');
+          if (!edit) {
+            /* keep edit param managed elsewhere */
+          }
+          window.history.replaceState({}, '', url);
+        }
+
+        function setEditInUrl(legacyId) {
+          const url = new URL(window.location.href);
+          if (legacyId) url.searchParams.set('edit', legacyId);
+          else url.searchParams.delete('edit');
+          window.history.replaceState({}, '', url);
+        }
+
+        function updateSortIndicators() {
+          document.querySelectorAll('.sort-ind').forEach((el) => {
+            el.textContent = '';
+          });
+          const map = {
+            'title-asc': ['title', '▲'],
+            'title-desc': ['title', '▼'],
+            'artist-asc': ['artist', '▲'],
+            'period-asc': ['period', '▲'],
+            'period-desc': ['period', '▼']
+          };
+          const hit = map[sortKey];
+          if (!hit) return;
+          const el = document.querySelector('.sort-ind[data-ind="' + hit[0] + '"]');
+          if (el) el.textContent = hit[1];
+        }
+
+        function filterList() {
+          const q = (qInput.value || '').trim().toLowerCase();
+          const status = statusSel.value;
+          const type = typeSel.value;
+          const artist = artistSel.value;
+          const period = periodSel.value;
+
+          filtered = all.filter((w) => {
+            if (status === 'disponible' || status === 'vendue') return false;
+            if (type && w.category !== type) return false;
+            if (artist === '__none__' && w.artist) return false;
+            if (artist && artist !== '__none__' && w.artist !== artist) return false;
+            if (period && w.period !== period) return false;
+            if (q) {
+              const hay = [w.title, w.sourceTitle, w.artist, w.id, w.slug, w.legacyId, w.culture, w.country, w.category]
+                .join(' ')
+                .toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+
+          filtered = applySort(filtered);
+          const maxPage = Math.max(1, Math.ceil(filtered.length / PAGE) || 1);
+          if (page > maxPage) page = maxPage;
+          render();
+        }
+
+        function thumbHtml(work, decorative) {
+          if (work.image) {
+            const alt = decorative ? '' : escapeHtml(work.title);
+            return '<img class="thumb" src="' + escapeHtml(work.image) + '" alt="' + alt + '" width="48" height="48" loading="lazy" />';
+          }
+          return '<span class="thumb thumb--empty" aria-hidden="true">Pas d’image</span>';
+        }
+
+        function openWorkFromEvent(event, work) {
+          event.preventDefault();
+          openEditor(work);
+        }
+
+        function render() {
+          const n = filtered.length;
+          countEl.textContent = n.toLocaleString('fr-FR') + ' œuvre' + (n > 1 ? 's' : '');
+          updateSortIndicators();
+
+          loading.hidden = true;
+          errorEl.hidden = true;
+
+          if (totalWorks === 0) {
+            emptyCatalog.hidden = false;
+            emptyEl.hidden = true;
+            tableWrap.hidden = true;
+            cards.hidden = true;
+            pager.hidden = true;
+            return;
+          }
+
+          emptyCatalog.hidden = true;
+
+          if (n === 0) {
+            emptyEl.hidden = false;
+            tableWrap.hidden = true;
+            cards.hidden = true;
+            pager.hidden = true;
+            live.textContent = 'Aucune œuvre ne correspond.';
+            return;
+          }
+
+          emptyEl.hidden = true;
+          tableWrap.hidden = false;
+          cards.hidden = false;
+          pager.hidden = true;
+          pager.hidden = false;
+
+          const maxPage = Math.max(1, Math.ceil(n / PAGE));
+          if (page > maxPage) page = maxPage;
+          const start = (page - 1) * PAGE;
+          const end = Math.min(start + PAGE, n);
+          const slice = filtered.slice(start, end);
+
+          tbody.replaceChildren();
+          cards.replaceChildren();
+
+          const frag = document.createDocumentFragment();
+          const cardsFrag = document.createDocumentFragment();
+
+          for (const work of slice) {
+            const artist = work.artist || '—';
+            const period = work.period || '—';
+            const st = statusOf();
+            const openId = currentWork && currentWork.legacyId === work.legacyId;
+
+            const tr = document.createElement('tr');
+            if (openId) tr.classList.add('is-open');
+            tr.innerHTML =
+              '<td>' +
+              '<button type="button" class="row-btn" data-open="' +
+              escapeHtml(work.legacyId) +
+              '" aria-label="Éditer ' +
+              escapeHtml(work.title) +
+              '">' +
+              thumbHtml(work, true) +
+              '</button></td>' +
+              '<td><button type="button" class="row-btn title" data-open="' +
+              escapeHtml(work.legacyId) +
+              '" title="' +
+              escapeHtml(work.title) +
+              '">' +
+              escapeHtml(work.title) +
+              '</button></td>' +
+              '<td class="cell-clip" title="' +
+              escapeHtml(artist) +
+              '">' +
+              escapeHtml(artist) +
+              '</td>' +
+              '<td class="cell-clip">—</td>' +
+              '<td class="cell-center">' +
+              escapeHtml(period) +
+              '</td>' +
+              '<td><span class="pill ' +
+              st.cls +
+              '">' +
+              st.label +
+              '</span></td>' +
+              '<td>—</td>';
+            frag.appendChild(tr);
+
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'card';
+            card.setAttribute('data-open', work.legacyId);
+            card.setAttribute('aria-label', 'Éditer ' + work.title);
+            card.style.width = '100%';
+            card.style.border = '0';
+            card.style.background = 'transparent';
+            card.style.cursor = 'pointer';
+            card.style.textAlign = 'left';
+            card.innerHTML =
+              thumbHtml(work, true) +
+              '<span><strong class="title">' +
+              escapeHtml(work.title) +
+              '</strong><div class="card__meta">' +
+              escapeHtml(artist) +
+              ' · ' +
+              st.label +
+              '</div></span>';
+            cardsFrag.appendChild(card);
+          }
+
+          tbody.appendChild(frag);
+          cards.appendChild(cardsFrag);
+
+          pagerLabel.textContent =
+            'Œuvres ' +
+            (start + 1).toLocaleString('fr-FR') +
+            '–' +
+            end.toLocaleString('fr-FR') +
+            ' sur ' +
+            n.toLocaleString('fr-FR');
+          prevBtn.disabled = page <= 1;
+          nextBtn.disabled = page >= maxPage;
+          writePageToUrl(page);
+          live.textContent =
+            'Page ' + page + ', œuvres ' + (start + 1) + ' à ' + end + ' sur ' + n + '.';
+        }
+
+        function resetFilters() {
+          qInput.value = '';
+          statusSel.value = '';
+          typeSel.value = '';
+          artistSel.value = '';
+          periodSel.value = '';
+          sortKey = 'title-asc';
+          sortSel.value = sortKey;
+          page = 1;
+          filterList();
+        }
+
+        function setControlsDisabled(disabled) {
+          [qInput, statusSel, typeSel, artistSel, periodSel, sortSel, $('reset')].forEach((el) => {
+            if (el) el.disabled = disabled;
+          });
+        }
+
+        function fillSelect(select, items, withEmptyLabel) {
+          select.replaceChildren();
+          if (withEmptyLabel !== undefined) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = withEmptyLabel;
+            select.appendChild(opt);
+          }
+          for (const item of items || []) {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = item.label;
+            select.appendChild(opt);
+          }
+        }
+
+        fillSelect(fieldType, refs.quoi, 'Choisir un type');
+        fillSelect(fieldQui, refs.qui, 'Choisir une personne ou une culture');
+        fillSelect(fieldCollection, refs.collection, '— Aucune —');
+
+        async function refreshReferentielSelects() {
+          async function loadSheet(sheet) {
+            try {
+              const response = await fetch('/api/admin/referentiels/' + sheet, {
+                headers: adminHeaders(),
+                credentials: 'same-origin'
+              });
+              if (!response.ok) return null;
+              const body = await response.json();
+              return (body.rows || []).map((row) => ({
+                id: row.id,
+                label: row.label || row.id
+              }));
+            } catch {
+              return null;
+            }
+          }
+          const [quoi, qui, collection] = await Promise.all([
+            loadSheet('quoi'),
+            loadSheet('qui'),
+            loadSheet('collection')
+          ]);
+          if (quoi) fillSelect(fieldType, quoi, 'Choisir un type');
+          if (qui) fillSelect(fieldQui, qui, 'Choisir une personne ou une culture');
+          if (collection) fillSelect(fieldCollection, collection, '— Aucune —');
+        }
+        refreshReferentielSelects();
+
+        function adminHeaders() {
+          const headers = new Headers({ 'Content-Type': 'application/json', Accept: 'application/json' });
+          try {
+            const code =
+              sessionStorage.getItem('gm_admin_token') || sessionStorage.getItem('gm-admin-code') || '';
+            if (code) headers.set('X-Admin-Code', code);
+          } catch {}
+          return headers;
+        }
+
+        function cloneFields(fields) {
+          const out = {};
+          for (const key of EDITABLE) out[key] = String((fields && fields[key]) || '');
+          if (out['8KS2bk4a'] !== 'Oui') out['8KS2bk4a'] = 'Non';
+          return out;
+        }
+
+        function isDirty() {
+          if (!baseline || !draft) return false;
+          return EDITABLE.some((k) => String(draft[k] || '') !== String(baseline[k] || ''));
+        }
+
+        function dangereux(valeur) {
+          const texte = String(valeur || '').trim();
+          return texte !== '' && FORBIDDEN_PREFIX.test(texte);
+        }
+
+        function readFormIntoDraft() {
+          if (!draft) return;
+          draft.Yx343cfD = fieldType.value;
+          draft['9Xe94Tbk'] = fieldQui.value;
+          draft['3qeg4C3F'] = fieldCollection.value;
+          draft.pLPe93k8 = fieldAnnee.value.trim();
+          draft.sD9w53iT = fieldDetail.value;
+          /* statut géré à part */
+        }
+
+        function paintStatus() {
+          const sold = draft && draft['8KS2bk4a'] === 'Oui';
+          statusDispo.setAttribute('aria-pressed', sold ? 'false' : 'true');
+          statusVendue.setAttribute('aria-pressed', sold ? 'true' : 'false');
+          statusPill.textContent = sold ? 'Vendue' : 'Disponible';
+          statusPill.className = 'pill ' + (sold ? 'pill--sold' : 'pill--ok');
+        }
+
+        function paintDraftState() {
+          const dirty = isDirty();
+          draftBadge.hidden = !dirty;
+          if (dirty) {
+            draftBadge.textContent = 'Modifications non enregistrées';
+            draftBadge.className = 'editor__badge editor__badge--draft';
+          }
+          btnSave.disabled = !dirty || saving;
+          btnSave.textContent = saving ? 'Enregistrement…' : 'Enregistrer';
+          btnUndo.disabled = !canUndo || saving;
+          btnUndo.title = canUndo ? 'Annuler la dernière écriture réussie' : 'Aucune modification récente à annuler';
+        }
+
+        function clearFieldErrors() {
+          EDITABLE.forEach((key) => {
+            const wrap = document.querySelector('.field[data-field="' + key + '"]');
+            if (wrap) wrap.classList.remove('is-bad');
+            const err = $('err-' + key);
+            if (err) err.textContent = '';
+          });
+        }
+
+        function setFieldError(key, message) {
+          const wrap = document.querySelector('.field[data-field="' + key + '"]');
+          if (wrap) wrap.classList.add('is-bad');
+          const err = $('err-' + key);
+          if (err) err.textContent = message;
+        }
+
+        function showEditorError(message, withReload) {
+          if (!message) {
+            editorError.hidden = true;
+            editorError.textContent = '';
+            btnReload.hidden = true;
+            return;
+          }
+          editorError.hidden = false;
+          editorError.textContent = message;
+          btnReload.hidden = !withReload;
+        }
+
+        function applyFieldsToForm(fields) {
+          fieldType.value = fields.Yx343cfD || '';
+          fieldQui.value = fields['9Xe94Tbk'] || '';
+          fieldCollection.value = fields['3qeg4C3F'] || '';
+          fieldAnnee.value = fields.pLPe93k8 || '';
+          fieldDetail.value = fields.sD9w53iT || '';
+          paintStatus();
+        }
+
+        function validateLocal() {
+          clearFieldErrors();
+          let ok = true;
+          if (!draft.Yx343cfD) {
+            setFieldError('Yx343cfD', 'Indiquez le type.');
+            ok = false;
+          } else if (dangereux(draft.Yx343cfD)) {
+            setFieldError('Yx343cfD', 'Ce texte ne peut pas commencer par =, +, − ou @.');
+            ok = false;
+          }
+          if (!draft['9Xe94Tbk']) {
+            setFieldError('9Xe94Tbk', 'Indiquez Qui.');
+            ok = false;
+          } else if (dangereux(draft['9Xe94Tbk'])) {
+            setFieldError('9Xe94Tbk', 'Ce texte ne peut pas commencer par =, +, − ou @.');
+            ok = false;
+          }
+          if (dangereux(draft['3qeg4C3F'])) {
+            setFieldError('3qeg4C3F', 'Ce texte ne peut pas commencer par =, +, − ou @.');
+            ok = false;
+          }
+          if (dangereux(draft.pLPe93k8)) {
+            setFieldError('pLPe93k8', 'Ce texte ne peut pas commencer par =, +, − ou @.');
+            ok = false;
+          }
+          if (dangereux(draft.sD9w53iT)) {
+            setFieldError('sD9w53iT', 'Ce texte ne peut pas commencer par =, +, − ou @.');
+            ok = false;
+          }
+          return ok;
+        }
+
+        async function fetchLiveFields(legacyId) {
+          const response = await fetch('/api/admin/works', {
+            method: 'GET',
+            headers: adminHeaders(),
+            credentials: 'same-origin'
+          });
+          if (response.status === 401) {
+            throw new Error('ACCESS');
+          }
+          if (!response.ok) throw new Error('HTTP');
+          const body = await response.json();
+          const works = Array.isArray(body.works) ? body.works : [];
+          const hit = works.find((w) => String(w.id) === String(legacyId));
+          if (!hit) return null;
+          return {
+            Yx343cfD: String(hit.Yx343cfD || ''),
+            '9Xe94Tbk': String(hit['9Xe94Tbk'] || ''),
+            '3qeg4C3F': String(hit['3qeg4C3F'] || ''),
+            pLPe93k8: String(hit.pLPe93k8 || ''),
+            sD9w53iT: String(hit.sD9w53iT || ''),
+            '8KS2bk4a': String(hit['8KS2bk4a'] || '') === 'Oui' ? 'Oui' : 'Non'
+          };
+        }
+
+        function showList() {
+          dashboardView.hidden = true;
+          listView.hidden = false;
+          editorView.hidden = true;
+          currentWork = null;
+          baseline = null;
+          draft = null;
+          setEditInUrl('');
+          setRailCurrent('oeuvres');
+          document.title = 'Œuvres — Galerie Mémoires';
+          render();
+        }
+
+        function closeEditor() {
+          showList();
+        }
+
+        function requestLeave(onLeave) {
+          if (!isDirty()) {
+            onLeave();
+            return;
+          }
+          pendingLeave = onLeave;
+          dlgLeave.showModal();
+        }
+
+        async function openEditor(work) {
+          photoQueue = [];
+          photoSeq = 0;
+          uploading = false;
+          if (typeof renderPhotos === "function") renderPhotos();
+          if (!work || !work.legacyId) {
+            dashboardView.hidden = true;
+            listView.hidden = true;
+            editorView.hidden = false;
+            editorLoading.hidden = true;
+            editorBody.hidden = true;
+            editorMissing.hidden = false;
+            return;
+          }
+
+          currentWork = work;
+          canUndo = false;
+          dashboardView.hidden = true;
+          listView.hidden = true;
+          editorView.hidden = false;
+          editorMissing.hidden = true;
+          editorBody.hidden = true;
+          editorLoading.hidden = false;
+          showEditorError('');
+          clearFieldErrors();
+          setEditInUrl(work.legacyId);
+
+          const title = work.title || 'Œuvre';
+          editorTitle.textContent = title;
+          editorCrumb.textContent = title.length > 42 ? title.slice(0, 40) + '…' : title;
+          fieldId.value = work.legacyId;
+          fieldOu.value = work.country || '—';
+          btnPreview.href = '/fr/oeuvres/' + encodeURIComponent(work.slug) + '/';
+          if (work.image) {
+            editorThumb.className = 'editor-side__thumb';
+            editorThumb.innerHTML =
+              '<img class="editor-side__thumb" src="' +
+              escapeHtml(work.image) +
+              '" alt="" width="280" height="280" />';
+          } else {
+            editorThumb.className = 'editor-side__thumb editor-side__thumb--empty';
+            editorThumb.textContent = 'Pas d’image';
+          }
+
+          let fields = cloneFields(work.fields || {});
+          try {
+            const live = await fetchLiveFields(work.legacyId);
+            if (live) fields = live;
+          } catch (err) {
+            if (err && err.message === 'ACCESS') {
+              showEditorError('Vous n’avez pas accès à l’administration. Les valeurs affichées viennent de l’export local.');
+            }
+          }
+
+          baseline = cloneFields(fields);
+          draft = cloneFields(fields);
+          applyFieldsToForm(draft);
+          lastChange.textContent = '';
+          editorLoading.hidden = true;
+          editorBody.hidden = false;
+          paintDraftState();
+          fieldType.focus();
+        }
+
+        function changedPayload() {
+          const value = {};
+          const expected = {};
+          for (const key of EDITABLE) {
+            if (String(draft[key] || '') !== String(baseline[key] || '')) {
+              value[key] = draft[key];
+              expected[key] = baseline[key];
+            }
+          }
+          return { value, expected };
+        }
+
+        function mediaLabelsForSave() {
+          const authorOpt = fieldQui.options[fieldQui.selectedIndex];
+          const authorLabel =
+            authorOpt && authorOpt.value ? String(authorOpt.textContent || '').trim() : '';
+          const titleLabel = String((currentWork && currentWork.title) || '').trim();
+          return { authorLabel, titleLabel };
+        }
+
+        async function patchWork(value, expected) {
+          const labels = mediaLabelsForSave();
+          const response = await fetch('/api/admin/works/' + encodeURIComponent(currentWork.legacyId), {
+            method: 'PATCH',
+            headers: adminHeaders(),
+            credentials: 'same-origin',
+            body: JSON.stringify(
+              Object.assign({}, value, { expected }, labels)
+            )
+          });
+          let body = null;
+          try {
+            body = await response.json();
+          } catch {
+            body = null;
+          }
+          return { response, body };
+        }
+
+        async function saveChanges() {
+          if (!currentWork || saving) return;
+          readFormIntoDraft();
+          if (!validateLocal()) {
+            showEditorError('Corrigez les champs soulignés avant d’enregistrer.');
+            return;
+          }
+          const { value, expected } = changedPayload();
+          if (!Object.keys(value).length) {
+            paintDraftState();
+            return;
+          }
+          saving = true;
+          paintDraftState();
+          showEditorError('');
+          try {
+            const { response, body } = await patchWork(value, expected);
+            if (response.ok && body && body.ok) {
+              baseline = cloneFields(draft);
+              canUndo = true;
+              showEditorError('');
+              draftBadge.hidden = false;
+              draftBadge.textContent = 'Enregistré';
+              draftBadge.className = 'editor__badge editor__badge--ok';
+              lastChange.textContent = 'Dernière modification enregistrée.';
+              window.setTimeout(() => paintDraftState(), 1600);
+              showToast('Enregistré');
+              return;
+            }
+            if (response.status === 409) {
+              showEditorError(
+                'Le classeur a changé depuis l’ouverture. Vos changements n’ont pas été enregistrés. Rechargez la fiche, puis recommencez.',
+                true
+              );
+              return;
+            }
+            if (response.status === 401) {
+              showEditorError('Vous n’avez pas accès à l’administration.');
+              return;
+            }
+            const msg = (body && body.error) || 'Enregistrement impossible pour le moment. Réessayez.';
+            if (/interdit/i.test(msg)) {
+              showEditorError('Cette modification n’est pas autorisée. L’identifiant ne peut pas être modifié.');
+            } else if (/commencer par/i.test(msg)) {
+              showEditorError('Ce texte ne peut pas commencer par =, +, − ou @.');
+            } else {
+              showEditorError(msg);
+            }
+          } catch {
+            showEditorError('Enregistrement impossible pour le moment. Réessayez.');
+          } finally {
+            saving = false;
+            paintDraftState();
+          }
+        }
+
+        async function confirmStatus(nextSold) {
+          if (!draft) return;
+          const next = nextSold ? 'Oui' : 'Non';
+          if (draft['8KS2bk4a'] === next) return;
+          pendingStatus = next;
+          $('dlg-status-text').textContent = nextSold
+            ? 'Marquer cette œuvre comme Vendue ?'
+            : 'Remettre cette œuvre en Disponible ?';
+          dlgStatus.showModal();
+        }
+
+        async function applyStatusConfirm() {
+          if (!pendingStatus || !currentWork) return;
+          const next = pendingStatus;
+          pendingStatus = null;
+          const previous = draft['8KS2bk4a'];
+          draft['8KS2bk4a'] = next;
+          paintStatus();
+          saving = true;
+          paintDraftState();
+          try {
+            const { response, body } = await patchWork(
+              { '8KS2bk4a': next },
+              { '8KS2bk4a': baseline['8KS2bk4a'] }
+            );
+            if (response.ok && body && body.ok) {
+              baseline['8KS2bk4a'] = next;
+              canUndo = true;
+              showToast(next === 'Oui' ? 'Œuvre marquée comme vendue.' : 'Œuvre remise disponible.');
+              lastChange.textContent = 'Statut mis à jour.';
+              showEditorError('');
+              return;
+            }
+            draft['8KS2bk4a'] = previous;
+            paintStatus();
+            if (response.status === 409) {
+              showEditorError(
+                'Le classeur a changé depuis l’ouverture. Vos changements n’ont pas été enregistrés. Rechargez la fiche, puis recommencez.',
+                true
+              );
+            } else {
+              showEditorError((body && body.error) || 'Le statut n’a pas pu être mis à jour.');
+            }
+          } catch {
+            draft['8KS2bk4a'] = previous;
+            paintStatus();
+            showEditorError('Le statut n’a pas pu être mis à jour.');
+          } finally {
+            saving = false;
+            paintDraftState();
+          }
+        }
+
+        async function undoLast() {
+          if (!currentWork || !canUndo || saving) return;
+          $('dlg-undo-text').textContent = 'Remettre l’ancienne valeur de la dernière écriture ?';
+          dlgUndo.showModal();
+        }
+
+        async function applyUndo() {
+          if (!currentWork) return;
+          saving = true;
+          paintDraftState();
+          try {
+            const response = await fetch(
+              '/api/admin/works/' + encodeURIComponent(currentWork.legacyId) + '/annuler',
+              { method: 'POST', headers: adminHeaders(), credentials: 'same-origin' }
+            );
+            let body = null;
+            try {
+              body = await response.json();
+            } catch {
+              body = null;
+            }
+            if (response.ok && body && body.ok && body.restored) {
+              const champ = body.restored.champ;
+              const valeur = String(body.restored.valeur || '');
+              if (EDITABLE.includes(champ)) {
+                draft[champ] = champ === '8KS2bk4a' ? (valeur === 'Oui' ? 'Oui' : 'Non') : valeur;
+                baseline[champ] = draft[champ];
+                applyFieldsToForm(draft);
+              }
+              canUndo = true;
+              showToast('Dernière modification annulée.');
+              lastChange.textContent = 'Annulation enregistrée.';
+              showEditorError('');
+              return;
+            }
+            if (response.status === 409) {
+              showEditorError('Impossible d’annuler : le classeur a changé', true);
+              return;
+            }
+            if (response.status === 400 && body && /Aucune modification/i.test(body.error || '')) {
+              canUndo = false;
+              showEditorError('');
+              showToast('Aucune modification récente à annuler');
+              return;
+            }
+            showEditorError((body && body.error) || 'Annulation impossible pour le moment.');
+          } catch {
+            showEditorError('Annulation impossible pour le moment.');
+          } finally {
+            saving = false;
+            paintDraftState();
+          }
+        }
+
+        async function reloadEditor() {
+          if (!currentWork) return;
+          const work = all.find((w) => w.legacyId === currentWork.legacyId);
+          if (!work) {
+            editorBody.hidden = true;
+            editorMissing.hidden = false;
+            return;
+          }
+          await openEditor(work);
+        }
+
+        // Dialogs
+        dlgLeave.querySelectorAll('[data-act]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const act = btn.getAttribute('data-act');
+            dlgLeave.close();
+            if (act === 'leave' && pendingLeave) pendingLeave();
+            pendingLeave = null;
+          });
+        });
+        dlgStatus.querySelectorAll('[data-act]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const act = btn.getAttribute('data-act');
+            dlgStatus.close();
+            if (act === 'ok') applyStatusConfirm();
+            else pendingStatus = null;
+          });
+        });
+        dlgUndo.querySelectorAll('[data-act]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const act = btn.getAttribute('data-act');
+            dlgUndo.close();
+            if (act === 'ok') applyUndo();
+          });
+        });
+        dlgReload.querySelectorAll('[data-act]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const act = btn.getAttribute('data-act');
+            dlgReload.close();
+            if (act === 'ok') reloadEditor();
+          });
+        });
+
+        $('editor-back').addEventListener('click', () => requestLeave(() => closeEditor()));
+        $('editor-missing-back').addEventListener('click', () => closeEditor());
+        btnSave.addEventListener('click', saveChanges);
+        btnUndo.addEventListener('click', undoLast);
+        btnReload.addEventListener('click', () => dlgReload.showModal());
+        statusDispo.addEventListener('click', () => confirmStatus(false));
+        statusVendue.addEventListener('click', () => confirmStatus(true));
+
+        ['change', 'input'].forEach((evt) => {
+          $('editor-form').addEventListener(evt, () => {
+            readFormIntoDraft();
+            paintDraftState();
+            showEditorError('');
+            clearFieldErrors();
+          });
+        });
+
+        document.addEventListener('click', (event) => {
+          const btn = event.target.closest('[data-open]');
+          if (!btn || listView.hidden) return;
+          const id = btn.getAttribute('data-open');
+          const work = all.find((w) => w.legacyId === id);
+          if (work) openEditor(work);
+        });
+
+        function boot() {
+          try {
+            const raw = $('works-data').textContent || '[]';
+            all = JSON.parse(raw);
+            if (!Array.isArray(all)) throw new Error('Catalogue illisible');
+            setControlsDisabled(false);
+            page = readPageFromUrl();
+            sortKey = sortSel.value || 'title-asc';
+            filterList();
+            const editId = new URLSearchParams(window.location.search).get('edit');
+            if (editId) {
+              const work = all.find((w) => w.legacyId === editId);
+              if (work) openEditor(work);
+              else {
+                dashboardView.hidden = true;
+                listView.hidden = true;
+                editorView.hidden = false;
+                editorLoading.hidden = true;
+                editorBody.hidden = true;
+                editorMissing.hidden = false;
+              }
+            }
+          } catch (err) {
+            loading.hidden = true;
+            errorEl.hidden = false;
+            tableWrap.hidden = true;
+            cards.hidden = true;
+            pager.hidden = true;
+            emptyEl.hidden = true;
+            setControlsDisabled(true);
+          }
+        }
+
+        qInput.addEventListener('input', () => {
+          window.clearTimeout(debounceTimer);
+          debounceTimer = window.setTimeout(() => {
+            page = 1;
+            filterList();
+          }, 280);
+        });
+
+        [statusSel, typeSel, artistSel, periodSel].forEach((el) => {
+          el.addEventListener('change', () => {
+            page = 1;
+            filterList();
+          });
+        });
+
+        sortSel.addEventListener('change', () => {
+          sortKey = sortSel.value;
+          page = 1;
+          filterList();
+        });
+
+        document.querySelectorAll('th.sortable').forEach((th) => {
+          const activate = () => {
+            const key = th.getAttribute('data-sort');
+            if (key === 'title') {
+              sortKey = sortKey === 'title-asc' ? 'title-desc' : 'title-asc';
+            } else if (key === 'artist') {
+              sortKey = 'artist-asc';
+            } else if (key === 'period') {
+              sortKey = sortKey === 'period-desc' ? 'period-asc' : 'period-desc';
+            }
+            sortSel.value = sortKey;
+            page = 1;
+            filterList();
+          };
+          th.addEventListener('click', activate);
+          th.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              activate();
+            }
+          });
+        });
+
+        prevBtn.addEventListener('click', () => {
+          if (page <= 1) return;
+          page -= 1;
+          filterList();
+          tableWrap.scrollIntoView({ block: 'start' });
+        });
+        nextBtn.addEventListener('click', () => {
+          const maxPage = Math.max(1, Math.ceil(filtered.length / PAGE));
+          if (page >= maxPage) return;
+          page += 1;
+          filterList();
+          tableWrap.scrollIntoView({ block: 'start' });
+        });
+
+        $('reset').addEventListener('click', resetFilters);
+        $('empty-reset').addEventListener('click', resetFilters);
+
+        // —— Photos upload pipeline 3.2 ——
+        const MAX_WEBP = 400 * 1024;
+        const TARGET_WEBP = 200 * 1024;
+        const photosDrop = $('photos-drop');
+        const photosInput = $('photos-input');
+        const photosList = $('photos-list');
+        const photosAdd = $('photos-add');
+        const photosSummary = $('photos-summary');
+        const photosChoose = $('photos-choose');
+
+        function slugPart(value) {
+          return String(value || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '')
+            .slice(0, 40)
+            .replace(/-$/g, '');
+        }
+
+        function nextPhotoName() {
+          photoSeq += 1;
+          const id = (currentWork && currentWork.legacyId) || 'ID';
+          const authorOpt = fieldQui.options[fieldQui.selectedIndex];
+          const author = authorOpt && authorOpt.value ? authorOpt.textContent : '';
+          const title = (currentWork && currentWork.title) || '';
+          const a = slugPart(author);
+          const t = slugPart(title);
+          if (a && t) return id + '__' + a + '__' + t + '__' + photoSeq + '.webp';
+          return id + '__photo-' + photoSeq + '.webp';
+        }
+
+        function compressToWebp(file) {
+          return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+              URL.revokeObjectURL(url);
+              const maxW = 1600;
+              const scale = img.width > maxW ? maxW / img.width : 1;
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                reject(new Error('Contexte canvas indisponible.'));
+                return;
+              }
+              ctx.drawImage(img, 0, 0, w, h);
+              canvas.toBlob(
+                (blob) => {
+                  canvas.width = 0;
+                  canvas.height = 0;
+                  if (!blob || blob.type !== 'image/webp') {
+                    reject(new Error('Export WebP impossible.'));
+                    return;
+                  }
+                  resolve({ blob, width: w, height: h });
+                },
+                'image/webp',
+                0.82
+              );
+            };
+            img.onerror = () => {
+              URL.revokeObjectURL(url);
+              reject(new Error('Ce fichier n’est pas une photo lisible.'));
+            };
+            img.src = url;
+          });
+        }
+
+        async function registerImageRow(name, bytes, width, height) {
+          const headers = adminHeaders();
+          headers.set('Content-Type', 'application/json');
+          const response = await fetch('/api/admin/image', {
+            method: 'POST',
+            headers,
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              workId: currentWork && currentWork.legacyId,
+              name,
+              bytes,
+              width,
+              height
+            })
+          });
+          let body = null;
+          try {
+            body = await response.json();
+          } catch {
+            body = null;
+          }
+          return { status: response.status, body };
+        }
+
+        function renderPhotos() {
+          if (!photosList) return;
+          photosList.replaceChildren();
+          let ready = 0;
+          let done = 0;
+          for (const item of photoQueue) {
+            if (item.status === 'ready') ready += 1;
+            if (item.status === 'kept' || item.status === 'rejected') done += 1;
+            const li = document.createElement('li');
+            li.className = 'photos__row';
+            const thumb = item.previewUrl
+              ? '<div class="photos__thumb"><img src="' + item.previewUrl + '" alt="" /></div>'
+              : '<div class="photos__thumb" aria-hidden="true"></div>';
+            let bar = '';
+            if (item.status === 'sending') {
+              bar = '<div class="photos__bar"><span style="width:' + (item.progress || 0) + '%"></span></div>';
+            } else if (item.status === 'compress' || item.status === 'check') {
+              bar = '<div class="photos__bar is-indeterminate"><span></span></div>';
+            }
+            const remove =
+              item.status === 'ready'
+                ? '<button class="btn btn--ghost" type="button" data-rm="' + item.key + '">Retirer</button>'
+                : '';
+            li.innerHTML =
+              thumb +
+              '<div class="photos__meta"><div class="photos__name" title="' +
+              escapeHtml(item.localName) +
+              '">' +
+              escapeHtml(item.displayName || item.localName) +
+              '</div><div class="photos__state">' +
+              escapeHtml(item.stateText) +
+              '</div>' +
+              bar +
+              '</div>' +
+              remove;
+            photosList.appendChild(li);
+          }
+          if (photosSummary) {
+            photosSummary.textContent = photoQueue.length
+              ? done + ' photos sur ' + photoQueue.length + ' traitées'
+              : '';
+          }
+          if (photosAdd) photosAdd.disabled = ready === 0 || uploading || !currentWork;
+        }
+
+        function resetPhotos() {
+          photoQueue = [];
+          photoSeq = 0;
+          uploading = false;
+          renderPhotos();
+        }
+
+        function enqueueFiles(fileList) {
+          for (const file of Array.from(fileList || [])) {
+            if (!file.type || !file.type.startsWith('image/')) {
+              photoQueue.push({
+                key: String(Date.now()) + Math.random(),
+                localName: file.name || 'fichier',
+                status: 'rejected',
+                stateText: 'Ce fichier n’est pas une photo lisible. Rien n’a été gardé.',
+                previewUrl: ''
+              });
+              continue;
+            }
+            photoQueue.push({
+              key: String(Date.now()) + Math.random(),
+              file,
+              localName: file.name || 'photo',
+              status: 'ready',
+              stateText: 'Prête — pas encore envoyée',
+              previewUrl: ''
+            });
+          }
+          renderPhotos();
+        }
+
+        if (photosChoose) photosChoose.addEventListener('click', () => photosInput.click());
+        if (photosInput) {
+          photosInput.addEventListener('change', () => {
+            enqueueFiles(photosInput.files);
+            photosInput.value = '';
+          });
+        }
+        if (photosDrop) {
+          ['dragenter', 'dragover'].forEach((evt) => {
+            photosDrop.addEventListener(evt, (e) => {
+              e.preventDefault();
+              photosDrop.classList.add('is-over');
+              const lab = $('photos-drop-label');
+              if (lab) lab.textContent = 'Déposez pour les ajouter à la file';
+            });
+          });
+          ['dragleave', 'drop'].forEach((evt) => {
+            photosDrop.addEventListener(evt, (e) => {
+              e.preventDefault();
+              photosDrop.classList.remove('is-over');
+              const lab = $('photos-drop-label');
+              if (lab) lab.textContent = 'Glissez des photos ici';
+              if (evt === 'drop') enqueueFiles(e.dataTransfer && e.dataTransfer.files);
+            });
+          });
+        }
+        if (photosList) {
+          photosList.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-rm]');
+            if (!btn) return;
+            const key = btn.getAttribute('data-rm');
+            photoQueue = photoQueue.filter((p) => p.key !== key);
+            renderPhotos();
+          });
+        }
+
+        async function uploadWebp(name, blob, onProgress) {
+          return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/admin/upload');
+            const headers = adminHeaders();
+            headers.forEach((v, k) => {
+              if (k.toLowerCase() !== 'content-type') xhr.setRequestHeader(k, v);
+            });
+            xhr.upload.onprogress = (ev) => {
+              if (ev.lengthComputable && onProgress) onProgress(Math.round((ev.loaded / ev.total) * 100));
+            };
+            xhr.onload = () => {
+              let body = null;
+              try {
+                body = JSON.parse(xhr.responseText || '{}');
+              } catch {
+                body = null;
+              }
+              resolve({ status: xhr.status, body });
+            };
+            xhr.onerror = () => reject(new Error('network'));
+            const fd = new FormData();
+            fd.append('name', name);
+            fd.append('file', blob, name);
+            xhr.send(fd);
+          });
+        }
+
+        if (photosAdd) {
+          photosAdd.addEventListener('click', async () => {
+            if (!currentWork || uploading) return;
+            uploading = true;
+            renderPhotos();
+            for (const item of photoQueue) {
+              if (item.status !== 'ready') continue;
+              try {
+                item.status = 'compress';
+                item.stateText =
+                  'Allègement en cours. Largeur maximale 1 600 px. Les informations cachées de l’appareil sont retirées.';
+                renderPhotos();
+                const compressed = await compressToWebp(item.file);
+                const blob = compressed.blob;
+                const imgW = compressed.width;
+                const imgH = compressed.height;
+                item.file = null;
+                item.status = 'check';
+                item.stateText = 'Vérification du poids…';
+                renderPhotos();
+                const ko = Math.ceil(blob.size / 1024);
+                if (blob.size > MAX_WEBP) {
+                  item.status = 'rejected';
+                  item.stateText =
+                    'Cette photo pèse ' +
+                    ko +
+                    ' Ko après allègement. La limite est 400 Ko. Elle n’a pas été gardée. La photo d’origine n’est pas conservée non plus.';
+                  renderPhotos();
+                  continue;
+                }
+                const name = nextPhotoName();
+                item.displayName = name;
+                item.status = 'sending';
+                item.progress = 0;
+                item.stateText = 'Envoi…';
+                renderPhotos();
+                const { status, body } = await uploadWebp(name, blob, (p) => {
+                  item.progress = p;
+                  item.stateText = 'Envoi… ' + p + ' %';
+                  renderPhotos();
+                });
+                if (status >= 200 && status < 300 && body && body.ok) {
+                  const reg = await registerImageRow(name, blob.size, imgW, imgH);
+                  if (reg.status >= 200 && reg.status < 300 && reg.body && reg.body.ok) {
+                    item.status = 'kept';
+                    item.previewUrl = URL.createObjectURL(blob);
+                    const soft =
+                      blob.size > TARGET_WEBP
+                        ? 'Photo ajoutée (' + ko + ' Ko). Elle dépasse la cible de 200 Ko, elle reste sous la limite.'
+                        : 'Photo ajoutée.';
+                    item.stateText =
+                      soft +
+                      ' Ligne Image ' +
+                      (reg.body.created ? 'créée' : 'déjà présente') +
+                      ' (ordre ' +
+                      reg.body.ordre +
+                      '). Photo d’origine retirée.';
+                  } else {
+                    item.status = 'rejected';
+                    item.stateText =
+                      (reg.body && reg.body.error) ||
+                      'La photo est stockée mais la ligne Image n’a pas été enregistrée.';
+                  }
+                } else {
+                  item.status = 'rejected';
+                  item.stateText =
+                    (body && body.error) ||
+                    'L’envoi n’a pas abouti. Rien n’a été gardé. Réessayez.';
+                }
+              } catch (err) {
+                item.status = 'rejected';
+                item.file = null;
+                item.stateText =
+                  (err && err.message) ||
+                  'Ce fichier n’est pas une photo lisible. Rien n’a été gardé.';
+              }
+              renderPhotos();
+            }
+            uploading = false;
+            renderPhotos();
+          });
+        }
+
+
+        $('retry').addEventListener('click', boot);
+
+        setControlsDisabled(true);
+        boot();
+      })();
+    </script>
+  </body>
+</html>

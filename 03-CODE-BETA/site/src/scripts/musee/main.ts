@@ -34,30 +34,6 @@ function monterTrackpad(stage: HTMLElement, keys: KeyMap): () => void {
   const stick = document.createElement('div');
   stick.className = 'gm-trackpad__stick';
   pad.appendChild(stick);
-  Object.assign(pad.style, {
-    position: 'fixed',
-    left: '16px',
-    bottom: '104px',
-    width: '88px',
-    height: '88px',
-    borderRadius: '50%',
-    background: 'rgba(20, 16, 12, 0.55)',
-    border: '1px solid rgba(226, 198, 141, 0.55)',
-    boxShadow: '0 6px 18px rgba(0, 0, 0, 0.35)',
-    touchAction: 'none',
-    zIndex: '60',
-    display: 'grid',
-    placeItems: 'center',
-    backdropFilter: 'blur(4px)'
-  } as Partial<CSSStyleDeclaration>);
-  Object.assign(stick.style, {
-    width: '38px',
-    height: '38px',
-    borderRadius: '50%',
-    background: 'radial-gradient(circle at 35% 30%, #f3e7cd, #b8985d)',
-    border: '1px solid rgba(255, 255, 255, 0.45)',
-    transition: 'transform 60ms linear'
-  } as Partial<CSSStyleDeclaration>);
   stage.appendChild(pad);
 
   const rayon = 28;
@@ -189,13 +165,65 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   const projScreen = new THREE.Matrix4();
   let workSlugs: Record<string, string> | null = null;
 
+  type Pose = { x: number; y: number; z: number; yaw: number; pitch: number };
+  let transition: { from: Pose; to: Pose; start: number; duration: number } | null = null;
+  let previousPose: Pose | null = null;
+  const reduceMotion = () =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const currentPose = (): Pose => ({ x: nav.x, y: nav.y, z: nav.z, yaw: nav.yaw, pitch: nav.pitch });
+  const angleCourt = (from: number, to: number) => {
+    let d = (to - from) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  };
+  const cancelTransition = () => { transition = null; };
+  const goToPose = (pose: Partial<Pose>, options?: { smooth?: boolean; duration?: number }) => {
+    const to: Pose = { ...currentPose(), ...pose };
+    if (!options?.smooth || reduceMotion()) {
+      transition = null;
+      nav.x = to.x;
+      nav.y = to.y;
+      nav.z = to.z;
+      nav.yaw = to.yaw;
+      nav.pitch = to.pitch;
+      return;
+    }
+    transition = {
+      from: currentPose(),
+      to,
+      start: performance.now(),
+      duration: options.duration ?? 850
+    };
+  };
+
   const cartelEl = document.getElementById('visiteCartel');
   const cartelTitle = document.getElementById('visiteCartelTitle');
   const cartelMeta = document.getElementById('visiteCartelMeta');
   const cartelLink = document.getElementById('visiteCartelLink') as HTMLAnchorElement | null;
-  document.getElementById('visiteCartelClose')?.addEventListener('click', () => {
+  const cartelImage = document.getElementById('visiteCartelImage') as HTMLImageElement | null;
+  const cartelArtiste = document.getElementById('visiteCartelArtiste');
+  const cartelRetour = document.getElementById('visiteCartelRetour');
+  const fermerCartel = () => {
     selectionVersion++;
     cartelEl?.classList.add('is-hidden');
+    previousPose = null;
+    if (cartelRetour) cartelRetour.hidden = true;
+  };
+  document.getElementById('visiteCartelClose')?.addEventListener('click', fermerCartel);
+  cartelRetour?.addEventListener('click', () => {
+    if (!previousPose) return;
+    goToPose(previousPose, { smooth: true, duration: 800 });
+    fermerCartel();
+    cartelEl?.classList.add('is-hidden');
+  });
+  cartelImage?.addEventListener('error', () => {
+    cartelImage.hidden = true;
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && cartelEl && !cartelEl.classList.contains('is-hidden')) {
+      fermerCartel();
+    }
   });
 
   const slugForWork = async (id: string | undefined): Promise<string | null> => {
@@ -217,6 +245,7 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   };
 
   const walkToFloor = (clientX: number, clientY: number) => {
+    cancelTransition();
     raycaster.setFromCamera(toNdc(clientX, clientY), camera);
     const hits = raycaster.intersectObjects(world.group.children, true);
     const sol = hits.find((h) => h.object?.userData?.type === 'sol' && h.distance < 22);
@@ -239,21 +268,38 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     }
   };
 
-  const inspectPainting = async (clientX: number, clientY: number) => {
-    raycaster.setFromCamera(toNdc(clientX, clientY), camera);
-    const hits = raycaster.intersectObjects(world.group.children, true);
-    const hit = hits.find((h) => h.object?.userData?.work && h.distance < 18);
-    if (!hit) return;
-    const work = hit.object.userData.work as { id?: string; titre?: string; type?: string };
+  type CartelWork = {
+    id?: string;
+    titre?: string;
+    type?: string;
+    artiste?: string;
+    annee?: string;
+    photo?: string;
+    url?: string;
+    largeurCm?: number;
+    hauteurCm?: number;
+  };
+
+  const afficherCartel = async (object: THREE.Object3D, work: CartelWork) => {
+    hud.fermerPanneaux();
+    world.artworkCache?.prioritize(work.url);
+    world.volumeCache?.prioritize(work.url);
     const pos = new THREE.Vector3();
-    hit.object.getWorldPosition(pos);
-    const norm = new THREE.Vector3(0, 0, 1).transformDirection(hit.object.matrixWorld);
+    object.getWorldPosition(pos);
+    const norm = new THREE.Vector3(0, 0, 1).transformDirection(object.matrixWorld);
     const resolved = resolveCollisions(pos.x + norm.x * 1.55, pos.z + norm.z * 1.55, world.collisions, world.doors);
-    nav.x = resolved.x;
-    nav.z = resolved.z;
-    nav.yaw = Math.atan2(norm.x, norm.z);
-    nav.pitch = 0;
-    const room = findRoomAt(world.rooms, nav.x, nav.z);
+    const dejaOuvert = !!cartelEl && !cartelEl.classList.contains('is-hidden');
+    if (!dejaOuvert) previousPose = currentPose();
+    goToPose(
+      {
+        x: resolved.x,
+        z: resolved.z,
+        yaw: Math.atan2(norm.x, norm.z),
+        pitch: Math.max(-0.25, Math.min(0.25, Math.atan2(pos.y - nav.y, 1.55)))
+      },
+      { smooth: true, duration: 900 }
+    );
+    const room = findRoomAt(world.rooms, resolved.x, resolved.z);
     if (room && room.id !== nav.roomId) {
       nav.roomId = room.id;
       notifyRoom(room.id, room.nom);
@@ -261,13 +307,31 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     }
     const titre = work.titre || String(work.id || 'Œuvre');
     if (cartelTitle) cartelTitle.textContent = titre;
-    if (cartelMeta) cartelMeta.textContent = work.type || 'Collection Galerie Mémoires';
+    if (cartelArtiste) cartelArtiste.textContent = work.artiste || '';
+    if (cartelMeta) {
+      const details = [work.type, work.annee].filter(Boolean).join(' · ');
+      const dims =
+        work.largeurCm && work.hauteurCm ? `${work.largeurCm} × ${work.hauteurCm} cm` : '';
+      cartelMeta.textContent = [details, dims].filter(Boolean).join(' · ') || 'Collection Galerie Mémoires';
+    }
+    if (cartelImage) {
+      if (work.photo) {
+        cartelImage.hidden = false;
+        cartelImage.src = work.photo;
+        cartelImage.alt = `Aperçu de ${titre}`;
+      } else {
+        cartelImage.hidden = true;
+        cartelImage.removeAttribute('src');
+      }
+    }
+    if (cartelRetour) cartelRetour.hidden = !previousPose;
     const selection = ++selectionVersion;
     if (cartelLink) {
       cartelLink.href = '/fr/oeuvres/';
       cartelLink.textContent = 'Voir le catalogue';
     }
     cartelEl?.classList.remove('is-hidden');
+    cartelEl?.focus?.({ preventScroll: true });
     try {
       const slug = await slugForWork(work.id);
       if (selection === selectionVersion && slug && cartelLink) {
@@ -279,8 +343,27 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     }
   };
 
+  const inspectPainting = async (clientX: number, clientY: number) => {
+    raycaster.setFromCamera(toNdc(clientX, clientY), camera);
+    const hits = raycaster.intersectObjects(world.group.children, true);
+    const hit = hits.find((h) => h.object?.userData?.work && h.distance < 18);
+    if (!hit) return;
+    await afficherCartel(hit.object, hit.object.userData.work as CartelWork);
+  };
+
+  const trouverOeuvre = (id: string): THREE.Object3D | null => {
+    let trouve: THREE.Object3D | null = null;
+    world.group.traverse((obj) => {
+      if (trouve) return;
+      const work = (obj.userData as { work?: CartelWork } | undefined)?.work;
+      if (work?.id && String(work.id) === String(id)) trouve = obj;
+    });
+    return trouve;
+  };
+
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
+    cancelTransition();
     lookDragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
@@ -331,9 +414,17 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   stage.addEventListener('pointermove', onPointerMove);
   stage.addEventListener('pointerup', onPointerUp);
   stage.addEventListener('dblclick', onDblClick);
+  window.addEventListener('keydown', (event) => {
+    if (/^(Arrow|Key[WASDZQ])/.test(event.code)) cancelTransition();
+  });
 
   let visibleRooms: Set<string> | undefined;
   const notifyRoom = (roomId: string, nom: string) => {
+    if (cartelEl && !cartelEl.classList.contains('is-hidden')) {
+      selectionVersion++;
+      previousPose = null;
+      cartelEl.classList.add('is-hidden');
+    }
     world.chargerVolumesSalle?.(roomId);
     visibleRooms = world.setRoomsVisible?.(roomId) || new Set([roomId]);
     onRoomChange?.(roomId, nom);
@@ -353,6 +444,7 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     getRooms: () => world.rooms,
     getRoomId: () => nav.roomId,
     setPose: (pose) => {
+      cancelTransition();
       if (pose.x != null) nav.x = pose.x;
       if (pose.y != null) nav.y = pose.y;
       if (pose.z != null) nav.z = pose.z;
@@ -365,7 +457,12 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
       camera.updateProjectionMatrix();
     },
     getSalleDetails: (roomId) => world.salleDetails?.(roomId) ?? null,
-    onGotoRoom: (room) => notifyRoom(room.id, room.nom)
+    onGotoRoom: (room) => notifyRoom(room.id, room.nom),
+    onPanelOpen: () => {
+      selectionVersion++;
+      previousPose = null;
+      cartelEl?.classList.add('is-hidden');
+    }
   });
   hud.setRooms(world.rooms, hall0.id);
   // Optique : 35 mm bureau / grand-angle mobile (pièce lisible)
@@ -378,10 +475,22 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   const tick = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    integrateWalk(nav, keys, dt, world.rooms, world.doors, world.collisions, (room) => {
-      notifyRoom(room.id, room.nom);
-      hud.setCurrentRoom(room.id);
-    });
+    if (transition) {
+      const t = Math.min(1, (now - transition.start) / Math.max(1, transition.duration));
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const { from, to } = transition;
+      nav.x = from.x + (to.x - from.x) * e;
+      nav.y = from.y + (to.y - from.y) * e;
+      nav.z = from.z + (to.z - from.z) * e;
+      nav.yaw = from.yaw + angleCourt(from.yaw, to.yaw) * e;
+      nav.pitch = from.pitch + (to.pitch - from.pitch) * e;
+      if (t >= 1) transition = null;
+    } else {
+      integrateWalk(nav, keys, dt, world.rooms, world.doors, world.collisions, (room) => {
+        notifyRoom(room.id, room.nom);
+        hud.setCurrentRoom(room.id);
+      });
+    }
     camera.position.set(nav.x, nav.y, nav.z);
     camera.rotation.order = 'YXZ';
     camera.rotation.y = nav.yaw;
@@ -421,9 +530,28 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     requestAnimationFrame(() => syncSize(renderer, camera, stage));
   });
 
+  const NOMS_BATIMENTS: Record<string, string> = {
+    'BAT-001': 'Le Grand Musée en Croix',
+    'BAT-002': 'La Rotonde & Salons d’Art',
+    'BAT-003': 'Le Palais-Atrium',
+    'BAT-004': 'Le Cloître Doré'
+  };
+  const messageChargement = (texte: string) => {
+    const loading = document.getElementById('visite-loading');
+    const texteEl = document.getElementById('visite-loading-texte');
+    if (loading) loading.classList.remove('is-hidden');
+    if (texteEl) texteEl.textContent = texte;
+    else if (loading) loading.textContent = texte;
+  };
+
   document.documentElement.classList.add('gm-visite-ready');
   document.getElementById('visite3d')?.classList.add('ouverte');
-  document.getElementById('visite-loading')?.classList.add('is-hidden');
+  // Garder l'indicateur pendant les derniers préparatifs de textures :
+  // le premier chargement peut bloquer brièvement le fil principal.
+  messageChargement('Derniers préparatifs…');
+  window.setTimeout(() => {
+    document.getElementById('visite-loading')?.classList.add('is-hidden');
+  }, 1400);
 
   const placeInEntry = (rooms: Room[]) => {
     const entry =
@@ -435,11 +563,9 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
 
   const changerBatiment = async (id: string) => {
     if (!id || id === batId) return;
-    const loading = document.getElementById('visite-loading');
-    if (loading) {
-      loading.classList.remove('is-hidden');
-      loading.textContent = `Ouverture ${id}…`;
-    }
+    cancelTransition();
+    previousPose = null;
+    messageChargement(`Ouverture de ${NOMS_BATIMENTS[id] || id}…`);
     world.artworkCache?.disposeAll();
     world.volumeCache?.disposeAll();
     scene.remove(world.group);
@@ -456,7 +582,8 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     hud.setRooms(world.rooms, nav.roomId);
     const selEl = document.getElementById('visiteBatimentSelect') as HTMLSelectElement | null;
     if (selEl) selEl.value = batId;
-    if (loading) loading.classList.add('is-hidden');
+    document.getElementById('visite-loading')?.classList.add('is-hidden');
+    messageChargement('Ouverture du musée…');
   };
 
   const sel = document.getElementById('visiteBatimentSelect') as HTMLSelectElement | null;
@@ -469,6 +596,14 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   const api: MuseeApi = {
     getCameraPosition: () => ({ x: nav.x, y: nav.y, z: nav.z }),
     getRoomId: () => nav.roomId,
+    focusWork: (id: string) => {
+      const objet = trouverOeuvre(id);
+      if (!objet) return false;
+      const work = (objet.userData as { work?: CartelWork }).work;
+      if (!work) return false;
+      void afficherCartel(objet, work);
+      return true;
+    },
     stepForward: (dist = 1.2) => {
       const tx = nav.x - Math.sin(nav.yaw) * dist;
       const tz = nav.z - Math.cos(nav.yaw) * dist;
@@ -483,6 +618,7 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
       }
     },
     setPose: (pose) => {
+      cancelTransition();
       if (pose.x != null) nav.x = pose.x;
       if (pose.y != null) nav.y = pose.y;
       if (pose.z != null) nav.z = pose.z;
@@ -576,6 +712,17 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   (window as unknown as { GM_MUSEE: MuseeApi }).GM_MUSEE = api;
   (window as unknown as { GM_CHANGER_BATIMENT: (id: string) => Promise<void> }).GM_CHANGER_BATIMENT =
     changerBatiment;
+
+  // Lien direct vers une œuvre : /fr/visite/?oeuvre=<id>&batiment=BAT-001
+  const params = new URLSearchParams(window.location.search);
+  const oeuvreParam = params.get('oeuvre');
+  const batParam = params.get('batiment');
+  if (oeuvreParam) {
+    window.setTimeout(async () => {
+      if (batParam && batParam !== batId) await changerBatiment(batParam);
+      api.focusWork(oeuvreParam);
+    }, 650);
+  }
 
   return api;
 }

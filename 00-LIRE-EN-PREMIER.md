@@ -4,8 +4,9 @@
 **Demandeur :** Sébastien Grazide, propriétaire.
 **Date :** 2026-12-02.
 **Dépôt :** `criloOcom/galerie-memoires` (privé — ChatGPT n’y a pas accès ; tous les fichiers utiles sont dans cette archive).
-**Bêta :** `https://beta.galeriememoires.fr`, version « Application du 02/12/2026 03:47 ».
+**Bêta :** `https://beta.galeriememoires.fr`, révision `95aea35`, version « Application du 02/12/2026 16:46 ».
 **Référence qualité :** pré-production Apps Script v95.
+**Mise à jour :** la recette finale des lots A, B et C est dans [`01-DOCS/20-RECETTE-UX-FINALE.md`](01-DOCS/20-RECETTE-UX-FINALE.md). Les sections 3 et 4 ci-dessous décrivent l’état au début de l’audit ; elles sont partiellement dépassées par les lots A à C.
 
 ## 1. Votre mission
 
@@ -19,7 +20,7 @@ Le propriétaire ne lit pas le code : chaque conclusion doit avoir une traductio
 
 ## 1 bis. Hiérarchie des sources
 
-Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `19-LOT-A-LIVRE.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 19 priment. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
+Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `20-RECETTE-UX-FINALE.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 20 priment. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
 
 ## 2. Contexte
 
@@ -58,7 +59,7 @@ Chiffres actuels :
 - `01-DOCS/` — dossier d’audit Vibe, état des lieux, spécifications, décisions, rapports, documentation produit.
 - `02-PREPROD-V95/` — `Code.gs`, `Visite3D.html`, guide utilisateur, extraits.
 - `03-CODE-BETA/` — code du musée, Worker, store, snapshot vivant, admin, tests, échantillon de données.
-- `04-CAPTURES/` — six captures de référence avant, deux après.
+- `04-CAPTURES/` — captures finales desktop/mobile, administration et archive des premières captures Lot A.
 - `05-HISTORIQUE/` — journal Git, PR fusionnées/ouvertes, issues ouvertes.
 - `06-INCIDENT/` — note d’incident et note de rendu.
 - `MANIFEST.sha256` — empreintes de tous les fichiers.

@@ -73,6 +73,8 @@ export type CollisionSegment = {
 export type MuseeApi = {
   getCameraPosition: () => { x: number; y: number; z: number };
   getRoomId: () => RoomId;
+  /** Ouvre le cartel d'une œuvre par son identifiant, si elle est dans le bâtiment courant. */
+  focusWork: (id: string) => boolean;
   /** No-op en jalon 1 — les tests doivent envoyer de vraies touches CDP. */
   stepForward: (meters?: number) => void;
   setPose: (pose: { x?: number; y?: number; z?: number; yaw?: number; pitch?: number }) => void;

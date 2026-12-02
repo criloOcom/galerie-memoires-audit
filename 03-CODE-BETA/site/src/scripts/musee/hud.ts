@@ -1,5 +1,7 @@
 /**
- * HUD jalon 3 : Clair-Obscur, Regard 35mm, mini-plan, barre salles + drapeaux, visite guidée.
+ * HUD visite : navigation (plan, salles, avancer), découverte (visite guidée,
+ * guide vocal, conservateur) et réglages (bâtiment, parcours, lumière, optique).
+ * Trois niveaux lisibles, recherche de salle et plan accessible au clavier.
  */
 import type { Room, SalleDetails } from './types';
 
@@ -19,6 +21,7 @@ function iconePourSalle(room: Room): string {
 export type HudHandles = {
   setRooms: (rooms: Room[], currentId: string) => void;
   setCurrentRoom: (roomId: string) => void;
+  fermerPanneaux: () => void;
   dispose: () => void;
 };
 
@@ -30,6 +33,7 @@ export function bindHud(opts: {
   setFov: (fov: number) => void;
   getSalleDetails?: (roomId: string) => SalleDetails | null;
   onGotoRoom?: (room: Room) => void;
+  onPanelOpen?: () => void;
 }): HudHandles {
   let dayMode = true;
   let fov35 = true;
@@ -54,18 +58,99 @@ export function bindHud(opts: {
   const sallesPanel = document.getElementById('visiteSallesPanel');
   const sallesRecherche = document.getElementById('visiteSallesRecherche') as HTMLInputElement | null;
   const sallesListe = document.getElementById('visiteSallesListe');
+  const sallesCompte = document.getElementById('visiteSallesCompte');
   const btnSallesFermer = document.getElementById('visiteSallesFermer');
+  const btnSalleCourante = document.getElementById('visiteSalleCourante');
+  const btnToutesSalles = document.getElementById('visiteToutesSalles');
+  const btnAide = document.getElementById('visiteBtnAide');
   const onboarding = document.getElementById('visiteOnboarding');
   const onboardingClose = document.getElementById('visiteOnboardingClose');
   const prevBtn = document.getElementById('visiteSallesPrev');
   const nextBtn = document.getElementById('visiteSallesNext');
   const parcoursSel = document.getElementById('visiteParcoursSelect') as HTMLSelectElement | null;
+  const statutEl = document.getElementById('visite-status');
   let parcours = parcoursSel?.value || 'complet';
   let planOpen = false;
   let vocalOn = false;
   let consOpen = false;
   let sallesOpen = false;
+  let statutTimer: ReturnType<typeof setTimeout> | null = null;
 
+  const reduceMotion = () =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const statut = (texte: string, ms = 2200) => {
+    if (!statutEl) return;
+    if (statutTimer) clearTimeout(statutTimer);
+    statutEl.textContent = texte;
+    statutEl.classList.remove('error');
+    if (ms > 0) {
+      statutTimer = setTimeout(() => {
+        if (statutEl.textContent === texte) statutEl.textContent = '';
+      }, ms);
+    }
+  };
+
+  const matchParcours = (r: Room) => {
+    if (parcours === 'complet') return true;
+    const t = `${r.nom} ${r.categorie || ''}`.toLowerCase();
+    if (parcours === 'afrique') return /afri|baoul|bété|dogon|fang|luba|yoruba|lobi|sénoufo|masque|sculpt|bamil/.test(t);
+    if (parcours === 'maitres') return /maître|maitre|huile|gouache|paysage|rotonde|salon|portrait/.test(t);
+    if (parcours === 'moderne') return /acrylique|papier|mixte|estampe|moderne|format|architecture|atelier/.test(t);
+    return true;
+  };
+
+  const sallesTriees = (filtrer = true): Room[] => {
+    const toutes = opts.getRooms().filter((r) => !r.estCouloir);
+    const filtrees = filtrer ? toutes.filter(matchParcours) : toutes;
+    return (filtrees.length ? filtrees : toutes).sort((a, b) =>
+      a.id.localeCompare(b.id, 'fr', { numeric: true })
+    );
+  };
+
+  // --- Menus : Découvrir et Réglages ---------------------------------------
+  const menus = Array.from(document.querySelectorAll<HTMLElement>('[data-menu]'));
+  const panneauDe = (menu: HTMLElement) =>
+    menu.querySelector<HTMLElement>('.visite-menu__panneau');
+  const boutonDe = (menu: HTMLElement) =>
+    menu.querySelector<HTMLElement>('.visite-menu__bouton');
+
+  const fermerMenus = (sauf?: HTMLElement) => {
+    for (const menu of menus) {
+      if (menu === sauf) continue;
+      const bouton = boutonDe(menu);
+      const panneau = panneauDe(menu);
+      if (!bouton || !panneau) continue;
+      bouton.setAttribute('aria-expanded', 'false');
+      panneau.hidden = true;
+    }
+  };
+
+  const basculerMenu = (menu: HTMLElement) => {
+    const bouton = boutonDe(menu);
+    const panneau = panneauDe(menu);
+    if (!bouton || !panneau) return;
+    const ouvrir = panneau.hidden;
+    fermerMenus(menu);
+    panneau.hidden = !ouvrir;
+    bouton.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
+    if (ouvrir) {
+      opts.onPanelOpen?.();
+      fermerSalles(false);
+      if (consOpen) basculerConservateur(false);
+      panneau.querySelector<HTMLElement>('button, select, input, a')?.focus();
+    }
+  };
+
+  for (const menu of menus) {
+    boutonDe(menu)?.addEventListener('click', () => basculerMenu(menu));
+  }
+  document.addEventListener('pointerdown', (event) => {
+    const cible = event.target as Element | null;
+    fermerMenus(cible?.closest?.('[data-menu]') as HTMLElement | undefined);
+  });
+
+  // --- Optique et lumière --------------------------------------------------
   const applyOptics = () => {
     const mobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches;
     // Mobile : FOV large pour voir la pièce (le 42° colle au mur / fronton)
@@ -73,7 +158,7 @@ export function bindHud(opts: {
     opts.setFov(fov);
     if (btnOpt) {
       btnOpt.setAttribute('aria-pressed', fov35 ? 'true' : 'false');
-      btnOpt.textContent = fov35 ? 'Regard 35 mm' : 'Grand-angle 20 mm';
+      btnOpt.textContent = fov35 ? 'Vue 35 mm' : 'Grand-angle';
       btnOpt.classList.toggle('is-actif', fov35);
     }
   };
@@ -112,6 +197,7 @@ export function bindHud(opts: {
   };
   const metres = (cm: number) => (cm / 100).toFixed(2).replace('.', ',') + ' m';
 
+  // --- Mode conservateur ---------------------------------------------------
   const peindreConservateur = () => {
     if (!consPanel) return;
     const detail = opts.getSalleDetails?.(opts.getRoomId());
@@ -153,7 +239,12 @@ export function bindHud(opts: {
       btnCons.classList.toggle('is-actif', consOpen);
     }
     if (consPanel) consPanel.hidden = !consOpen;
-    if (consOpen) peindreConservateur();
+    if (consOpen) {
+      opts.onPanelOpen?.();
+      fermerMenus();
+      fermerSalles(false);
+      peindreConservateur();
+    }
   };
 
   btnCons?.addEventListener('click', () => basculerConservateur());
@@ -161,9 +252,21 @@ export function bindHud(opts: {
     const target = event.target as Element | null;
     if (target?.closest?.('[data-cons-close]')) basculerConservateur(false);
   });
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && consOpen) basculerConservateur(false);
-  });
+
+  // --- Salles --------------------------------------------------------------
+  const majSalleCourante = (roomId: string) => {
+    const room = opts.getRooms().find((r) => r.id === roomId);
+    const label = document.getElementById('visite-salle-nom');
+    if (label && room) label.textContent = room.nom;
+    if (btnSalleCourante) {
+      btnSalleCourante.title = room
+        ? `${room.nom} — ouvrir la liste des salles`
+        : 'Ouvrir la liste des salles';
+    }
+    if (sallesEl && room) {
+      sallesEl.replaceChildren();
+    }
+  };
 
   const gotoRoom = (room: Room) => {
     opts.setPose({
@@ -175,20 +278,30 @@ export function bindHud(opts: {
     });
     opts.onGotoRoom?.(room);
     setCurrentRoom(room.id);
+    statut(`Salle : ${room.nom}`, 1800);
   };
 
-  const peindreListeSalles = (rooms: Room[], currentId: string, requete = '') => {
+  const peindreListeSalles = (currentId: string, requete = '') => {
     if (!sallesListe) return;
     const q = requete.trim().toLowerCase();
-    const list = rooms
-      .filter((r) => !r.estCouloir)
-      .filter((r) => !q || `${r.nom} ${r.id}`.toLowerCase().includes(q))
-      .sort((a, b) => a.id.localeCompare(b.id, 'fr', { numeric: true }));
+    const base = sallesTriees();
+    const list = base.filter((r) => !q || `${r.nom} ${r.id}`.toLowerCase().includes(q));
     sallesListe.replaceChildren();
+    if (sallesCompte) {
+      const parcoursLabel =
+        parcours === 'afrique'
+          ? 'art africain'
+          : parcours === 'maitres'
+            ? 'maîtres et huiles'
+            : parcours === 'moderne'
+              ? 'peinture moderne'
+              : 'parcours complet';
+      sallesCompte.textContent = `${list.length} salle${list.length > 1 ? 's' : ''} · ${parcoursLabel}`;
+    }
     if (!list.length) {
       const vide = document.createElement('p');
-      vide.className = 'meta';
-      vide.textContent = 'Aucune salle ne correspond.';
+      vide.className = 'visite-salles-vide';
+      vide.textContent = 'Aucune salle ne correspond. Effacez la recherche ou changez de parcours.';
       sallesListe.appendChild(vide);
       return;
     }
@@ -196,70 +309,180 @@ export function bindHud(opts: {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = room.id === currentId ? 'is-actif' : '';
+      b.dataset.roomId = room.id;
+      b.title = `${room.nom} · ${room.id}`;
+      b.setAttribute('aria-label', `${room.nom} (${room.id})`);
+      if (room.id === currentId) b.setAttribute('aria-current', 'true');
       const nom = document.createElement('span');
-      nom.textContent = room.nom;
+      nom.textContent = `${iconePourSalle(room)} ${room.nom}`;
       const id = document.createElement('small');
       id.textContent = room.id;
-      b.append(nom, id);
+      b.append(nom);
+      if (room.id === currentId) {
+        const ici = document.createElement('span');
+        ici.className = 'visite-salle-ici';
+        ici.textContent = 'Vous êtes ici';
+        b.append(ici);
+      }
+      b.append(id);
       b.addEventListener('click', () => {
         gotoRoom(room);
         fermerSalles();
+      });
+      b.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        event.preventDefault();
+        const boutons = Array.from(sallesListe.querySelectorAll<HTMLButtonElement>('button'));
+        const index = boutons.indexOf(b);
+        const suivant = event.key === 'ArrowDown' ? index + 1 : index - 1;
+        boutons[(suivant + boutons.length) % boutons.length]?.focus();
       });
       sallesListe.appendChild(b);
     }
   };
 
-  const fermerSalles = () => {
+  const ouvrirSalles = () => {
+    opts.onPanelOpen?.();
+    sallesOpen = true;
+    if (btnSalles) {
+      btnSalles.setAttribute('aria-pressed', 'true');
+      btnSalles.classList.add('is-actif');
+    }
+    if (btnSalleCourante) btnSalleCourante.setAttribute('aria-expanded', 'true');
+    if (sallesPanel) sallesPanel.hidden = false;
+    fermerMenus();
+    basculerConservateur(false);
+    peindreListeSalles(opts.getRoomId(), sallesRecherche?.value || '');
+    sallesRecherche?.focus();
+  };
+
+  const fermerSalles = (rendreFocus = true) => {
+    if (!sallesOpen && sallesPanel?.hidden) return;
     sallesOpen = false;
     if (btnSalles) {
       btnSalles.setAttribute('aria-pressed', 'false');
       btnSalles.classList.remove('is-actif');
     }
+    if (btnSalleCourante) btnSalleCourante.setAttribute('aria-expanded', 'false');
     if (sallesPanel) sallesPanel.hidden = true;
+    if (rendreFocus) btnSalles?.focus();
   };
 
   const basculerSalles = () => {
-    sallesOpen = !sallesOpen;
-    if (btnSalles) {
-      btnSalles.setAttribute('aria-pressed', sallesOpen ? 'true' : 'false');
-      btnSalles.classList.toggle('is-actif', sallesOpen);
-    }
-    if (sallesPanel) sallesPanel.hidden = !sallesOpen;
-    if (sallesOpen) {
-      peindreListeSalles(opts.getRooms(), opts.getRoomId(), sallesRecherche?.value || '');
-      sallesRecherche?.focus();
-    }
+    if (sallesOpen) fermerSalles();
+    else ouvrirSalles();
   };
 
   btnSalles?.addEventListener('click', basculerSalles);
-  btnSallesFermer?.addEventListener('click', fermerSalles);
+  btnToutesSalles?.addEventListener('click', basculerSalles);
+  btnSalleCourante?.addEventListener('click', basculerSalles);
+  btnSallesFermer?.addEventListener('click', () => fermerSalles());
   sallesRecherche?.addEventListener('input', () => {
-    peindreListeSalles(opts.getRooms(), opts.getRoomId(), sallesRecherche.value);
+    peindreListeSalles(opts.getRoomId(), sallesRecherche.value);
   });
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && sallesOpen) fermerSalles();
+  sallesRecherche?.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    sallesListe?.querySelector<HTMLButtonElement>('button')?.focus();
   });
 
-  if (onboarding) {
+  prevBtn?.addEventListener('click', () => {
+    const list = sallesTriees();
+    if (!list.length) return;
+    const index = list.findIndex((r) => r.id === opts.getRoomId());
+    gotoRoom(list[(index - 1 + list.length) % list.length]);
+  });
+  nextBtn?.addEventListener('click', () => {
+    const list = sallesTriees();
+    if (!list.length) return;
+    const index = list.findIndex((r) => r.id === opts.getRoomId());
+    gotoRoom(list[(index + 1) % list.length]);
+  });
+
+  // --- Aide ----------------------------------------------------------------
+  const fermerOnboarding = () => {
+    if (!onboarding) return;
+    onboarding.hidden = true;
     try {
-      if (!localStorage.getItem('gm-visite-onboarding-v1')) {
-        window.setTimeout(() => { onboarding.hidden = false; }, 350);
+      localStorage.setItem('gm-visite-onboarding-v1', '1');
+    } catch {
+      /* stockage local indisponible */
+    }
+    btnAide?.focus();
+  };
+
+  const ouvrirOnboarding = () => {
+    if (!onboarding) return;
+    opts.onPanelOpen?.();
+    fermerMenus();
+    fermerSalles(false);
+    basculerConservateur(false);
+    onboarding.hidden = false;
+    onboardingClose?.focus();
+  };
+
+  btnAide?.addEventListener('click', ouvrirOnboarding);
+
+  if (onboarding) {
+    const lienOeuvre = new URLSearchParams(window.location.search).has('oeuvre');
+    try {
+      if (!lienOeuvre && !localStorage.getItem('gm-visite-onboarding-v1')) {
+        window.setTimeout(() => {
+          if (onboarding.hidden) {
+            onboarding.hidden = false;
+            onboardingClose?.focus();
+          }
+        }, 350);
       }
     } catch {
       /* stockage local indisponible : ne pas bloquer la visite */
     }
-    onboardingClose?.addEventListener('click', () => {
-      onboarding.hidden = true;
-      try { localStorage.setItem('gm-visite-onboarding-v1', '1'); } catch { /* ignore */ }
-    });
+    onboardingClose?.addEventListener('click', fermerOnboarding);
     onboarding.addEventListener('click', (event) => {
-      if (event.target === onboarding) {
-        onboarding.hidden = true;
-        try { localStorage.setItem('gm-visite-onboarding-v1', '1'); } catch { /* ignore */ }
+      if (event.target === onboarding) fermerOnboarding();
+    });
+    onboarding.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        fermerOnboarding();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusables = Array.from(
+        onboarding.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => !el.hasAttribute('disabled'));
+      if (!focusables.length) return;
+      const premier = focusables[0];
+      const dernier = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === premier) {
+        event.preventDefault();
+        dernier.focus();
+      } else if (!event.shiftKey && document.activeElement === dernier) {
+        event.preventDefault();
+        premier.focus();
       }
     });
   }
 
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (sallesOpen) {
+      fermerSalles();
+      return;
+    }
+    if (consOpen) {
+      basculerConservateur(false);
+      return;
+    }
+    if (menus.some((menu) => panneauDe(menu)?.hidden === false)) {
+      fermerMenus();
+      return;
+    }
+    if (onboarding && !onboarding.hidden) fermerOnboarding();
+  });
+
+  // --- Plan ----------------------------------------------------------------
   const paintMinimap = (rooms: Room[], currentId: string) => {
     if (!minimapSvg) return;
     let minX = Infinity,
@@ -291,7 +514,9 @@ export function bindHud(opts: {
       const h = Math.max(1.2, r.dM * sc);
       const fill = r.id === currentId ? '#D4A84F' : r.estCouloir ? '#5a5044' : '#2c261f';
       parts.push(
-        `<rect x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" stroke="#B8985D" stroke-width="0.4" rx="0.3" data-room="${r.id}" style="cursor:pointer"><title>${r.nom}</title></rect>`
+        `<g data-room="${esc(r.id)}" tabindex="0" role="button" aria-label="Entrer dans ${esc(r.nom)}">` +
+          `<rect x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" stroke="#B8985D" stroke-width="0.4" rx="0.3">` +
+          `<title>${esc(r.nom)}</title></rect></g>`
       );
     }
     minimapSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -302,7 +527,7 @@ export function bindHud(opts: {
     }
   };
 
-  // Clic sur le plan : on entre dans la salle choisie (v95).
+  // Clic ou clavier sur le plan : on entre dans la salle choisie (v95).
   minimapSvg?.addEventListener('click', (event) => {
     const target = event.target as Element | null;
     const rect = target?.closest?.('[data-room]');
@@ -311,35 +536,22 @@ export function bindHud(opts: {
     const room = opts.getRooms().find((r) => r.id === id);
     if (room) gotoRoom(room);
   });
+  minimapSvg?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const target = event.target as Element | null;
+    const rect = target?.closest?.('[data-room]');
+    const id = rect?.getAttribute('data-room');
+    if (!id) return;
+    event.preventDefault();
+    const room = opts.getRooms().find((r) => r.id === id);
+    if (room) gotoRoom(room);
+  });
 
   const setRooms = (rooms: Room[], currentId: string) => {
-    const matchParcours = (r: Room) => {
-      if (parcours === 'complet') return true;
-      const t = `${r.nom} ${r.categorie || ''}`.toLowerCase();
-      if (parcours === 'afrique') return /afri|baoul|bété|dogon|fang|luba|yoruba|lobi|sénoufo|masque|sculpt|bamil/.test(t);
-      if (parcours === 'maitres') return /maître|maitre|huile|gouache|paysage|rotonde|salon|portrait/.test(t);
-      if (parcours === 'moderne') return /acrylique|papier|mixte|estampe|moderne|format|architecture|atelier/.test(t);
-      return true;
-    };
-    if (sallesEl) {
-      sallesEl.replaceChildren();
-      const allSalles = rooms.filter((r) => !r.estCouloir);
-      const filtered = allSalles.filter(matchParcours);
-      const list = filtered.length ? filtered : allSalles;
-      list.forEach((r, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'visite-salle-chip' + (r.id === currentId ? ' is-actif' : '');
-        b.dataset.roomId = r.id;
-        const num = Number(String(r.id).replace(/\D+/g, '')) || i + 1;
-        b.textContent = `${iconePourSalle(r)} ${num} · ${r.nom.slice(0, 22)}`;
-        b.title = r.nom;
-        b.addEventListener('click', () => gotoRoom(r));
-        sallesEl.appendChild(b);
-      });
-    }
+    if (sallesEl) sallesEl.replaceChildren();
+    majSalleCourante(currentId);
     paintMinimap(rooms, currentId);
-    if (sallesOpen) peindreListeSalles(rooms, currentId, sallesRecherche?.value || '');
+    if (sallesOpen) peindreListeSalles(currentId, sallesRecherche?.value || '');
     // Lien direct pour le propriétaire : ?conservateur=1 ouvre l'inventaire.
     if (!consOpen && new URLSearchParams(window.location.search).get('conservateur') === '1') {
       basculerConservateur(true);
@@ -347,10 +559,9 @@ export function bindHud(opts: {
   };
 
   const setCurrentRoom = (roomId: string) => {
-    sallesEl?.querySelectorAll('.visite-salle-chip').forEach((el) => {
-      el.classList.toggle('is-actif', (el as HTMLElement).dataset.roomId === roomId);
-    });
+    majSalleCourante(roomId);
     paintMinimap(opts.getRooms(), roomId);
+    if (sallesOpen) peindreListeSalles(roomId, sallesRecherche?.value || '');
     if (consOpen) peindreConservateur();
   };
 
@@ -369,8 +580,9 @@ export function bindHud(opts: {
       stopGuide();
       return;
     }
-    const salles = opts.getRooms().filter((r) => !r.estCouloir);
+    const salles = sallesTriees();
     if (!salles.length) return;
+    fermerMenus();
     guideIdx = Math.max(
       0,
       salles.findIndex((r) => r.id === opts.getRoomId())
@@ -383,13 +595,6 @@ export function bindHud(opts: {
       guideIdx = (guideIdx + 1) % salles.length;
       gotoRoom(salles[guideIdx]);
     }, 7000);
-  });
-
-  prevBtn?.addEventListener('click', () => {
-    sallesEl?.scrollBy({ left: -220, behavior: 'smooth' });
-  });
-  nextBtn?.addEventListener('click', () => {
-    sallesEl?.scrollBy({ left: 220, behavior: 'smooth' });
   });
 
   btnPlan?.addEventListener('click', () => {
@@ -416,6 +621,7 @@ export function bindHud(opts: {
       yaw: 0,
       pitch: -0.28
     });
+    statut('Vue d’ensemble de la salle', 1600);
   });
 
   const parler = (texte: string) => {
@@ -440,21 +646,15 @@ export function bindHud(opts: {
       : 'Bienvenue dans la visite immersive Galerie Mémoires.';
     if (vocalTxt) vocalTxt.textContent = msg;
     parler(msg);
+    fermerMenus();
   });
 
   parcoursSel?.addEventListener('change', () => {
     parcours = parcoursSel.value || 'complet';
     const rooms = opts.getRooms();
     setRooms(rooms, opts.getRoomId());
-    const match = (r: Room) => {
-      if (parcours === 'complet') return true;
-      const t = `${r.nom} ${r.categorie || ''}`.toLowerCase();
-      if (parcours === 'afrique') return /afri|baoul|bété|dogon|fang|luba|yoruba|lobi|sénoufo|masque|sculpt|bamil/.test(t);
-      if (parcours === 'maitres') return /maître|maitre|huile|gouache|paysage|rotonde|salon|portrait/.test(t);
-      if (parcours === 'moderne') return /acrylique|papier|mixte|estampe|moderne|format|architecture|atelier/.test(t);
-      return true;
-    };
-    const first = rooms.find((r) => !r.estCouloir && match(r));
+    if (sallesOpen) peindreListeSalles(opts.getRoomId(), sallesRecherche?.value || '');
+    const first = sallesTriees()[0];
     if (first) gotoRoom(first);
   });
 
@@ -462,9 +662,21 @@ export function bindHud(opts: {
   opts.setDayMode(true);
   syncDayButton();
 
+  const fermerPanneaux = () => {
+    fermerMenus();
+    fermerSalles(false);
+    if (consOpen) basculerConservateur(false);
+    if (onboarding) onboarding.hidden = true;
+  };
+
   return {
     setRooms,
     setCurrentRoom,
-    dispose: () => { stopGuide(); try { window.speechSynthesis?.cancel(); } catch {} }
+    fermerPanneaux,
+    dispose: () => {
+      stopGuide();
+      if (statutTimer) clearTimeout(statutTimer);
+      try { window.speechSynthesis?.cancel(); } catch {}
+    }
   };
 }

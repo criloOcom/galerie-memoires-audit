@@ -8,13 +8,13 @@ Le dépôt de production `criloOcom/galerie-memoires` reste **privé**. Les lien
 
 1. Lire [`00-LIRE-EN-PREMIER.md`](00-LIRE-EN-PREMIER.md) : contexte, état réel, 30 questions, format attendu.
 2. Pour l’audit UX : [`01-DOCS/18-AUDIT-UX.md`](01-DOCS/18-AUDIT-UX.md).
-3. Pour le Lot A livré : [`01-DOCS/19-LOT-A-LIVRE.md`](01-DOCS/19-LOT-A-LIVRE.md).
+3. Pour l’état final des lots A, B et C : [`01-DOCS/20-RECETTE-UX-FINALE.md`](01-DOCS/20-RECETTE-UX-FINALE.md) et [`01-DOCS/19-LOT-A-LIVRE.md`](01-DOCS/19-LOT-A-LIVRE.md).
 4. Lire [`AUDIT-COMPLET.md`](AUDIT-COMPLET.md) : brief + documents principaux en un seul fichier.
-3. Parcourir :
+5. Parcourir :
    - [`01-DOCS/`](01-DOCS/) — état des lieux, écarts, spécifications, décisions, rapports ;
    - [`02-PREPROD-V95/`](02-PREPROD-V95/) — référence Apps Script ;
    - [`03-CODE-BETA/`](03-CODE-BETA/) — code du musée, Worker, store, admin, tests ;
-   - [`04-CAPTURES/`](04-CAPTURES/) — captures avant/après ;
+   - [`04-CAPTURES/`](04-CAPTURES/) — captures finales desktop/mobile et administration ;
    - [`05-HISTORIQUE/`](05-HISTORIQUE/) — journal Git, PR, issues ;
    - [`06-INCIDENT/`](06-INCIDENT/) — incident bibliothèque et note de rendu.
 

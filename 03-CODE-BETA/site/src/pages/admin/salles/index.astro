@@ -9,7 +9,7 @@ const navItems = [
   { id: 'dashboard', label: 'Tableau de bord', href: '/admin/', active: false },
   { id: 'oeuvres', label: 'Œuvres', href: '/admin/', active: false },
   { id: 'salles', label: 'Salles', href: '/admin/salles/', active: true },
-  { id: 'positions', label: 'Positions', href: '/admin/positions/', active: false },
+  { id: 'positions', label: 'Accrochage', href: '/admin/positions/', active: false },
   { id: 'collections', label: 'Collections', href: '/admin/referentiel/collection/', active: false },
   { id: 'artistes', label: 'Artistes', href: '/admin/referentiel/qui/', active: false },
   { id: 'cultures', label: 'Cultures', href: '/admin/referentiel/quoi/', active: false },
@@ -27,7 +27,7 @@ const navItems = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>{title}</title>
-    <style>
+    <style is:global>
       :root {
         --bg: #f4f1ec;
         --surface: #fff;
@@ -198,6 +198,7 @@ const navItems = [
         .main { height: auto; min-height: calc(100vh - var(--top)); }
       }
 
+      .page-sous-titre { margin: -4px 0 12px; color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
       .salles-stats { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
       .stat-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; color: var(--ink); }
       .stat-chip strong { margin-left: 4px; }
@@ -257,6 +258,7 @@ const navItems = [
           <span aria-hidden="true">›</span>
           <span id="crumb-text"><strong>Salles</strong></span>
         </div>
+        <p class="page-sous-titre">Organiser les pièces, les murs et les déplacements d’œuvres.</p>
         <p class="banner" id="banner" hidden role="alert"></p>
         <div class="salles-stats" id="salles-stats"></div>
         <div class="doors" id="doors-panel" hidden></div>
