@@ -409,7 +409,7 @@ const title = 'Accrochage & murs — Galerie Mémoires';
 
       async function verifierDansVisite({ type, id, attentes, bat = selBat }) {
         try {
-          const res = await fetch(`/api/visite/${encodeURIComponent(bat)}?t=${Date.now()}`, {
+          const res = await fetch(`/api/visite/${encodeURIComponent(bat)}?fresh=1&t=${Date.now()}`, {
             headers: { accept: 'application/json' },
             cache: 'no-store'
           });
@@ -543,6 +543,9 @@ const title = 'Accrochage & murs — Galerie Mémoires';
       }
 
       function messageErreur(status, body) {
+        if (status === 409 && body?.overlap) {
+          return String(body.error || 'Cette position chevauche une autre œuvre sur le même mur.');
+        }
         if (status === 409) {
           return 'Cet élément a changé depuis son ouverture. Rechargez la page avant de recommencer.';
         }

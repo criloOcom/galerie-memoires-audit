@@ -1,0 +1,57 @@
+{
+ "range": "'📍'!A1:J6",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "📍 🗺️ 49 🔑",
+   "📍 🗺️ 2️⃣ 🔑",
+   "📍 🗺️ 3️⃣ 🔑",
+   "📍Localsiation",
+   "📍 😀",
+   "📍 🔤",
+   "📍Région",
+   "XX",
+   "📍Sous Région"
+  ],
+  [
+   "9d7n4JdS",
+   "J3t45Bjn",
+   "4Px8pf2P",
+   "CyueD429",
+   "m3E8kVg4",
+   "w2R7D4eb",
+   "XgH7j88g",
+   "B6i6e5Ss",
+   "Fxz2Ns74"
+  ],
+  [
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "",
+   "58fakR4G",
+   "58fakR4G"
+  ],
+  [
+   "-ID-",
+   "-ID-",
+   "-ID-",
+   "-Fx-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-"
+  ],
+  [],
+  [
+   "002",
+   "",
+   "",
+   "Afrique ",
+   "",
+   "",
+   "Afrique"
+  ]
+ ]
+}

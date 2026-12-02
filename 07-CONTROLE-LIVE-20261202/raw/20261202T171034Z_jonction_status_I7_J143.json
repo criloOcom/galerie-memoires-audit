@@ -1,0 +1,554 @@
+{
+ "range": "'↔️'!I7:J143",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "Peintures à l’huile",
+   true
+  ],
+  [
+   "Acryliques",
+   true
+  ],
+  [
+   "Salon II",
+   true
+  ],
+  [
+   "Salon III",
+   true
+  ],
+  [
+   "Salon IV",
+   true
+  ],
+  [
+   "Maîtres Contemporains",
+   true
+  ],
+  [
+   "Salon V",
+   true
+  ],
+  [
+   "Galerie II",
+   true
+  ],
+  [
+   "Galerie III",
+   true
+  ],
+  [
+   "Galerie IV",
+   true
+  ],
+  [
+   "Maîtres Contemporains",
+   true
+  ],
+  [
+   "Gouaches & Aquarelles",
+   true
+  ],
+  [
+   "Œuvres sur papier",
+   true
+  ],
+  [
+   "Cabinet II",
+   true
+  ],
+  [
+   "Tirages & Lithos",
+   true
+  ],
+  [
+   "Techniques mixtes",
+   true
+  ],
+  [
+   "Atelier II",
+   true
+  ],
+  [
+   "Portraits & Figures",
+   true
+  ],
+  [
+   "Estampes & Multiples",
+   true
+  ],
+  [
+   "Arts Premiers",
+   true
+  ],
+  [
+   "Architecture & Perspectives",
+   true
+  ],
+  [
+   "Formats Majeurs",
+   true
+  ],
+  [
+   "Collections & Voyages",
+   true
+  ],
+  [
+   "Techniques mixtes",
+   true
+  ],
+  [
+   "Paysages & Horizons",
+   true
+  ],
+  [
+   "Techniques mixtes — Atelier II",
+   true
+  ],
+  [
+   "Estampes & Multiples",
+   true
+  ],
+  [
+   "Bété (Côte d’Ivoire)",
+   true
+  ],
+  [
+   "Gouro, Dan & Kran",
+   true
+  ],
+  [
+   "Sculptures Contemporaines",
+   true
+  ],
+  [
+   "Sculptures Contemporaines",
+   true
+  ],
+  [
+   "Baoulé (Côte d’Ivoire)",
+   true
+  ],
+  [
+   "Sénoufo & Djimini",
+   true
+  ],
+  [
+   "Gouro, Dan & Kran",
+   true
+  ],
+  [
+   "Zandé, Ngbaka & Songyé",
+   true
+  ],
+  [
+   "Léga, Luba & Kuba",
+   true
+  ],
+  [
+   "Téké, Hemba & Yaka",
+   true
+  ],
+  [
+   "Dogon & Djenné (Mali)",
+   true
+  ],
+  [
+   "Bwa, Mossi & Bambara",
+   true
+  ],
+  [
+   "Fang (Gabon)",
+   true
+  ],
+  [
+   "Mumuyé & Bamiléké",
+   true
+  ],
+  [
+   "Yoruba, Igbo & Nok",
+   true
+  ],
+  [
+   "Kwélé, Punu & Kota",
+   true
+  ],
+  [
+   "Bembé & Boyo (Congo)",
+   true
+  ],
+  [
+   "Lobi & Birifor",
+   true
+  ],
+  [
+   "5 Continents & Dialogues",
+   true
+  ],
+  [
+   "Léga, Luba & Kuba",
+   true
+  ],
+  [
+   "Bwa, Mossi & Bambara",
+   true
+  ],
+  [
+   "Yoruba, Igbo & Nok",
+   true
+  ],
+  [
+   "Téké, Hemba & Yaka",
+   true
+  ],
+  [
+   "Fang (Gabon)",
+   true
+  ],
+  [
+   "Kwélé, Punu & Kota",
+   true
+  ],
+  [
+   "Cabinet des Masques",
+   true
+  ],
+  [
+   "Cabinet des Masques",
+   true
+  ],
+  [
+   "Grand Salon des Maîtres",
+   true
+  ],
+  [
+   "Cabinet Papier & Aquarelles",
+   true
+  ],
+  [
+   "Galerie d’Art Africain",
+   true
+  ],
+  [
+   "Cabinet des Masques 2.5D",
+   true
+  ],
+  [
+   "Statuettes & Vitrines Rondes",
+   true
+  ],
+  [
+   "Sculptures Contemporaines",
+   true
+  ],
+  [
+   "Techniques Mixtes",
+   true
+  ],
+  [
+   "Exposition Temporaire",
+   true
+  ],
+  [
+   "Grande Galerie Nord",
+   true
+  ],
+  [
+   "Galerie des Sculptures",
+   true
+  ],
+  [
+   "Galerie des Arts d’Afrique",
+   true
+  ],
+  [
+   "Cabinet des Œuvres sur Papier",
+   true
+  ],
+  [
+   "Alcôve du Levant",
+   true
+  ],
+  [
+   "Alcôve des Matières",
+   true
+  ],
+  [
+   "Alcôve du Levant",
+   true
+  ],
+  [
+   "Salon des Couleurs",
+   true
+  ],
+  [
+   "Alcôve des Matières",
+   true
+  ],
+  [
+   "Salon des Dialogues",
+   true
+  ],
+  [
+   "Galerie du Nord des Maîtres",
+   true
+  ],
+  [
+   "Cour d’Honneur du Cloître",
+   true
+  ],
+  [
+   "Galerie du Levant · Afrique de l’Ouest",
+   true
+  ],
+  [
+   "Cour d’Honneur du Cloître",
+   true
+  ],
+  [
+   "Pavillon NE · Bronzes & Terres Cuites",
+   true
+  ],
+  [
+   "Galerie du Levant",
+   true
+  ],
+  [
+   "Galerie du Midi",
+   true
+  ],
+  [
+   "Cabinet des Masques Sculptés",
+   true
+  ],
+  [
+   "Pavillon SO · Aquarelles & Papiers",
+   true
+  ],
+  [
+   "Pavillon SO · Aquarelles",
+   true
+  ],
+  [
+   "Galerie du Nord des Maîtres",
+   true
+  ],
+  [
+   "Pavillon NO · Estampes",
+   true
+  ],
+  [
+   "Vestibule de la Porte Dorée",
+   true
+  ],
+  [
+   "Salon de la Méditerranée Est",
+   true
+  ],
+  [
+   "Vestibule de la Porte Dorée",
+   true
+  ],
+  [
+   "Cabinet des Masques Sculptés",
+   true
+  ],
+  [
+   "Salon de la Méditerranée Ouest",
+   true
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ],
+  [
+   "",
+   false
+  ]
+ ]
+}

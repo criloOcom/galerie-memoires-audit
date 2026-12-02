@@ -1,0 +1,25 @@
+{
+ "range": "'@'!A5:R5",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "-Txt-",
+   "",
+   "=ARRAYFORMULA({\"-Fx-\"; \n\n\nif(I6:I=\"ID\",H6:H&I6:I&\" \"&F6:F&G6:G&\" \"&J6:J&K6:K,\n\n\n\n\nF6:F\n&if(G6:G=\"\",,G6:G)\n\n&if(H6:H=\"\",,\" \"&H6:H)\n&if(I6:I=\"\",,I6:I)\n\n&If(J6:J=\"\",,\" \"&J6:J)\n&If(K6:K=\"\",,K6:K)\n\n&If(L6:L=\"\",,\" \"&L6:L)\n&If(M6:M=\"\",,M6:M)\n\n)\n\n\n})\n",
+   "=ARRAYFORMULA({\"-Fx-\"; \n\n\nif(I6:I=\"ID\",H6:H&\" \"&F6:F&\" \"&J6:J,\n\nF6:F\n&if(H6:H=\"\",,\" \"&H6:H)\n&If(J6:J=\"\",,\" \"&J6:J)\n&If(L6:L=\"\",,\" \"&L6:L)\n\n)\n\n})\n",
+   "=ARRAYFORMULA({\"-Fx-\"; IF(G6:G1590=\"\", , \"{{\" & IF(I6:I1590=\"ID\", I6:I1590 & \"_\" & G6:G1590 & IF(K6:K1590=\"\", , \"_\" & K6:K1590), G6:G1590 & IF(I6:I1590=\"\", , \"_\" & I6:I1590) & IF(K6:K1590=\"\", , \"-\" & K6:K1590) & IF(M6:M1590=\"\", , \"-\" & M6:M1590)) & \"}}\")})",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-"
+  ]
+ ]
+}

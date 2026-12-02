@@ -13,6 +13,7 @@ async function createMuseum(slugs) {
   const listeners = {};
   const stage = {
     clientWidth: 900, clientHeight: 600,
+    dataset: {},
     replaceChildren() {}, appendChild() {}, setPointerCapture() {}, releasePointerCapture() {},
     addEventListener(type, fn) { listeners[type] = fn; },
     removeEventListener() {}, getBoundingClientRect() { return { left: 0, top: 0, width: 900, height: 600 }; },
@@ -76,8 +77,23 @@ async function createMuseum(slugs) {
   class Camera { constructor() { this.position = { set() {} }; this.rotation = {}; } updateProjectionMatrix() {} }
   class Renderer { constructor() { this.domElement = { style: {} }; this.shadowMap = {}; } setPixelRatio() {} setSize() {} render() {} dispose() {} }
   class Pmrem { fromScene() { return { texture: {} }; } dispose() {} }
+  class Mesh {
+    constructor(geometry, material) {
+      this.geometry = geometry || { dispose() {} };
+      this.material = material || { dispose() {} };
+      this.position = { set() {}, x: 0, y: 0, z: 0 };
+      this.rotation = { x: 0, y: 0, z: 0 };
+      this.scale = { setScalar() {} };
+      this.visible = true;
+      this.renderOrder = 0;
+    }
+  }
   const three = {
     WebGLRenderer: Renderer,
+    Mesh,
+    RingGeometry: class { dispose() {} },
+    MeshBasicMaterial: class { constructor() { this.opacity = 1; } dispose() {} },
+    DoubleSide: 2,
     PerspectiveCamera: Camera,
     Scene: class { add() {} remove() {} },
     PMREMGenerator: Pmrem,
@@ -190,4 +206,14 @@ test('un lien direct ?oeuvre ouvre le cartel de la bonne œuvre', async () => {
   assert.match(app.meta.textContent, /50 × 40 cm/);
   assert.equal(app.link.href, '/fr/oeuvres/masque-dogon/');
   assert.equal(app.focusWork('inconnue'), false);
+});
+
+test('un tapis sans type sol laisse le rayon trouver le sol derrière', async () => {
+  const app = await createMuseum({});
+  app.setHits([
+    { object: { userData: { type: 'tapis' } }, distance: 0.5, point: { x: 0, z: -5 } },
+    ...floor,
+  ]);
+  app.dblclick();
+  assert.equal(app.getWalks(), 1);
 });

@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import {
   MASQUE_LIFT,
   MASQUE_Y_BASE_DEFAUT,
+  SOCLE_ILOT,
   SOCLE_STATUE,
   SOCLE_TABOURET,
   SOCLE_VITRINE,
@@ -228,5 +229,30 @@ describe('bornes de la v95', () => {
       expect(p.wObjM).toBeGreaterThanOrEqual(0.18);
       expect(p.wObjM).toBeLessThanOrEqual(0.85);
     }
+  });
+});
+
+describe('placerVolumes — îlot à gradins', () => {
+  test('un volume ilot reçoit une base large et basse', () => {
+    const modele = {
+      id: 'VOL-ILOT-TEST',
+      oeuvreId: 'OEUVRE-ILOT',
+      pieceId: 'SAL-001',
+      type: 'statue',
+      mode: 'ilot',
+      posX: 200,
+      posZ: 200,
+      uCm: 0,
+      murOrient: '',
+      hauteurCm: 40,
+      urlPng: ''
+    };
+    const [p] = placerVolumes([modele], roomsById);
+    expect(p.mode).toBe('ilot');
+    expect(p.vitrine).toBe(false);
+    expect(p.surMur).toBe(false);
+    expect(p.socleH).toBe(SOCLE_ILOT.h);
+    expect(p.topY).toBe(SOCLE_ILOT.h);
+    expect(p.socleW).toBeGreaterThanOrEqual(SOCLE_ILOT.w);
   });
 });

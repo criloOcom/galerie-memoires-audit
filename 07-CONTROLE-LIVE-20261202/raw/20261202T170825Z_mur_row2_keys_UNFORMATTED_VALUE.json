@@ -1,0 +1,31 @@
+{
+ "range": "'🧱'!A2:W2",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "MuR1a2B3",
+   "MuR2b3C4",
+   "MuR3c4D5",
+   "MuR4d5E6",
+   "MuR5e6F7",
+   "MuR6f7G8",
+   "MuR7g8H9",
+   "MuR8h9I0",
+   "MuR9i0J1",
+   "MuR0j1K2",
+   "MuR1k2L3",
+   "MuR2l3M4",
+   "MuR3m4N5",
+   "MuR4n5O6",
+   "PiE1a2B3",
+   "MuR6p7Q8",
+   "MuR7q8R9",
+   "BaT1iD00",
+   "BET1W",
+   "BET1H",
+   "BET1C",
+   "BET1A",
+   "BET1E"
+  ]
+ ]
+}

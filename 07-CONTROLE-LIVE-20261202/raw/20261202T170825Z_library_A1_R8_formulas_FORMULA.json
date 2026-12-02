@@ -1,0 +1,97 @@
+{
+ "range": "'@'!A1:R8",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "=LET(\n  ID_Meta, \"1ebENHzEuZnWBc8Ehj-k9XSqOSCHqEyKsndOHC1ky6jc\",\n  Plage_Meta, IMPORTRANGE(ID_Meta, \"'@'!A5:ZZ\"),\n  En_Tetes_Meta, IMPORTRANGE(ID_Meta, \"'@'!2:2\"),\n  MAP(A2:2, A3:3, A4:4, LAMBDA(cle_col, id_meta, id_drive,\n    IF(\n      cle_col = \"\",\n      \"\",\n      LET(\n        cible, IF(id_meta <> \"\", id_meta, \"79y6FzqR\"),\n        col_idx, XMATCH(cible, En_Tetes_Meta),\n        val, IFERROR(VLOOKUP(cle_col, Plage_Meta, col_idx, FALSE)),\n        IF(id_drive <> \"\", HYPERLINK(\"https://drive.google.com/open?id=\" & id_drive, val), val)\n      )\n    )\n  ))\n)"
+  ],
+  [
+   "A65A6ufc",
+   "8jcCMe46",
+   "79y6FzqR",
+   "58fakR4G",
+   "we44Bd7H",
+   "Wiy95w2L",
+   "nx78MYk6",
+   "92jKp2Vf",
+   "SD4jp8x6",
+   "yHf42G3c",
+   "2fY2Dz2b",
+   "39t9cYeN",
+   "b5dK7g8M",
+   "48FiayR7",
+   "7y5fHfK7",
+   "3P26eqfT",
+   "2hh9ZiY6"
+  ],
+  [
+   "58fakR4G",
+   "",
+   "",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G"
+  ],
+  [],
+  [
+   "-Txt-",
+   "",
+   "=ARRAYFORMULA({\"-Fx-\"; \n\n\nif(I6:I=\"ID\",H6:H&I6:I&\" \"&F6:F&G6:G&\" \"&J6:J&K6:K,\n\n\n\n\nF6:F\n&if(G6:G=\"\",,G6:G)\n\n&if(H6:H=\"\",,\" \"&H6:H)\n&if(I6:I=\"\",,I6:I)\n\n&If(J6:J=\"\",,\" \"&J6:J)\n&If(K6:K=\"\",,K6:K)\n\n&If(L6:L=\"\",,\" \"&L6:L)\n&If(M6:M=\"\",,M6:M)\n\n)\n\n\n})\n",
+   "=ARRAYFORMULA({\"-Fx-\"; \n\n\nif(I6:I=\"ID\",H6:H&\" \"&F6:F&\" \"&J6:J,\n\nF6:F\n&if(H6:H=\"\",,\" \"&H6:H)\n&If(J6:J=\"\",,\" \"&J6:J)\n&If(L6:L=\"\",,\" \"&L6:L)\n\n)\n\n})\n",
+   "=ARRAYFORMULA({\"-Fx-\"; IF(G6:G1590=\"\", , \"{{\" & IF(I6:I1590=\"ID\", I6:I1590 & \"_\" & G6:G1590 & IF(K6:K1590=\"\", , \"_\" & K6:K1590), G6:G1590 & IF(I6:I1590=\"\", , \"_\" & I6:I1590) & IF(K6:K1590=\"\", , \"-\" & K6:K1590) & IF(M6:M1590=\"\", , \"-\" & M6:M1590)) & \"}}\")})",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-"
+  ],
+  [
+   "",
+   "=IF(A6=\"\", \"\", IFERROR(MATCH(A6, $A$7:$A$1590, 0) + 6, \"Non trouvé\"))\n"
+  ],
+  [
+   "A65A6ufc",
+   "--",
+   "",
+   "",
+   "",
+   "🔑",
+   "ID",
+   "🔑",
+   "ID",
+   "",
+   "",
+   "",
+   "",
+   "Identifiant Unique"
+  ],
+  [
+   "B6i6e5Ss",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "XX"
+  ]
+ ]
+}

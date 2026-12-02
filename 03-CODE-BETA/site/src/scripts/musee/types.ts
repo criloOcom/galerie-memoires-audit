@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { ArtworkCache } from './artwork-cache';
+import type { PastilleTrace, SegmentTrace } from './circuits';
 
 export type RoomId = string;
 
@@ -130,4 +131,7 @@ export type BuiltWorld = {
   salleDetails?: (roomId: string) => SalleDetails | null;
   /** Images de volumes à orienter vers la caméra à chaque image. */
   volumesBillboard?: THREE.Mesh[];
+  /** Tracés des circuits de visite (BAT-001). */
+  circuitSegments?: SegmentTrace[];
+  circuitPastilles?: PastilleTrace[];
 };

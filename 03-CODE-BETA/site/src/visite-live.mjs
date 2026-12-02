@@ -149,7 +149,7 @@ export function parseMursStatut(values) {
   const inconnus = new Set();
   for (const row of rows) {
     const id = reader(row, index, MUR_KEYS.id);
-    if (!id || id.startsWith('-')) continue;
+    if (!id || id.startsWith('-') || id.startsWith('{{')) continue;
     const statut = statutLigne(reader(row, index, MUR_KEYS.actif));
     if (statut === 'inconnu') {
       inconnus.add(id);
@@ -198,7 +198,7 @@ export function parseAccrochagesStatut(values) {
   const inconnus = new Set();
   for (const row of rows) {
     const id = reader(row, index, ACCROCHAGE_KEYS.id);
-    if (!id || id.startsWith('-')) continue;
+    if (!id || id.startsWith('-') || id.startsWith('{{')) continue;
     const statut = statutLigne(reader(row, index, ACCROCHAGE_KEYS.actif));
     if (statut === 'inconnu') {
       inconnus.add(id);
@@ -236,7 +236,7 @@ export function parseVolumes(values) {
   const out = [];
   for (const row of rows) {
     const id = reader(row, index, VOLUME_KEYS.id);
-    if (!id || id.startsWith('-')) continue;
+    if (!id || id.startsWith('-') || id.startsWith('{{')) continue;
     if (!estActif(reader(row, index, VOLUME_KEYS.actif))) continue;
     const oeuvreId = reader(row, index, VOLUME_KEYS.oeuvreId);
     const pieceId = reader(row, index, VOLUME_KEYS.pieceId);
@@ -268,7 +268,7 @@ export function parseJonctionsStatut(values) {
   const inconnus = new Set();
   for (const row of rows) {
     const id = reader(row, index, JONCTION_KEYS.id);
-    if (!id || id.startsWith('-')) continue;
+    if (!id || id.startsWith('-') || id.startsWith('{{')) continue;
     const statut = statutLigne(reader(row, index, JONCTION_KEYS.actif));
     if (statut === 'inconnu') {
       inconnus.add(id);
@@ -308,10 +308,11 @@ export function mergeBat(base, live, batId) {
   if (!base || !Array.isArray(base.murs)) return base;
   const pieces = new Set((base.pieces || []).map((p) => String(p.id)));
   const inconnus = live?.inconnus || {};
+  const modele = (id) => String(id ?? '').startsWith('{{');
   const totalInconnus =
-    (inconnus.murs?.length || 0) +
-    (inconnus.accrochages?.length || 0) +
-    (inconnus.jonctions?.length || 0);
+    (inconnus.murs || []).filter((id) => !modele(id)).length +
+    (inconnus.accrochages || []).filter((id) => !modele(id)).length +
+    (inconnus.jonctions || []).filter((id) => !modele(id)).length;
   if (totalInconnus > 0) {
     return { ...base, snapshot: { source: 'fige', reason: 'statuts inconnus dans le classeur', at: new Date().toISOString() } };
   }

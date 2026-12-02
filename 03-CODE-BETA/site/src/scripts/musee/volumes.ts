@@ -79,6 +79,8 @@ export const SOCLE_VITRINE = { w: 0.52, h: 0.92 };
 export const SOCLE_STATUE = { w: 0.4, h: 0.92 };
 /** Socle d'un tabouret (m). */
 export const SOCLE_TABOURET = { w: 0.5, h: 0.48 };
+/** Îlot à gradins : base large et basse, deux marches (m). */
+export const SOCLE_ILOT = { w: 0.9, h: 0.34 };
 /** Marge sous le plafond pour le sommet d'un masque (m). */
 export const MARGE_PLAFOND = 0.02;
 
@@ -156,12 +158,15 @@ export function placerVolumes(
     }
 
     const vitrine = v.mode === 'vitrine';
+    const ilot = v.mode === 'ilot';
     const socle =
       kind === 'tabouret'
         ? { w: Math.max(SOCLE_TABOURET.w, wObjM + TABLETTE_DEBORD), h: SOCLE_TABOURET.h }
-        : vitrine
-          ? SOCLE_VITRINE
-          : SOCLE_STATUE;
+        : ilot
+          ? { w: Math.max(SOCLE_ILOT.w, wObjM + 0.4), h: SOCLE_ILOT.h }
+          : vitrine
+            ? SOCLE_VITRINE
+            : SOCLE_STATUE;
     out.push({
       id: v.id,
       oeuvreId: v.oeuvreId,
@@ -189,7 +194,7 @@ export function placerVolumes(
 export function compterVolumes(placements: VolumePlacement[]): Record<string, number> {
   const stats: Record<string, number> = {};
   for (const p of placements) {
-    const cle = p.surMur ? `masque-${p.mode}` : p.vitrine ? 'vitrine' : 'socle';
+    const cle = p.surMur ? `masque-${p.mode}` : p.mode === 'ilot' ? 'ilot' : p.vitrine ? 'vitrine' : 'socle';
     stats[cle] = (stats[cle] || 0) + 1;
   }
   return stats;

@@ -110,6 +110,30 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   const lights = createGalleryLights(scene);
   lights.setDayMode(true);
 
+  // Marqueur de destination : anneau doré au sol, visible pendant la marche.
+  const markerGeometry = new THREE.RingGeometry(0.36, 0.5, 40);
+  const markerMaterial = new THREE.MeshBasicMaterial({
+    color: 0xd9b26a,
+    transparent: true,
+    opacity: 0.95,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+  marker.rotation.x = -Math.PI / 2;
+  marker.position.y = 0.03;
+  marker.visible = false;
+  marker.renderOrder = 2;
+  scene.add(marker);
+  let markerStart = 0;
+  let markerDuration = 0;
+  let markerUntil = 0;
+  const cacherMarqueur = () => {
+    marker.visible = false;
+    markerUntil = 0;
+    delete stage.dataset.walk;
+  };
+
   let batId = 'BAT-001';
   let world: BuiltWorld = await buildBatWorld(batId);
   scene.add(world.group);
@@ -164,6 +188,7 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   const frustum = new THREE.Frustum();
   const projScreen = new THREE.Matrix4();
   let workSlugs: Record<string, string> | null = null;
+  let slugsPromise: Promise<void> | null = null;
 
   type Pose = { x: number; y: number; z: number; yaw: number; pitch: number };
   let transition: { from: Pose; to: Pose; start: number; duration: number } | null = null;
@@ -226,14 +251,26 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     }
   });
 
+  const chargerSlugs = (): Promise<void> => {
+    if (workSlugs) return Promise.resolve();
+    if (!slugsPromise) {
+      slugsPromise = fetch('/visite-data/work-slugs.json')
+        .then(async (res) => {
+          if (!res.ok) throw new Error(`Chargement des fiches impossible (${res.status})`);
+          workSlugs = (await res.json()) as Record<string, string>;
+        })
+        .catch((error) => {
+          console.warn('Fiches indisponibles', error);
+          slugsPromise = null;
+        });
+    }
+    return slugsPromise;
+  };
+
   const slugForWork = async (id: string | undefined): Promise<string | null> => {
     if (!id || !/^\d+$/.test(id)) return null;
-    if (!workSlugs) {
-      const res = await fetch('/visite-data/work-slugs.json');
-      if (!res.ok) throw new Error(`Chargement des fiches impossible (${res.status})`);
-      workSlugs = await res.json() as Record<string, string>;
-    }
-    return workSlugs[id] || null;
+    await chargerSlugs();
+    return workSlugs?.[id] || null;
   };
 
   const toNdc = (clientX: number, clientY: number) => {
@@ -246,8 +283,10 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
 
   const walkToFloor = (clientX: number, clientY: number) => {
     cancelTransition();
+    cacherMarqueur();
     raycaster.setFromCamera(toNdc(clientX, clientY), camera);
     const hits = raycaster.intersectObjects(world.group.children, true);
+    // Le tapis et les allées n'ont pas le type 'sol' : on prend le sol derrière.
     const sol = hits.find((h) => h.object?.userData?.type === 'sol' && h.distance < 22);
     if (!sol) return;
     const dx = sol.point.x - nav.x;
@@ -258,9 +297,20 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     const tx = nav.x + (dx / dist) * maxStep;
     const tz = nav.z + (dz / dist) * maxStep;
     const resolved = resolveCollisions(tx, tz, world.collisions, world.doors);
-    nav.x = resolved.x;
-    nav.z = resolved.z;
-    const room = findRoomAt(world.rooms, nav.x, nav.z);
+    const distance = Math.hypot(resolved.x - nav.x, resolved.z - nav.z);
+    if (distance < 0.2) return;
+    // Marqueur de destination, puis marche fluide (v95 : 0,38 à 0,76 s).
+    marker.position.set(resolved.x, 0.03, resolved.z);
+    marker.visible = true;
+    stage.dataset.walk = '1';
+    markerStart = performance.now();
+    markerDuration = Math.max(1000, Math.min(1600, distance * 150));
+    markerUntil = markerStart + markerDuration;
+    goToPose(
+      { x: resolved.x, z: resolved.z },
+      { smooth: true, duration: Math.max(380, Math.min(760, distance * 90)) }
+    );
+    const room = findRoomAt(world.rooms, resolved.x, resolved.z);
     if (room && room.id !== nav.roomId) {
       nav.roomId = room.id;
       notifyRoom(room.id, room.nom);
@@ -326,21 +376,24 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     }
     if (cartelRetour) cartelRetour.hidden = !previousPose;
     const selection = ++selectionVersion;
-    if (cartelLink) {
-      cartelLink.href = '/fr/oeuvres/';
-      cartelLink.textContent = 'Voir le catalogue';
-    }
-    cartelEl?.classList.remove('is-hidden');
-    cartelEl?.focus?.({ preventScroll: true });
+    let slug: string | null = null;
     try {
-      const slug = await slugForWork(work.id);
-      if (selection === selectionVersion && slug && cartelLink) {
-        cartelLink.href = `/fr/oeuvres/${encodeURIComponent(slug)}/`;
-        cartelLink.textContent = 'Voir la fiche complète';
-      }
+      slug = await slugForWork(work.id);
     } catch (error) {
       console.warn('Impossible de retrouver la fiche de l’œuvre', error);
     }
+    if (selection !== selectionVersion) return;
+    if (cartelLink) {
+      if (slug) {
+        cartelLink.href = `/fr/oeuvres/${encodeURIComponent(slug)}/`;
+        cartelLink.textContent = 'Voir la fiche complète';
+      } else {
+        cartelLink.href = '/fr/oeuvres/';
+        cartelLink.textContent = 'Voir le catalogue';
+      }
+    }
+    cartelEl?.classList.remove('is-hidden');
+    cartelEl?.focus?.({ preventScroll: true });
   };
 
   const inspectPainting = async (clientX: number, clientY: number) => {
@@ -445,6 +498,7 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     getRoomId: () => nav.roomId,
     setPose: (pose) => {
       cancelTransition();
+      cacherMarqueur();
       if (pose.x != null) nav.x = pose.x;
       if (pose.y != null) nav.y = pose.y;
       if (pose.z != null) nav.z = pose.z;
@@ -457,6 +511,11 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
       camera.updateProjectionMatrix();
     },
     getSalleDetails: (roomId) => world.salleDetails?.(roomId) ?? null,
+    getCircuits: () => ({
+      segments: world.circuitSegments || [],
+      pastilles: world.circuitPastilles || []
+    }),
+    getPose: () => ({ x: nav.x, z: nav.z, yaw: nav.yaw }),
     onGotoRoom: (room) => notifyRoom(room.id, room.nom),
     onPanelOpen: () => {
       selectionVersion++;
@@ -465,6 +524,7 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     }
   });
   hud.setRooms(world.rooms, hall0.id);
+  void chargerSlugs();
   // Optique : 35 mm bureau / grand-angle mobile (pièce lisible)
   camera.fov = isMobile() ? 62 : 42;
   camera.updateProjectionMatrix();
@@ -472,6 +532,7 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   let raf = 0;
   let last = performance.now();
   let lastArtworkUpdate = 0;
+  let lastMinimapPose = 0;
   const tick = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -495,6 +556,10 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     camera.rotation.order = 'YXZ';
     camera.rotation.y = nav.yaw;
     camera.rotation.x = nav.pitch;
+    if (now - lastMinimapPose > 250) {
+      lastMinimapPose = now;
+      hud.setCameraPose(nav.x, nav.z, nav.yaw);
+    }
     projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(projScreen);
     // Les volumes ne sont dessinés que s'ils sont dans le champ de la caméra.
@@ -516,6 +581,15 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
       const cz = camera.position.z;
       for (const m of billboards) {
         m.rotation.y = Math.atan2(cx - m.parent!.position.x, cz - m.parent!.position.z);
+      }
+    }
+    if (marker.visible) {
+      const t = Math.min(1, (now - markerStart) / Math.max(1, markerDuration));
+      marker.scale.setScalar(1 + t * 0.35);
+      markerMaterial.opacity = 0.95 * (1 - t);
+      if (t >= 1 || now >= markerUntil) {
+        marker.visible = false;
+        delete stage.dataset.walk;
       }
     }
     renderer.render(scene, camera);
@@ -564,6 +638,7 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
   const changerBatiment = async (id: string) => {
     if (!id || id === batId) return;
     cancelTransition();
+    cacherMarqueur();
     previousPose = null;
     messageChargement(`Ouverture de ${NOMS_BATIMENTS[id] || id}…`);
     world.artworkCache?.disposeAll();
@@ -619,6 +694,7 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     },
     setPose: (pose) => {
       cancelTransition();
+      cacherMarqueur();
       if (pose.x != null) nav.x = pose.x;
       if (pose.y != null) nav.y = pose.y;
       if (pose.z != null) nav.z = pose.z;
@@ -703,6 +779,10 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
       stage.removeEventListener('pointermove', onPointerMove);
       stage.removeEventListener('pointerup', onPointerUp);
       stage.removeEventListener('dblclick', onDblClick);
+      cacherMarqueur();
+      markerGeometry.dispose();
+      markerMaterial.dispose();
+      scene.remove(marker);
       renderer.dispose();
       stage.replaceChildren();
     }

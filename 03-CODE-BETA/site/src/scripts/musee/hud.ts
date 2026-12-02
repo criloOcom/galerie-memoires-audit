@@ -3,6 +3,7 @@
  * guide vocal, conservateur) et réglages (bâtiment, parcours, lumière, optique).
  * Trois niveaux lisibles, recherche de salle et plan accessible au clavier.
  */
+import type { PastilleTrace, SegmentTrace } from './circuits';
 import type { Room, SalleDetails } from './types';
 
 function iconePourSalle(room: Room): string {
@@ -21,6 +22,7 @@ function iconePourSalle(room: Room): string {
 export type HudHandles = {
   setRooms: (rooms: Room[], currentId: string) => void;
   setCurrentRoom: (roomId: string) => void;
+  setCameraPose: (x: number, z: number, yaw: number) => void;
   fermerPanneaux: () => void;
   dispose: () => void;
 };
@@ -32,6 +34,8 @@ export function bindHud(opts: {
   setDayMode: (day: boolean) => void;
   setFov: (fov: number) => void;
   getSalleDetails?: (roomId: string) => SalleDetails | null;
+  getCircuits?: () => { segments: SegmentTrace[]; pastilles: PastilleTrace[] };
+  getPose?: () => { x: number; z: number; yaw: number };
   onGotoRoom?: (room: Room) => void;
   onPanelOpen?: () => void;
 }): HudHandles {
@@ -483,6 +487,8 @@ export function bindHud(opts: {
   });
 
   // --- Plan ----------------------------------------------------------------
+  let projectMinimap: ((x: number, z: number) => { x: number; y: number }) | null = null;
+
   const paintMinimap = (rooms: Room[], currentId: string) => {
     if (!minimapSvg) return;
     let minX = Infinity,
@@ -507,6 +513,7 @@ export function bindHud(opts: {
       x: ox + (x - minX) * sc,
       y: oy + (z - minZ) * sc
     });
+    projectMinimap = to;
     const parts: string[] = [];
     for (const r of rooms) {
       const p = to(r.minX, r.minZ);
@@ -517,6 +524,27 @@ export function bindHud(opts: {
         `<g data-room="${esc(r.id)}" tabindex="0" role="button" aria-label="Entrer dans ${esc(r.nom)}">` +
           `<rect x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" stroke="#B8985D" stroke-width="0.4" rx="0.3">` +
           `<title>${esc(r.nom)}</title></rect></g>`
+      );
+    }
+    const circuits = opts.getCircuits?.() || { segments: [], pastilles: [] };
+    for (const seg of circuits.segments) {
+      const a = to(seg.x1, seg.z1);
+      const b = to(seg.x2, seg.z2);
+      parts.push(
+        `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${seg.hex}" stroke-width="0.9" opacity="0.95" stroke-linecap="round" pointer-events="none"/>`
+      );
+    }
+    for (const pastille of circuits.pastilles) {
+      const p = to(pastille.x, pastille.z);
+      parts.push(
+        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.0" fill="${pastille.hex}" stroke="#14110e" stroke-width="0.25" pointer-events="none"/>`
+      );
+    }
+    const pose = opts.getPose?.();
+    if (pose) {
+      const c = to(pose.x, pose.z);
+      parts.push(
+        `<circle id="visiteMinimapCamera" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="2.0" fill="#fff" stroke="#14110e" stroke-width="0.8" pointer-events="none"/>`
       );
     }
     minimapSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -546,6 +574,15 @@ export function bindHud(opts: {
     const room = opts.getRooms().find((r) => r.id === id);
     if (room) gotoRoom(room);
   });
+
+  const setCameraPose = (x: number, z: number, _yaw: number) => {
+    if (!projectMinimap || !minimapSvg) return;
+    const p = projectMinimap(x, z);
+    const marker = minimapSvg.querySelector('#visiteMinimapCamera') as SVGCircleElement | null;
+    if (!marker) return;
+    marker.setAttribute('cx', p.x.toFixed(1));
+    marker.setAttribute('cy', p.y.toFixed(1));
+  };
 
   const setRooms = (rooms: Room[], currentId: string) => {
     if (sallesEl) sallesEl.replaceChildren();
@@ -672,6 +709,7 @@ export function bindHud(opts: {
   return {
     setRooms,
     setCurrentRoom,
+    setCameraPose,
     fermerPanneaux,
     dispose: () => {
       stopGuide();

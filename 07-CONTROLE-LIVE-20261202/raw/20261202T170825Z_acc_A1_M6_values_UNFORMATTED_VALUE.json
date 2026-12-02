@@ -1,0 +1,82 @@
+{
+ "range": "'🪝'!A1:M6",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "🔑 🪝 ",
+   "🔑 🧱 ",
+   "🔑 🖼️ ",
+   "🪝 📐",
+   "🪝 📏x",
+   "🪝 📏y",
+   "🪝 📏L",
+   "🪝 📏H",
+   "🪝 🔲",
+   "🪝 🚦",
+   "🪝 🗒️",
+   "🪝",
+   "🪝"
+  ],
+  [
+   "AcR1a2B3",
+   "MuR1a2B3",
+   "Ac4R3cD5",
+   "AcR4d5E6",
+   "AcR5e6F7",
+   "AcR6f7G8",
+   "AcR7g8H9",
+   "AcR8h9I0",
+   "AcR9i0J1",
+   "AcR0j1K2",
+   "AcR1k2L3",
+   "BET1X",
+   "BET1Y"
+  ],
+  [
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G"
+  ],
+  [
+   "{{ID_Accrochage}}",
+   "{{ID_Mur}}",
+   "{{ID_Œuvre}}",
+   "{{Accrochage _Emplacements}}",
+   "{{Accrochage _X-(cm)}}",
+   "{{Accrochage_Y-(cm)}}",
+   "{{Accrochage_Largeur-(cm)}}",
+   "{{Accrochage_Hauteur-(cm)}}",
+   "{{Accrochage _Cadre}}",
+   "{{Accrochage _Actif}}",
+   "{{Accrochage _Note}}",
+   "{{Accrochage _Position X bêta}}",
+   "{{Accrochage _Position Y bêta-(cm)}}"
+  ],
+  [],
+  [
+   "-ID-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-"
+  ]
+ ]
+}

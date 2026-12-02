@@ -287,7 +287,7 @@ function buildVolumesSalle(
     volumeGroups.push(grp);
     grp.rotation.y = v.rotationY;
     grp.userData = {
-      type: v.surMur ? 'volume-masque' : v.vitrine ? 'volume-vitrine' : 'volume-socle',
+      type: v.surMur ? 'volume-masque' : v.mode === 'ilot' ? 'volume-ilot' : v.vitrine ? 'volume-vitrine' : 'volume-socle',
       roomId: room.id,
       oeuvreId: v.oeuvreId
     };
@@ -347,12 +347,37 @@ function buildVolumesSalle(
     plintheSocle.position.set(0, 0.025, 0);
     grp.add(plintheSocle);
 
-    const fust = new THREE.Mesh(
-      new THREE.BoxGeometry(v.socleW, v.socleH - 0.05, v.socleW),
-      mats.socle
-    );
-    fust.position.set(0, 0.05 + (v.socleH - 0.05) * 0.5, 0);
-    grp.add(fust);
+    if (v.mode === 'ilot') {
+      const stepH = Math.max(0.08, (v.socleH - 0.05) / 2);
+      const step1W = v.socleW * 1.5;
+      const step2W = v.socleW * 1.1;
+      const step1 = new THREE.Mesh(
+        new THREE.BoxGeometry(step1W, stepH, step1W),
+        mats.socle
+      );
+      step1.position.set(0, 0.05 + stepH * 0.5, 0);
+      grp.add(step1);
+      const step2 = new THREE.Mesh(
+        new THREE.BoxGeometry(step2W, stepH, step2W),
+        mats.socle
+      );
+      step2.position.set(0, 0.05 + stepH * 1.5, 0);
+      grp.add(step2);
+      const hs = step1W * 0.5 + 0.04;
+      collisions.push(
+        { x1: v.x - hs, z1: v.z - hs, x2: v.x + hs, z2: v.z - hs },
+        { x1: v.x + hs, z1: v.z - hs, x2: v.x + hs, z2: v.z + hs },
+        { x1: v.x + hs, z1: v.z + hs, x2: v.x - hs, z2: v.z + hs },
+        { x1: v.x - hs, z1: v.z + hs, x2: v.x - hs, z2: v.z - hs }
+      );
+    } else {
+      const fust = new THREE.Mesh(
+        new THREE.BoxGeometry(v.socleW, v.socleH - 0.05, v.socleW),
+        mats.socle
+      );
+      fust.position.set(0, 0.05 + (v.socleH - 0.05) * 0.5, 0);
+      grp.add(fust);
+    }
 
     const cote = Math.min(v.socleW * 0.88, v.wObjM * 1.1);
     const ombTop = new THREE.Mesh(new THREE.PlaneGeometry(cote, cote), mats.ombre);
@@ -1058,7 +1083,7 @@ export async function buildBat001World(): Promise<BuiltWorld> {
   group.add(alleeHall);
 
   // Circuits de visite : trois itinéraires v95 par les portes réelles (deux faces vérifiées).
-  tracerCircuits(group, doors, roomsById, openingsByRoom, ROUTES);
+  const circuits = tracerCircuits(group, doors, roomsById, openingsByRoom, ROUTES);
 
   // Cadres de porte : un seul tunnel par porte, posé une fois, à travers le mur.
   // Les baies pleine largeur (jonctions de couloir) n'ont pas de cadre.
@@ -1195,6 +1220,8 @@ export async function buildBat001World(): Promise<BuiltWorld> {
     chargerVolumesSalle,
     setRoomsVisible,
     salleDetails,
-    volumesBillboard
+    volumesBillboard,
+    circuitSegments: circuits.segments,
+    circuitPastilles: circuits.pastilles
   };
 }

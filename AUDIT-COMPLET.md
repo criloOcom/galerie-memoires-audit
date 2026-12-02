@@ -1,6 +1,6 @@
 # Dossier complet — Galerie Mémoires
 
-> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 20 décrivent l’état courant. En cas de contradiction, ils priment.
+> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 22 décrivent l’état courant. En cas de contradiction, ils priment. Le relevé de contrôle live du classeur est dans 07-CONTROLE-LIVE-20261202/RELEVE.md.
 
 Sommaire :
 - 01-ETAT-DES-LIEUX.md
@@ -17,6 +17,8 @@ Sommaire :
 - 18-AUDIT-UX.md
 - 19-LOT-A-LIVRE.md
 - 20-RECETTE-UX-FINALE.md
+- 21-GAP-V95-BETA-ACTUALISE.md
+- 22-RECETTE-PHASE1.md
 - RAPPORT-VIBE-20261202.md
 
 ---
@@ -47,7 +49,7 @@ Le propriétaire ne lit pas le code : chaque conclusion doit avoir une traductio
 
 ## 1 bis. Hiérarchie des sources
 
-Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `20-RECETTE-UX-FINALE.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 20 priment. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
+Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `22-RECETTE-PHASE1.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 22 priment. Le relevé de contrôle live est dans `07-CONTROLE-LIVE-20261202/RELEVE.md`. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
 
 ## 2. Contexte
 
@@ -1699,6 +1701,131 @@ Captures : `ux-final-admin-visible.png`, `ux-final-admin-confirm.png`, `ux-final
 ## 8. Conclusion
 
 Les lots A, B et C sont terminés du point de vue de l’implémentation et de la recette automatisée. Les captures finales correspondent à la révision `95aea35`. Les défauts visibles découverts pendant la recette ont été corrigés et redéployés. Les limites restantes sont documentées et n’empêchent pas l’usage de la bêta en lecture ; elles empêchent seulement d’élargir l’édition de production sans la validation de sécurité séparée.
+
+
+<!-- ===== 21-GAP-V95-BETA-ACTUALISE.md ===== -->
+
+# Écart v95 → bêta — état à la révision `66026a8` (2026-12-02 19 h)
+
+Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du 01/12. Ne pas recopier l’ancien fichier.
+
+**Source v95 :** `02-PREPROD-V95/Code.gs`, `Visite3D.html`.
+**Source bêta :** `03-CODE-BETA/site/`, déployée sur https://beta.galeriememoires.fr, révision `66026a8`.
+**Preuve live :** `07-CONTROLE-LIVE-20261202/RELEVE.md`.
+
+## Verdict : avons-nous tout remis du musée v95 ?
+
+**Partiellement.** Les éléments structurants sont remis ; il reste une famille de déplacement, deux familles de présentation du plan, et trois familles de contenu de salle.
+
+## Tableau d’écart
+
+| Fonction | v95 (preuve) | Bêta `66026a8` (preuve) | État | Effort restant | Priorité |
+| --- | --- | --- | --- | --- | --- |
+| Circuits, rubans, pastilles | `construireMarquageSolParcours` l. 2294, `waypointsTransit` l. 2389 | `circuits.ts` ROUTES, `waypointsPiece`, 95 segments, 7 pastilles tracés en 3D | **Remis** | 0 | — |
+| Tracé des circuits + position caméra sur le plan | `rendreMinimap` l. 3713 | `hud.ts paintMinimap` : 95 lignes, 7 pastilles, point caméra blanc (`#visiteMinimapCamera`), rafraîchi à 4 Hz | **Remis** (PR #138) | 0 | — |
+| Banquettes | `construireBanquetteSalle` l. 2856 | géométrie identique dans `architecture.ts` | **Partiel** (cosmétique : hall à ±2,35 m, cuir cognac unique) | 15 min | P3 |
+| Cadres de porte | `ajouterEmbrasure` l. 1801 | tunnel unique `walls.ts` | **Remis** (structure meilleure) | 0 | — |
+| Plinthes | plan 0,14 m décalé 4 mm | boîte 18 mm, arrêt à 20 mm de la baie | **Remis** | 0 | — |
+| 817 volumes placés | `construireVolumesSalle` l. 2656 | `volumes.ts` + `architecture.ts buildVolumesSalle` : 817 placements BAT-001, vitrines, socles, tablettes de masques avec `yBaseCm` | **Remis** | 0 | — |
+| Îlots à gradins | `construireIlotsPodiumSalle` l. 2594 | `volumes.ts` SOCLE_ILOT + `architecture.ts` double marche, 6 volumes BAT-002 | **Remis** (PR #138) | 0 | — |
+| Cloisons autoportantes (masques `cloison`) | `construireCloisonsSalle` l. 2552 | non portées ; mode `cloison` traité comme socle | **Non remis** | 2 h | P1 |
+| Éclairage, tone mapping | ACES 1,06 + lightMap 0,62 + rail + mini-spots l. 2128 | Neutral 0,98 + PMREM 0,35 + caissons dans toutes les salles | **Partiel** (choix assumé : musée blanc, caissons uniformes) | 0 | P3 décision |
+| Occlusion par portails | clip-path DOM, 1er et 2e saut | `setRoomsVisible` 2 sauts + filtrage chargement | **Remis** en équivalent maillage | 0 | — |
+| Cadres d’œuvres, recadrage 4 coins | `recadrage_` l. 881 | 6 matières, `warpOntoCanvas` 512 px | **Remis** | 0 | — |
+| Navigation clavier, collisions, portes | `resoudreCollisions` l. 3809 | `navigation.ts` + trackpad | **Remis** | 0 | — |
+| Double-clic au sol | `avancerVersPointEcran` l. 3931 + marqueur l. 3889 + marche fluide 0,38–0,76 s | `main.ts walkToFloor` : marqueur doré 1–1,6 s + `goToPose` fluide 380–760 ms ; tapis = sol derrière (testé) | **Remis** (PR #138, #140) | 0 | — |
+| Cartel œuvre | `creerTableauCss` l. 1294 | titre, artiste, type, dimensions, visuel, fiche directe (préchargée), retour animé | **Remis** (PR #138) | 0 | — |
+| HUD, salles, recherche | barre des 42 salles | HUD 3 niveaux, recherche, précédente/suivante, Échap | **Remis, dépasse la v95** | 0 | — |
+| Joystick tactile | `initJoystick` l. 4074 | trackpad pointer capture | **Remis** | 0 | — |
+| Visite guidée, guide vocal | absents | présents dans « Découvrir » | **Ajout bêta** | 0 | — |
+| Mode conservateur | Code.gs l. 261–507 | inventaire salle en lecture seule | **Équivalent** | 0 | — |
+| Textures de mur (Mur J/K) | `pbrMur`, `TEXTURES_MURS` l. 2335 | colonne lue (`MuR1k2L3`) mais **aucune valeur renseignée en live** (293 vides) et non appliquée au rendu | **Non applicable tant que la donnée est vide** ; si des valeurs apparaissent, brancher = 1 h | 1 h | P2 |
+| Chevauchement d’œuvres sur un mur | non géré | refus 409 + message humain (`salles-store.mjs`) + test | **Ajout bêta** (PR #138) | 0 | — |
+| Données classeur → visite | 11 onglets `valeurs_` | Mur/Accrochage/Jonction/Volume par gid + clés ligne 2 + colonnes bêta | **Remis, et vivant prouvé** (`x-visite-snapshot: classeur`, PR #137) | 0 | — |
+
+## Ce qui reste ouvert, par ordre
+
+1. **Cloisons autoportantes** pour les masques en mode `cloison` (P1, 2 h).
+2. **Textures de mur J/K** : attendre des valeurs réelles dans le classeur, puis brancher ou documenter (P2).
+3. **Rail + mini-spots vs caissons** : décision esthétique à documenter, pas un bug (P3).
+4. **Banquettes du hall** : position et ton (P3, 15 min).
+5. **Validation appareil réel** : P50/P95, TTFR, mémoire sur téléphone physique (hors ce cycle, aucun achat).
+
+## Note sur le snapshot vivant
+
+Le 02/12 à 17 h 09, les 4 bâtiments répondaient `fige` avec la raison « statuts inconnus dans le classeur ». Cause : la ligne modèle `{{ID_Mur}}` de l’onglet Mur. Corrigé dans la PR #137 (les identifiants commençant par `{{` sont ignorés). À 17 h 17 : `x-visite-snapshot: classeur` sur BAT-001…004, avec `?fresh=1` en `no-store` pour la vérification admin.
+
+
+<!-- ===== 22-RECETTE-PHASE1.md ===== -->
+
+# Recette Phase 1 — corrections logicielles sans écriture Sheet
+
+**Date :** 2026-12-02 19 h 15 Europe/Paris.
+**Révision bêta :** `66026a8` (page « Application du 02/12/2026 18:50 »).
+**URL :** https://beta.galeriememoires.fr/fr/visite/
+**Règle :** aucune écriture dans Google Sheets, aucune suppression, aucune fusion de branche d’IDs. Sécurité, Cloudflare Access, JWT, concurrence hors cycle.
+
+---
+
+## 1. Phase 0 — contrôle live du classeur (lecture seule)
+
+Relevé complet : [`07-CONTROLE-LIVE-20261202/RELEVE.md`](../07-CONTROLE-LIVE-20261202/RELEVE.md), réponses brutes dans `07-CONTROLE-LIVE-20261202/raw/`.
+
+| Contrôle | Résultat |
+| --- | --- |
+| Bibliothèque gid `291641404`, lignes 1–8 | **PASS** — restaurées, ligne 1 avec sa formule `LET`/`HYPERLINK` intacte |
+| Lignes 1592–1596 | **PASS** — absentes, `rowCount = 1591` |
+| Mur gid `1796732043` : 23 colonnes, S:W = `BET1W…BET1E`, X:AB supprimées, ligne 2 unique, marqueurs ligne 6 | **PASS** |
+| Accrochage gid `1855342408` : 13 colonnes, L:M = `BET1X`/`BET1Y` | **PASS** |
+| Formules `-Fx-` lues en FORMULA sur bibliothèque, Œuvre, Qui, Où, Collection, IDs | **PASS** — toutes présentes |
+| Doublons ligne 2 | **PASS** sur les onglets structurants ; 2 doublons historiques tolérés (Œuvre `x33c8TPp`, Qui `9Xe94Tbk`) |
+| Snapshot bêta | **PASS après correction** — `classeur` sur les 4 bâtiments, 168/622/55/817 sur BAT-001 |
+| IDs `MuRbW001…` | absents de la bibliothèque → branche `fix/ids-mur-bibliotheque` **non fusionnée** (incompatible avec le schéma vivant) |
+
+**Défaut trouvé en Phase 0 et corrigé :** PR #137 — la ligne modèle `{{ID_Mur}}` faisait basculer les 4 bâtiments en snapshot figé. Après correction, `x-visite-snapshot: classeur` partout.
+
+---
+
+## 2. Phase 1 — corrections livrées (PR #138, #139, #140)
+
+| # | Correction | Preuve technique | Preuve visuelle | Test |
+| --- | --- | --- | --- | --- |
+| 1 | Double-clic = marche fluide + marqueur doré (1–1,6 s), tapis = sol derrière | `main.ts walkToFloor` + `goToPose` 380–760 ms ; `data-walk` sur la scène pendant la marche | `ux-p1-marche.png` ; événement `walk:"1"` observé puis cleared | `freebuff-liens-gestes.test.cjs` : 4 tests dont « tapis sans type sol trouve le sol » |
+| 2 | Plan avec circuits + position caméra | `hud.ts paintMinimap` : 95 lignes, 7 pastilles, `#visiteMinimapCamera` rafraîchi à 4 Hz | `ux-p1-desktop-plan.png`, `ux-p1-mobile-plan.png` | mesuré en CDP : `{camera:true, lines:95, pastilles:7}` |
+| 3 | Cartel : fiche directe sans passer par « Voir le catalogue » | `main.ts chargerSlugs()` préchargé au boot ; lien résolu avant affichage | `ux-p1-*-cartel.png` : lien « Voir la fiche complète » + href direct | test `focusWork` : titre, artiste, meta, lien `/fr/oeuvres/hamilton-james-…/` |
+| 4 | Chevauchement refusé côté serveur | `salles-store.mjs` : test AABB sur le même mur, 409 + `overlap:true` + message humain ; 0 écriture | message UI « chevauche « … » sur le même mur » | `salles-sheets-write.test.mjs` : 16 tests dont le chevauchement |
+| 5 | Îlots à gradins | `volumes.ts SOCLE_ILOT` + `architecture.ts` double marche + collisions ; 6 volumes BAT-002 | — | `volumes-3d.test.mjs` : 22 tests dont l’îlot |
+| 6 | Vérification admin en lecture fraîche | `api-worker.ts ?fresh=1` : contourne caches Worker + HTTP, `no-store`, relit le classeur | — | vérifié en live : `fresh=1` → `no-store` + `classeur` ; normal → `max-age=60` |
+| 7 | Snapshot vivant rétabli | PR #137, voir §1 | en-tête `x-visite-snapshot: classeur` | `visite-live.test.mjs` : 18 tests dont la ligne modèle |
+
+## 3. Matrice navigateur finale (révision `66026a8`)
+
+| Vueport | Résultat | Preuve |
+| --- | --- | --- |
+| Desktop 1280 × 800 | onboarding, scène, plan circuits+caméra, 42 salles sans débordement, réglages, cartel fiche directe | `ux-p1-desktop-*.png` |
+| Mobile 390 × 844 | `scrollWidth = 390`, 42 salles sans barre horizontale, cartel pleine largeur, boutons 44 px | `ux-p1-mobile-*.png` |
+| `prefers-reduced-motion` | média query respectée, transitions à 1 µs | testé en émulation CDP |
+| Clavier | Échap ferme les panneaux, flèches sur la liste, plan focusable | recette lots A–C + PR #138 |
+
+## 4. Tests et build
+
+- `bun test` (8 fichiers) : **72 pass, 0 fail**.
+- `node --test` parité : **5 pass, 0 fail**.
+- `bun run build` : **1 543 pages**.
+- CI privée PR #137 à #140 : « Tests, construction et propreté » + « Parité décor » **pass**.
+
+## 5. Limites honnêtes
+
+- Pas de téléphone physique : 390 × 844 et 1280 × 800 émulés.
+- Administration réelle toujours derrière Cloudflare Access : testée sur fixture, pas sur les données du propriétaire.
+- La marche fluide est prouvée par `data-walk` + positions échantillonnées ; la durée perçue n’est pas mesurée par un humain.
+- Cloisons autoportantes (`cloison`) toujours non portées.
+- Textures de mur J/K : colonne vide en live, donc non branchable aujourd’hui.
+- Sécurité, Cloudflare Access, JWT, concurrence : hors cycle, suivis séparément.
+
+## 6. Conclusion
+
+La Phase 1 est livrée, testée et déployée en bêta `66026a8`. Le classeur est prouvé restauré par lecture live. Le musée sert ses données vivantes. Les seules décisions qui restent en suspens sont hors code : aucune.
 
 
 <!-- ===== RAPPORT-VIBE-20261202.md ===== -->

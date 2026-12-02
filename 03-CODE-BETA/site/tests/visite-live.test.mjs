@@ -254,4 +254,20 @@ describe('snapshot vivant de la visite', () => {
     expect(publie.cimaise).toBe(260);
     expect(publie.arche).toBe(0);
   });
+
+  test('une ligne modèle {{ID_Mur}} ne bloque pas la fusion', () => {
+    const modele = {
+      id: '{{ID_Mur}}',
+      nom: '{{Mur_Nom}}',
+      actif: '{{Mur_Statut-On/Off}}'
+    };
+    const rows = [modele, ...lignesMurs()];
+    const statut = parseMursStatut(grille(MUR_KEYS, rows));
+    expect(statut.inconnus.size).toBe(0);
+    expect(statut.actifs.some((m) => m.id === 'MUR-0005')).toBe(true);
+    const l = live();
+    l.murs = parseMurs(grille(MUR_KEYS, rows));
+    const fusion = mergeBat(base, l, 'BAT-001');
+    expect(fusion.snapshot.source).toBe('classeur');
+  });
 });

@@ -1,0 +1,66 @@
+{
+  "spreadsheetId": "1ebENHzEuZnWBc8Ehj-k9XSqOSCHqEyKsndOHC1ky6jc",
+  "properties": {
+    "title": "00 @ 🔑"
+  },
+  "sheets": [
+    {
+      "properties": {
+        "sheetId": 723613147,
+        "title": "--",
+        "index": 0,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 4,
+          "columnCount": 1,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 291641404,
+        "title": "@",
+        "index": 1,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1591,
+          "columnCount": 18,
+          "frozenRowCount": 6,
+          "frozenColumnCount": 3,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 1607633505,
+        "title": "@v2",
+        "index": 2,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1556,
+          "columnCount": 74,
+          "frozenRowCount": 6,
+          "frozenColumnCount": 6,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 1451122900,
+        "title": "@v1",
+        "index": 3,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1620,
+          "columnCount": 82,
+          "frozenRowCount": 13,
+          "frozenColumnCount": 14,
+          "hideGridlines": true
+        }
+      }
+    }
+  ]
+}

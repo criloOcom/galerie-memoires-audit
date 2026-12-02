@@ -1,0 +1,21 @@
+{
+ "range": "'🪝'!A2:M2",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "AcR1a2B3",
+   "MuR1a2B3",
+   "Ac4R3cD5",
+   "AcR4d5E6",
+   "AcR5e6F7",
+   "AcR6f7G8",
+   "AcR7g8H9",
+   "AcR8h9I0",
+   "AcR9i0J1",
+   "AcR0j1K2",
+   "AcR1k2L3",
+   "BET1X",
+   "BET1Y"
+  ]
+ ]
+}

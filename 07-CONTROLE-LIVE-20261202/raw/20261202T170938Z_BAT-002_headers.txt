@@ -1,0 +1,16 @@
+HTTP/2 200 
+date: Wed, 02 Dec 2026 17:09:47 GMT
+content-type: application/json; charset=utf-8
+content-length: 47730
+cache-control: public, max-age=60
+strict-transport-security: max-age=15552000; includeSubDomains
+content-security-policy: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+referrer-policy: strict-origin-when-cross-origin
+x-visite-snapshot: fige
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=3GcI9XU%2Bx4xnj0Z1r6iLn5Yf8F8r%2F26fX2i5OzmJ9ZzHILoPZj%2F5yTbAFNIc9hpTFrcgh6cnny%2BbcS7gGkPpaenSz3yiKVay%2Bf9%2FJqNGxyTg7sDyaQqSlhkOk7S9PRCNUEn7DxPbCTH2UAaVewntACiSafdsbw%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: a63bf0ec1b3c0390-MAD
+alt-svc: h3=":443"; ma=86400
+

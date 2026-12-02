@@ -1,0 +1,9 @@
+{
+ "range": "'🪝'!A1",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "=LET(\n  ID_Meta, \"1ebENHzEuZnWBc8Ehj-k9XSqOSCHqEyKsndOHC1ky6jc\",\n  Plage_Meta, IMPORTRANGE(ID_Meta, \"'@'!A5:ZZ\"),\n  En_Tetes_Meta, IMPORTRANGE(ID_Meta, \"'@'!2:2\"),\n  MAP(A2:2, A3:3, A5:5, LAMBDA(cle_col, id_meta, id_drive,\n    IF(\n      cle_col = \"\",\n      \"\",\n      LET(\n        cible, IF(id_meta <> \"\", id_meta, \"79y6FzqR\"),\n        col_idx, XMATCH(cible, En_Tetes_Meta),\n        val, IFERROR(VLOOKUP(cle_col, Plage_Meta, col_idx, FALSE)),\n        IF(id_drive <> \"\", HYPERLINK(\"https://drive.google.com/open?id=\" & id_drive, val), val)\n      )\n    )\n  ))\n)"
+  ]
+ ]
+}

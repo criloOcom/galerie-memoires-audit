@@ -44,3 +44,15 @@ La commande Bun de la CI inclut visite-live, salles-sheets-write, sheet-layout, 
 ## Clôture du mandat
 
 Le mandat `[UX][MANDAT AUTONOME] Finaliser les lots A, B et C` a été clos le 2026-12-02 après la recette finale, avec le commentaire de preuve dans le dépôt privé. Les lots A, B et C sont livrés, testés et déployés en bêta.
+
+## Phase 0 + Phase 1 (02/12 17 h – 19 h)
+
+| PR | Vérification | Résultat |
+| --- | --- | --- |
+| #137 | snapshot vivant rétabli (ligne modèle `{{ID_Mur}}` ignorée) | pass |
+| #138 | marche fluide, plan vivant, cartel direct, chevauchement, îlots, `fresh=1` | pass |
+| #139 | marqueur et plan plus lisibles | pass |
+| #140 | marqueur traçable (`data-walk`) | pass |
+
+Résultats locaux : 72 tests Bun + 5 Node, 0 échec ; build 1 543 pages ; bêta `66026a8`.
+Contrôle live du classeur en lecture seule : `07-CONTROLE-LIVE-20261202/RELEVE.md` (aucune écriture).

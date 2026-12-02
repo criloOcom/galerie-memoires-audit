@@ -1,0 +1,61 @@
+{
+ "range": "'↔️'!A1:J6",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "🔑 ↔️ ",
+   "🔑 🏢 ",
+   "🔑 🧱 🅰️",
+   "🔑 🧱 🅱️",
+   "↔️JonctionType ouverture",
+   "↔️JonctionDécalage (-1 centré)",
+   "↔️JonctionLargeur (cm)",
+   "↔️JonctionHauteur (cm)",
+   "↔️JonctionIndication",
+   "↔️Jonction 🚦Actif"
+  ],
+  [
+   "JoN1a2B3",
+   "BaT1iD00",
+   "JoN2mUrA",
+   "JoN3mUrB",
+   "JoN4tYpE",
+   "JoN5dEcA",
+   "JoN6lArG",
+   "JoN7hAuT",
+   "JoN8lIbE",
+   "JoN9aCtI"
+  ],
+  [
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G"
+  ],
+  [],
+  [
+   "-ID-",
+   "-ID-",
+   "-ID-",
+   "-ID-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-"
+  ],
+  [
+   "JON-0001",
+   "BAT-001",
+   "MUR-0005",
+   "MUR-0011",
+   "baie-ouverte",
+   "-1",
+   "260",
+   "250",
+   "Maîtres Contemporains",
+   true
+  ]
+ ]
+}

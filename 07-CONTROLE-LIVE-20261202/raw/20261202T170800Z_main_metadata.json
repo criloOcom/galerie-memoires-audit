@@ -1,0 +1,213 @@
+{
+  "spreadsheetId": "1oey5Ga-7ge0VUYm060RKvbRsXz4c35MXZDGl7vZctxQ",
+  "properties": {
+    "title": "💽 🛍️ Galerie Mémoires — Catalogue"
+  },
+  "sheets": [
+    {
+      "properties": {
+        "sheetId": 380854607,
+        "title": "--",
+        "index": 0,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 5,
+          "columnCount": 2,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 195575857,
+        "title": "🖼️",
+        "index": 1,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1106,
+          "columnCount": 45,
+          "frozenRowCount": 5,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 1329257581,
+        "title": "🗃️",
+        "index": 2,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 40,
+          "columnCount": 10,
+          "frozenRowCount": 5,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 1367333638,
+        "title": "🗄️",
+        "index": 3,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 17,
+          "columnCount": 3,
+          "frozenRowCount": 6,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 38302804,
+        "title": "📍",
+        "index": 4,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 75,
+          "columnCount": 10,
+          "frozenRowCount": 5,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 1275960499,
+        "title": "📸",
+        "index": 5,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 7140,
+          "columnCount": 23,
+          "frozenRowCount": 5,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 91113321,
+        "title": "👤",
+        "index": 6,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 300,
+          "columnCount": 23,
+          "frozenRowCount": 5,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 2041730220,
+        "title": "🔑",
+        "index": 7,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 581,
+          "columnCount": 10,
+          "frozenRowCount": 6,
+          "hideGridlines": true
+        },
+        "tabColor": {
+          "red": 1,
+          "green": 1
+        },
+        "tabColorStyle": {
+          "rgbColor": {
+            "red": 1,
+            "green": 1
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 33692435,
+        "title": "🏢",
+        "index": 8,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 10,
+          "columnCount": 7,
+          "frozenRowCount": 6,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 1855342408,
+        "title": "🪝",
+        "index": 9,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 808,
+          "columnCount": 13,
+          "frozenRowCount": 6,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 1796732043,
+        "title": "🧱",
+        "index": 10,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 315,
+          "columnCount": 23,
+          "frozenRowCount": 6,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 39835795,
+        "title": "🏟️",
+        "index": 11,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 125,
+          "columnCount": 17,
+          "frozenRowCount": 5,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 1796683786,
+        "title": "📐",
+        "index": 12,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 1051,
+          "columnCount": 13,
+          "frozenRowCount": 5,
+          "hideGridlines": true
+        }
+      }
+    },
+    {
+      "properties": {
+        "sheetId": 72666822,
+        "title": "↔️",
+        "index": 13,
+        "sheetType": "GRID",
+        "gridProperties": {
+          "rowCount": 143,
+          "columnCount": 10,
+          "frozenRowCount": 5,
+          "hideGridlines": true
+        }
+      }
+    }
+  ]
+}

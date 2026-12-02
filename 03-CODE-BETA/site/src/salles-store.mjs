@@ -651,6 +651,32 @@ export async function setAccrochagePosition(accroId, xValue, yValue, actor = 'ad
     return { status: 400, error: 'L’œuvre serait sous la plinthe (moins de 40 cm du sol).' };
   }
 
+  // Chevauchement avec une autre œuvre active du même mur.
+  const autres = (doc.accrochages || []).filter(
+    (a) => String(a.id) !== id && String(a.murId) === String(accro.murId) && asBool(a.actif)
+  );
+  const chevauche = autres.find((a) => {
+    const ax = entier(a.x, NaN);
+    const ay = entier(a.y, NaN);
+    if (!Number.isFinite(ax) || !Number.isFinite(ay)) return false;
+    const aw = Math.max(1, entier(a.largeur, 50));
+    const ah = Math.max(1, entier(a.hauteur, 40));
+    return (
+      x < ax + aw &&
+      x + wAcc > ax &&
+      y - hAcc / 2 < ay + ah / 2 &&
+      y + hAcc / 2 > ay - ah / 2
+    );
+  });
+  if (chevauche) {
+    const nom = chevauche.titre || chevauche.oeuvreId || chevauche.id;
+    return {
+      status: 409,
+      overlap: true,
+      error: `Cette position chevauche « ${nom} » sur le même mur. Choisissez une autre place.`
+    };
+  }
+
   const xActuel = entier(cx.valeur, NaN);
   const yActuel = entier(cy.valeur, NaN);
   if (opts.expectedX != null && entier(opts.expectedX) !== xActuel) {

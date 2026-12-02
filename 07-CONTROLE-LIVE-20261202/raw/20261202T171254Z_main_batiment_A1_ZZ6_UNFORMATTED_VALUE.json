@@ -1,0 +1,52 @@
+{
+ "range": "'🏢'!A1:G6",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "🔑 🏢 ",
+   "🏢 📌",
+   "🏢 A.",
+   "🏢 O.",
+   "🏢 T.",
+   "🏢 P.",
+   "🏢 D."
+  ],
+  [
+   "BaT1iD00",
+   "BaT2nOm0",
+   "BaT7aCtI",
+   "BaT6oRdR",
+   "BaT3tHeM",
+   "BaT4pRoF",
+   "BaT5dEsC"
+  ],
+  [
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G"
+  ],
+  [
+   "{{ID_Bâtiment}}",
+   "{{Bâtiment_Nom}}",
+   "{{Bâtiment_Actif}}",
+   "{{Bâtiment_Ordre}}",
+   "{{Bâtiment_Thème / Ambiance}}",
+   "{{Bâtiment_Profil architectural}}",
+   "{{Bâtiment_Description}}"
+  ],
+  [],
+  [
+   "-ID-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-"
+  ]
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "range": "'📐'!A1:M6",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "🔑ID 📐Volume ",
+   "🔑ID Œuvre ",
+   "🔑ID Pièce ",
+   "📐Volume  Mode",
+   "📐Volume  Orientation mur",
+   "📐Volume  Position X (cm)",
+   "📐Volume  Position Z (cm)",
+   "📐Volume  Abscisse mur U (cm)",
+   "📐Volume  Hauteur (cm)",
+   "📐Volume  URL PNG détourée",
+   "📐Volume  Actif",
+   "📐Volume  Hauteur pose (cm)",
+   "🔑ID Bâtiment "
+  ],
+  [
+   "VoL1a2B3",
+   "VoL2oEuV",
+   "VoL3pIeC",
+   "VoL4mOdE",
+   "VoL5oRiE",
+   "VoL6pOsX",
+   "VoL7pOsZ",
+   "VoL8uCm0",
+   "VoL9hAuT",
+   "VoL0uRlP",
+   "VoL1aCtI",
+   "VoL2yBaS",
+   "VoL3bAt0"
+  ],
+  [],
+  [],
+  [
+   "-ID-",
+   "-ID-",
+   "-ID-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-ID-"
+  ],
+  [
+   "VOL-0001",
+   "8223699016534847433",
+   "SAL-034",
+   "vitrine",
+   "",
+   -500,
+   -400,
+   0,
+   75,
+   "https://galerie-memoires-volumes.pages.dev/8223699016534847433.png",
+   true,
+   "",
+   "BAT-001"
+  ]
+ ]
+}

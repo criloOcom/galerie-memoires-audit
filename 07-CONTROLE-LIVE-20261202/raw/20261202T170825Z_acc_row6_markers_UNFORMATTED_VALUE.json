@@ -1,0 +1,21 @@
+{
+ "range": "'🪝'!A6:M6",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "-ID-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-"
+  ]
+ ]
+}

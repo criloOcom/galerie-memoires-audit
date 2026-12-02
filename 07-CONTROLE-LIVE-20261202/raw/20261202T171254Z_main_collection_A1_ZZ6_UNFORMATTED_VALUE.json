@@ -1,0 +1,64 @@
+{
+ "range": "'🗃️'!A1:J6",
+ "majorDimension": "ROWS",
+ "values": [
+  [
+   "🔑 🎨 ",
+   "🎨 😀",
+   "🔑 🛍️ ",
+   "🔑ID 📌Libellé",
+   "🔑 📌 1️⃣",
+   "🔑 📌 2️⃣",
+   "🔑 📌 3️⃣",
+   "Support",
+   "Famille murale",
+   "Cadre défaut"
+  ],
+  [
+   "Yx343cfD",
+   "x33c8TPp",
+   "Yhn6L52r",
+   "79y6FzqR",
+   "nx78MYk6",
+   "SD4jp8x6",
+   "2fY2Dz2b",
+   "QuO5sUp1",
+   "QuO6fAm2",
+   "QuO7cAd3"
+  ],
+  [
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G",
+   "",
+   "58fakR4G",
+   "58fakR4G",
+   "58fakR4G"
+  ],
+  [
+   "-ID-",
+   "-Txt-",
+   "-Fx-",
+   "-Fx-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-",
+   "-Txt-"
+  ],
+  [],
+  [
+   "Sg7Crm68",
+   "💧",
+   20,
+   "Acrylique ",
+   "Acrylique",
+   "",
+   "",
+   "mural",
+   "Acryliques",
+   "noir-galerie"
+  ]
+ ]
+}

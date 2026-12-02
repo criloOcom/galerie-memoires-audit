@@ -552,3 +552,38 @@ test('setMurChamps restaure toutes les cellules après échec sur la seconde', a
   assert.equal(cells.get(key(SHEET_GIDS.mur, `S${mur.row}`)), '');
   assert.equal(cells.get(key(SHEET_GIDS.mur, `W${mur.row}`)), '');
 });
+
+test('setAccrochagePosition refuse un chevauchement sans écrire', async () => {
+  const plan = {
+    batiments: [{ id: 'BAT-001', nom: 'Test', actif: true }],
+    pieces: [{ id: 'SAL-T', nom: 'Salle test', batimentId: 'BAT-001', actif: true }],
+    murs: [{
+      id: 'MUR-T', nom: 'Mur test', pieceId: 'SAL-T', batimentId: 'BAT-001',
+      orientation: 'north', role: 'test', actif: true, row: 7,
+      largeur: 600, hauteur: 300, cimaise: 160, arche: 0, enduit: 'blanc-mat'
+    }],
+    accrochages: [
+      { id: 'ACC-T1', murId: 'MUR-T', oeuvreId: 'OEUVRE-T1', actif: true, row: 7,
+        x: 100, y: 160, largeur: 80, hauteur: 60, titre: 'Tableau A' },
+      { id: 'ACC-T2', murId: 'MUR-T', oeuvreId: 'OEUVRE-T2', actif: true, row: 8,
+        x: 250, y: 160, largeur: 80, hauteur: 60, titre: 'Tableau B' }
+    ]
+  };
+  await __replacePlanForTests(plan);
+  try {
+    const sheets = makeMockSheets({
+      [key(SHEET_GIDS.mur, 'E7')]: '600',
+      [key(SHEET_GIDS.mur, 'F7')]: '300',
+      [key(SHEET_GIDS.mur, 'G7')]: '160',
+      [key(SHEET_GIDS.accrochage, 'G7')]: '80',
+      [key(SHEET_GIDS.accrochage, 'H7')]: '60'
+    });
+    const result = await setAccrochagePosition('ACC-T1', 250, 160, 'test', sheets);
+    assert.equal(result.status, 409, JSON.stringify(result));
+    assert.equal(result.overlap, true);
+    assert.match(result.error, /chevauche/i);
+    assert.equal(sheets.calls.filter((c) => c.op === 'write').length, 0);
+  } finally {
+    await __replacePlanForTests(__seedPlan());
+  }
+});

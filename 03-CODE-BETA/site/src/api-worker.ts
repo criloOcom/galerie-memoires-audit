@@ -1687,7 +1687,7 @@ async function chargerBatsAdmin(env: Env): Promise<{ murs: Map<string, any>; acc
   );
   try {
     // Les colonnes bêta (positions, géométrie) priment sur le fichier figé.
-    const live = await getLiveSheets(env);
+    const live = await getLiveSheets(env, frais);
     for (const m of live.murs as any[]) murs.set(String(m.id), m);
     for (const a of live.accrochages as any[]) accrochages.set(String(a.id), a);
   } catch {
@@ -1909,9 +1909,9 @@ async function readSheetRange(env: Env, gid: number, suffix: string, id: string)
   return Array.isArray(payload?.values) ? payload.values : [];
 }
 
-function getLiveSheets(env: Env) {
+function getLiveSheets(env: Env, force = false) {
   const now = Date.now();
-  if (liveSheetsCache && now - liveSheetsCache.at < 60_000) return liveSheetsCache.promise;
+  if (!force && liveSheetsCache && now - liveSheetsCache.at < 60_000) return liveSheetsCache.promise;
   const promise = (async () => {
     const [murV, accV, jonV, volV] = await Promise.all([
       readSheetRange(env, SHEET_GIDS.mur, 'A:W', 'live-mur'),
@@ -1975,14 +1975,17 @@ async function purgeVisiteCache(): Promise<void> {
 
 async function handleVisiteBat(request: Request, env: Env, batId: string): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return methodNotAllowed();
+  const frais = new URL(request.url).searchParams.get('fresh') === '1';
   const cacheKey = new Request(`https://snapshot.local/api/visite/${batId}`);
-  try {
-    if (typeof caches !== 'undefined') {
-      const hit = await caches.default.match(cacheKey);
-      if (hit) return hit;
+  if (!frais) {
+    try {
+      if (typeof caches !== 'undefined') {
+        const hit = await caches.default.match(cacheKey);
+        if (hit) return hit;
+      }
+    } catch {
+      /* cache indisponible */
     }
-  } catch {
-    /* cache indisponible */
   }
 
   const baseRes = await env.ASSETS.fetch(
@@ -2005,14 +2008,16 @@ async function handleVisiteBat(request: Request, env: Env, batId: string): Promi
   const response = new Response(body, {
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'public, max-age=60',
+      'cache-control': frais ? 'no-store' : 'public, max-age=60',
       'x-visite-snapshot': source
     }
   });
-  try {
-    if (typeof caches !== 'undefined') await caches.default.put(cacheKey, response.clone());
-  } catch {
-    /* ignore */
+  if (!frais) {
+    try {
+      if (typeof caches !== 'undefined') await caches.default.put(cacheKey, response.clone());
+    } catch {
+      /* ignore */
+    }
   }
   return response;
 }
