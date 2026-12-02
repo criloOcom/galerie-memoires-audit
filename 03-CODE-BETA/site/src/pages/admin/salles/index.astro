@@ -1,0 +1,904 @@
+---
+/**
+ * Plan de salle (phase 4.3c) — bâtiment → pièce → mur → accrochages.
+ * Gestes : déplacer une œuvre (FK mur), archiver/réactiver un mur (Actif).
+ * Données locales ; aucune écriture classeur réelle dans cette tâche.
+ */
+const title = 'Salles — Galerie Mémoires';
+const navItems = [
+  { id: 'dashboard', label: 'Tableau de bord', href: '/admin/', active: false },
+  { id: 'oeuvres', label: 'Œuvres', href: '/admin/', active: false },
+  { id: 'salles', label: 'Salles', href: '/admin/salles/', active: true },
+  { id: 'positions', label: 'Positions', href: '/admin/positions/', active: false },
+  { id: 'collections', label: 'Collections', href: '/admin/referentiel/collection/', active: false },
+  { id: 'artistes', label: 'Artistes', href: '/admin/referentiel/qui/', active: false },
+  { id: 'cultures', label: 'Cultures', href: '/admin/referentiel/quoi/', active: false },
+  { id: 'pays', label: 'Pays', href: '/admin/referentiel/ou/', active: false },
+  { id: 'medias', label: 'Médias', href: '/admin/medias/', active: false },
+  { id: 'visite', label: 'Visite 3D', href: '/admin/visite/', active: false },
+  { id: 'parametres', label: 'Paramètres', href: '/admin/parametres/', active: false }
+] as const;
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title}</title>
+    <style>
+      :root {
+        --bg: #f4f1ec;
+        --surface: #fff;
+        --ink: #1e1d1b;
+        --muted: #6b645c;
+        --line: #ddd5ca;
+        --bronze: #7c5c3e;
+        --green: #1f6e43;
+        --green-bg: #e8f3ec;
+        --red: #9e382b;
+        --red-bg: #fbe9e6;
+        --gray-bg: #eee7de;
+        --rail: 240px;
+        --top: 56px;
+        --focus: 0 0 0 2px #fff, 0 0 0 4px var(--bronze);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        background: var(--bg); color: var(--ink);
+        font: 15px/1.45 Inter, ui-sans-serif, system-ui, sans-serif;
+      }
+      :focus-visible { outline: none; box-shadow: var(--focus); }
+      button, select { font: inherit; color: inherit; }
+      .topbar {
+        position: sticky; top: 0; z-index: 40; height: var(--top);
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 1rem; padding: 0 20px; background: var(--ink); color: #fff;
+      }
+      .topbar__brand { font-family: Georgia, serif; font-size: 1.2rem; margin: 0; }
+      .topbar__site {
+        color: #f3ebe1; text-decoration: none; border: 1px solid rgba(243,235,225,.45);
+        border-radius: 999px; padding: 8px 14px; min-height: 36px; display: inline-flex; align-items: center;
+      }
+      .menu-toggle {
+        display: none; background: transparent; border: 1px solid rgba(243,235,225,.45);
+        color: #fff; border-radius: 8px; padding: 8px 12px; min-height: 36px; cursor: pointer;
+      }
+      .shell { display: grid; grid-template-columns: var(--rail) 1fr; min-height: calc(100vh - var(--top)); }
+      .rail { background: var(--surface); border-right: 1px solid var(--line); padding: 12px 0; }
+      .rail__list { list-style: none; margin: 0; padding: 0; }
+      .rail__btn {
+        width: 100%; text-align: left; border: 0; background: transparent; padding: 10px 18px;
+        color: var(--muted); cursor: pointer; text-decoration: none; display: block;
+      }
+      .rail__btn[aria-current="page"] {
+        color: var(--ink); font-weight: 600; background: #f7f1e8; box-shadow: inset 3px 0 0 var(--bronze);
+      }
+      .rail__sep { border: 0; border-top: 1px solid var(--line); margin: 8px 16px; }
+      .main {
+        display: flex; flex-direction: column; min-width: 0;
+        height: calc(100vh - var(--top));
+      }
+      .crumb {
+        height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 16px;
+        border-bottom: 1px solid var(--line); background: var(--surface); flex-shrink: 0;
+        font-size: 0.9rem; color: var(--muted);
+      }
+      .crumb a { color: var(--bronze); text-decoration: none; }
+      .crumb strong { color: var(--ink); font-weight: 600; }
+      .plan {
+        flex: 1; min-height: 0; display: grid;
+        grid-template-columns: 220px 260px 1fr; gap: 12px; padding: 12px 16px 16px;
+      }
+      .col {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        padding: 16px; overflow: auto; min-height: 0;
+      }
+      .col__title {
+        margin: 0 0 12px; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+      }
+      .row {
+        width: 100%; text-align: left; border: 1px solid transparent; background: transparent;
+        border-radius: 8px; padding: 10px 10px; cursor: pointer; margin-bottom: 4px;
+      }
+      .row:hover { background: #faf8f5; }
+      .row.is-on { background: #f4f1ec; border-color: transparent; box-shadow: inset 3px 0 0 var(--bronze); }
+      .row__name { display: block; font-weight: 600; }
+      .row__meta { display: block; color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+      .pill {
+        display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px;
+        font-size: 0.72rem; background: var(--gray-bg); color: var(--muted);
+      }
+      .pill--ok { background: var(--green-bg); color: var(--green); }
+      .pill--off { background: var(--gray-bg); color: var(--muted); }
+      .walls {
+        display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+      }
+      .wall-chip {
+        border: 1px solid var(--line); background: #fff; border-radius: 999px;
+        padding: 6px 10px; font-size: 0.82rem; cursor: pointer;
+      }
+      .wall-chip.is-on { border-color: var(--bronze); background: #f7f1e8; }
+      .wall-chip.is-arch { opacity: 0.65; }
+      .mur-head {
+        display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;
+        padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 12px; min-height: 100px;
+      }
+      .mur-head h1 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 1.25rem; }
+      .mur-head p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+      .btn {
+        border: 1px solid var(--line); background: #fff; border-radius: 8px;
+        padding: 8px 12px; min-height: 40px; cursor: pointer;
+      }
+      .btn:hover { background: #faf8f5; }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn--primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+      .btn--primary:hover { background: #000; }
+      .accro {
+        list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;
+      }
+      .accro li {
+        display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; align-items: center;
+        min-height: 64px; padding: 6px; border: 1px solid var(--line); border-radius: 10px;
+      }
+      .accro img, .accro .ph {
+        width: 48px; height: 48px; border-radius: 4px; object-fit: cover; background: var(--gray-bg);
+      }
+      .accro .ph { display: grid; place-items: center; color: var(--muted); font-size: 0.7rem; }
+      .accro__title { margin: 0; font-weight: 600; font-size: 0.92rem; }
+      .accro__id { margin: 2px 0 0; color: var(--muted); font-size: 0.75rem; }
+      .banner {
+        margin: 0 16px 0; padding: 10px 12px; border-radius: 8px;
+        background: var(--red-bg); color: var(--red); border: 1px solid #f0c7bf;
+      }
+      .banner[hidden], .toast[hidden], dialog[hidden] { display: none !important; }
+      .banner--ok { background: var(--green-bg); color: var(--green); border-color: #cfe6d8; }
+      .help { margin: 16px 0 0; color: var(--muted); font-size: 0.82rem; }
+      .empty { color: var(--muted); padding: 8px 0; }
+      .drawer {
+        position: fixed; top: 0; right: 0; width: min(360px, 100vw); height: 100vh;
+        background: var(--surface); border-left: 1px solid var(--line); z-index: 60;
+        padding: 20px; display: flex; flex-direction: column; gap: 12px;
+        box-shadow: -8px 0 24px rgba(30,29,27,.08);
+      }
+      .drawer[hidden] { display: none !important; }
+      .drawer h2 { margin: 0; font-family: Georgia, serif; font-size: 1.2rem; }
+      .drawer label { display: block; font-size: 0.82rem; color: var(--muted); margin: 0 0 4px; }
+      .drawer select {
+        width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fff;
+      }
+      .drawer__actions { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+      .backdrop {
+        position: fixed; inset: 0; background: rgba(30,29,27,.35); z-index: 50;
+      }
+      .backdrop[hidden] { display: none !important; }
+      dialog.confirm {
+        border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.2rem;
+        max-width: min(420px, 92vw); color: var(--ink);
+      }
+      dialog.confirm::backdrop { background: rgba(30,29,27,.4); }
+      dialog.confirm h3 { margin: 0 0 0.5rem; font-family: Georgia, serif; }
+      dialog.confirm p { margin: 0 0 1rem; color: var(--muted); }
+      .dialog-actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
+      .toast {
+        position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+        background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; z-index: 70;
+      }
+      @media (max-width: 1023px) {
+        .shell { display: block; }
+        .rail {
+          position: fixed; inset: var(--top) auto 0 0; width: var(--rail); z-index: 45;
+          transform: translateX(-105%); transition: transform .2s;
+        }
+        .rail.is-open { transform: none; }
+        .menu-toggle { display: inline-flex; }
+        .plan { grid-template-columns: 1fr; height: auto; }
+        .main { height: auto; min-height: calc(100vh - var(--top)); }
+      }
+
+      .salles-stats { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+      .stat-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; color: var(--ink); }
+      .stat-chip strong { margin-left: 4px; }
+      .stat-chip--static { cursor: default; }
+      .badge-multi { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--amber-bg); color: var(--amber); font-size: 0.78rem; font-weight: 600; }
+      .doors { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; max-height: 260px; overflow: auto; }
+      .doors h2 { margin: 0 0 8px; font-size: 1rem; }
+      .doors ul { margin: 0; padding-left: 18px; }
+      .doors li { margin: 4px 0; }
+      .doors .muted { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="menu-toggle" type="button" id="menu-toggle" aria-expanded="false">Menu</button>
+        <p class="topbar__brand">Galerie Mémoires</p>
+      </div>
+      <a class="topbar__site" href="/fr/" target="_blank" rel="noopener noreferrer">Voir le site</a>
+    </header>
+
+    <div class="backdrop" id="rail-backdrop" hidden></div>
+
+    <div class="shell">
+      <nav class="rail" id="admin-rail" aria-label="Administration">
+        <ul class="rail__list">
+          {
+            navItems.flatMap((item, index) => {
+              const nodes = [];
+              if (index === 2 || index === 7) {
+                nodes.push(
+                  <li aria-hidden="true">
+                    <hr class="rail__sep" />
+                  </li>
+                );
+              }
+              nodes.push(
+                <li>
+                  {item.active ? (
+                    <span class="rail__btn" aria-current="page">{item.label}</span>
+                  ) : item.stub ? (
+                    <button type="button" class="rail__btn" data-stub>{item.label}</button>
+                  ) : (
+                    <a class="rail__btn" href={item.href}>{item.label}</a>
+                  )}
+                </li>
+              );
+              return nodes;
+            })
+          }
+        </ul>
+      </nav>
+
+      <main class="main">
+        <div class="crumb">
+          <a href="/admin/">Retour au tableau de bord</a>
+          <span aria-hidden="true">›</span>
+          <span id="crumb-text"><strong>Salles</strong></span>
+        </div>
+        <p class="banner" id="banner" hidden role="alert"></p>
+        <div class="salles-stats" id="salles-stats"></div>
+        <div class="doors" id="doors-panel" hidden></div>
+        <div class="plan" id="plan" aria-busy="true">
+          <section class="col" aria-labelledby="col-bat">
+            <h2 class="col__title" id="col-bat">Bâtiments</h2>
+            <div id="bat-list" class="empty">Chargement du plan…</div>
+          </section>
+          <section class="col" aria-labelledby="col-pie">
+            <h2 class="col__title" id="col-pie">Pièces</h2>
+            <div id="pie-list" class="empty">—</div>
+          </section>
+          <section class="col" aria-labelledby="col-mur">
+            <h2 class="col__title" id="col-mur">Mur et accrochages</h2>
+            <div id="mur-panel" class="empty">—</div>
+            <p class="help">Les volumes (statues, etc.) se gèrent hors de ce plan de murs.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="backdrop" id="drawer-backdrop" hidden></div>
+    <aside class="drawer" id="move-drawer" hidden aria-label="Déplacer une œuvre">
+      <h2 id="move-title">Déplacer</h2>
+      <div>
+        <label for="move-bat">Bâtiment</label>
+        <select id="move-bat"></select>
+      </div>
+      <div>
+        <label for="move-pie">Pièce</label>
+        <select id="move-pie"></select>
+      </div>
+      <div>
+        <label for="move-mur">Mur</label>
+        <select id="move-mur"></select>
+      </div>
+      <p id="move-hint" class="help"></p>
+      <div class="drawer__actions">
+        <button type="button" class="btn btn--primary" id="move-confirm" disabled>Confirmer le déplacement</button>
+        <button type="button" class="btn" id="move-cancel">Retour</button>
+      </div>
+    </aside>
+
+    <dialog class="confirm" id="dlg-archive">
+      <h3 id="dlg-archive-title">Archiver ce mur ?</h3>
+      <p id="dlg-archive-body"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="dlg-archive-cancel">Retour</button>
+        <button type="button" class="btn btn--primary" id="dlg-archive-ok">Confirmer l’archivage</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <script>
+      (() => {
+        const ORIENT = { north: 'Nord', south: 'Sud', east: 'Est', west: 'Ouest' };
+        const $ = (id) => document.getElementById(id);
+        const batList = $('bat-list');
+        const pieList = $('pie-list');
+        const murPanel = $('mur-panel');
+        const banner = $('banner');
+        const toast = $('toast');
+        const crumb = $('crumb-text');
+        const rail = $('admin-rail');
+        const menuToggle = $('menu-toggle');
+        const railBackdrop = $('rail-backdrop');
+        const drawer = $('move-drawer');
+        const drawerBackdrop = $('drawer-backdrop');
+        const moveBat = $('move-bat');
+        const movePie = $('move-pie');
+        const moveMur = $('move-mur');
+        const moveConfirm = $('move-confirm');
+        const moveHint = $('move-hint');
+        const dlg = $('dlg-archive');
+
+        let plan = null;
+        let selBat = '';
+        let selPie = '';
+        let selMur = '';
+        let moveAccro = null;
+        let archiveMurId = null;
+        let archiveNext = false;
+
+        function adminHeaders() {
+          const headers = new Headers({ Accept: 'application/json', 'Content-Type': 'application/json' });
+          try {
+            const code =
+              sessionStorage.getItem('gm_admin_token') || sessionStorage.getItem('gm-admin-code') || '';
+            if (code) headers.set('X-Admin-Code', code);
+          } catch {}
+          return headers;
+        }
+
+        function showBanner(msg, ok) {
+          if (!msg) {
+            banner.hidden = true;
+            banner.textContent = '';
+            return;
+          }
+          banner.hidden = false;
+          banner.textContent = msg;
+          banner.className = ok ? 'banner banner--ok' : 'banner';
+        }
+
+        function showToast(msg) {
+          toast.hidden = false;
+          toast.textContent = msg;
+          window.clearTimeout(showToast._t);
+          showToast._t = window.setTimeout(() => {
+            toast.hidden = true;
+          }, 2200);
+        }
+
+        function setRailOpen(open) {
+          rail.classList.toggle('is-open', open);
+          railBackdrop.hidden = !open;
+          menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        menuToggle.addEventListener('click', () => setRailOpen(!rail.classList.contains('is-open')));
+        railBackdrop.addEventListener('click', () => setRailOpen(false));
+        rail.querySelectorAll('[data-stub]').forEach((btn) => {
+          btn.addEventListener('click', () => showToast('Disponible à une prochaine étape'));
+        });
+
+        function batiments() {
+          return plan?.batiments || [];
+        }
+        function piecesOf(batId) {
+          return (plan?.pieces || []).filter((p) => p.batimentId === batId);
+        }
+        function mursOf(pieId) {
+          return (plan?.murs || []).filter((m) => m.pieceId === pieId);
+        }
+        function accroOf(murId) {
+          return (plan?.accrochages || []).filter((a) => a.murId === murId);
+        }
+        function murById(id) {
+          return (plan?.murs || []).find((m) => m.id === id);
+        }
+
+        function updateCrumb() {
+          const b = batiments().find((x) => x.id === selBat);
+          const p = piecesOf(selBat).find((x) => x.id === selPie);
+          const m = murById(selMur);
+          const parts = ['<strong>Salles</strong>'];
+          if (b) parts.push(escape(b.nom));
+          if (p) parts.push(escape(p.nom));
+          if (m) parts.push(escape(m.nom));
+          crumb.innerHTML = parts.join(' <span aria-hidden="true">›</span> ');
+        }
+
+        function escape(v) {
+          return String(v || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function renderBats() {
+          const list = batiments();
+          if (!list.length) {
+            batList.innerHTML = '<p class="empty">Aucun bâtiment dans le plan.</p>';
+            return;
+          }
+          batList.innerHTML = list
+            .map(
+              (b) =>
+                '<button type="button" class="row' +
+                (b.id === selBat ? ' is-on' : '') +
+                '" data-bat="' +
+                escape(b.id) +
+                '"><span class="row__name">' +
+                escape(b.nom) +
+                '</span><span class="row__meta">' +
+                escape(b.id) +
+                ' · <span class="pill ' +
+                (b.actif ? 'pill--ok' : 'pill--off') +
+                '">' +
+                (b.actif ? 'Actif' : 'Inactif') +
+                '</span></span></button>'
+            )
+            .join('');
+          batList.querySelectorAll('[data-bat]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              selBat = btn.getAttribute('data-bat');
+              const pies = piecesOf(selBat);
+              selPie = pies[0]?.id || '';
+              const murs = mursOf(selPie);
+              const prefer = murs.find((m) => m.actif) || murs[0];
+              selMur = prefer?.id || '';
+              renderAll();
+            });
+          });
+        }
+
+        function renderPieces() {
+          const list = piecesOf(selBat);
+          if (!selBat) {
+            pieList.innerHTML = '<p class="empty">—</p>';
+            return;
+          }
+          if (!list.length) {
+            pieList.innerHTML = '<p class="empty">Aucune pièce dans ce bâtiment.</p>';
+            return;
+          }
+          pieList.innerHTML = list
+            .map(
+              (p) =>
+                '<button type="button" class="row' +
+                (p.id === selPie ? ' is-on' : '') +
+                '" data-pie="' +
+                escape(p.id) +
+                '"><span class="row__name">' +
+                escape(p.nom) +
+                '</span><span class="row__meta">' +
+                escape(p.id) +
+                ' · ' +
+                p.mursCount +
+                ' murs</span></button>'
+            )
+            .join('');
+          pieList.querySelectorAll('[data-pie]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              selPie = btn.getAttribute('data-pie');
+              const murs = mursOf(selPie);
+              const prefer = murs.find((m) => m.actif) || murs[0];
+              selMur = prefer?.id || '';
+              renderAll();
+            });
+          });
+        }
+
+        function renderMur() {
+          const murs = mursOf(selPie);
+          if (!selPie) {
+            murPanel.innerHTML = '<p class="empty">—</p>';
+            return;
+          }
+          if (!murs.length) {
+            murPanel.innerHTML = '<p class="empty">Aucun mur dans cette pièce.</p>';
+            return;
+          }
+          const mur = murById(selMur) || murs[0];
+          selMur = mur.id;
+          const accro = accroOf(mur.id);
+          const actifs = accro.filter((a) => a.actif).length;
+          const orient = ORIENT[mur.orientation] || mur.orientation || '—';
+
+          let html = '<div class="walls">';
+          for (const m of murs) {
+            html +=
+              '<button type="button" class="wall-chip' +
+              (m.id === mur.id ? ' is-on' : '') +
+              (m.actif ? '' : ' is-arch') +
+              '" data-mur="' +
+              escape(m.id) +
+              '">' +
+              escape(m.nom) +
+              (m.actif ? '' : ' · archivé') +
+              '</button>';
+          }
+          html += '</div>';
+
+          html +=
+            '<div class="mur-head"><div><h1>' +
+            escape(mur.nom) +
+            '</h1><p>' +
+            escape(orient) +
+            ' · Emplacements : ' +
+            mur.emplacements +
+            ' · ' +
+            actifs +
+            ' accrochées actives / ' +
+            mur.emplacements +
+            '</p><p style="margin-top:6px"><span class="pill ' +
+            (mur.actif ? 'pill--ok' : 'pill--off') +
+            '">' +
+            (mur.actif ? 'Mur actif' : 'Mur archivé') +
+            '</span></p></div><div>';
+          if (mur.actif) {
+            html +=
+              '<button type="button" class="btn" id="btn-archive">Archiver ce mur</button>';
+          } else {
+            html +=
+              '<button type="button" class="btn" id="btn-reactivate">Réactiver ce mur</button>';
+          }
+          html += '</div></div>';
+
+          if (!accro.length) {
+            html += mur.actif
+              ? '<p class="empty">Aucune œuvre accrochée sur ce mur.</p>'
+              : '<p class="empty">Mur archivé — aucune œuvre listée.</p>';
+          } else {
+            html += '<ul class="accro">';
+            for (const a of accro) {
+              const thumb = a.image
+                ? '<img src="' + escape(a.image) + '" alt="" width="48" height="48" />'
+                : '<div class="ph">—</div>';
+              const action =
+                mur.actif && a.actif
+                  ? '<button type="button" class="btn" data-move="' +
+                    escape(a.id) +
+                    '">Déplacer…</button>'
+                  : '<span class="row__meta">' +
+                    (mur.actif ? 'Inactif' : 'Mur archivé — déplacement indisponible') +
+                    '</span>';
+              html +=
+                '<li>' +
+                thumb +
+                '<div><p class="accro__title">' +
+                escape(a.titre) +
+                (multiCountFor(a.oeuvreId) > 1
+                  ? ' <span class="badge-multi" title="Accrochée sur ' +
+                    multiCountFor(a.oeuvreId) +
+                    ' murs">×' +
+                    multiCountFor(a.oeuvreId) +
+                    '</span>'
+                  : '') +
+                '</p><p class="accro__id">' +
+                escape(a.oeuvreId) +
+                (a.emplacement ? ' · emplacement ' + escape(a.emplacement) : '') +
+                ' · ' +
+                (a.actif ? 'actif' : 'inactif') +
+                '</p></div>' +
+                action +
+                '</li>';
+            }
+            html += '</ul>';
+          }
+
+          murPanel.innerHTML = html;
+          murPanel.querySelectorAll('[data-mur]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              selMur = btn.getAttribute('data-mur');
+              renderAll();
+            });
+          });
+          const btnArch = $('btn-archive');
+          if (btnArch) {
+            btnArch.addEventListener('click', () => openArchive(mur, false));
+          }
+          const btnRe = $('btn-reactivate');
+          if (btnRe) {
+            btnRe.addEventListener('click', () => openArchive(mur, true));
+          }
+          murPanel.querySelectorAll('[data-move]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-move');
+              const a = accro.find((x) => x.id === id);
+              if (a) openMove(a);
+            });
+          });
+        }
+
+
+        let multiMap = new Map();
+        function multiCountFor(id) {
+          return multiMap.get(id) || 0;
+        }
+        function roomNameOfMur(murId) {
+          const mur = murById(murId);
+          if (!mur) return murId;
+          const pie = (plan?.pieces || []).find((p) => p.id === mur.pieceId);
+          return pie ? pie.nom : mur.nom;
+        }
+        function renderSallesMeta() {
+          const murs = plan?.murs || [];
+          const jonctions = plan?.jonctions || [];
+          const actifs = (plan?.accrochages || []).filter((a) => a.actif && a.murId);
+          multiMap = new Map();
+          for (const a of actifs) multiMap.set(a.oeuvreId, (multiMap.get(a.oeuvreId) || 0) + 1);
+          const multiNb = [...multiMap.values()].filter((n) => n > 1).length;
+          const bare = murs.filter((m) => m.actif && !actifs.some((a) => a.murId === m.id));
+          const el = document.getElementById('salles-stats');
+          if (!el) return;
+          el.innerHTML =
+            '<button type="button" class="stat-chip" data-panel="doors">Portes<strong>' +
+            jonctions.length +
+            '</strong></button>' +
+            '<button type="button" class="stat-chip" data-panel="bare">Murs nus<strong>' +
+            bare.length +
+            '</strong></button>' +
+            '<span class="stat-chip stat-chip--static">Œuvres multi-accrochées<strong>' +
+            multiNb +
+            '</strong></span>';
+          el.querySelectorAll('[data-panel]').forEach((btn) => {
+            btn.addEventListener('click', () => togglePanel(btn.getAttribute('data-panel')));
+          });
+          window.__bareWalls = bare;
+        }
+        let openPanel = '';
+        function togglePanel(name) {
+          const panel = document.getElementById('doors-panel');
+          if (!panel) return;
+          if (openPanel === name) {
+            openPanel = '';
+            panel.hidden = true;
+            panel.innerHTML = '';
+            return;
+          }
+          openPanel = name;
+          const jonctions = plan?.jonctions || [];
+          if (name === 'doors') {
+            panel.innerHTML =
+              '<h2>Portes et ouvertures (' +
+              jonctions.length +
+              ')</h2><ul>' +
+              jonctions
+                .map(
+                  (j) =>
+                    '<li>' +
+                    escape(roomNameOfMur(j.murA)) +
+                    ' <span class="muted">↔</span> ' +
+                    escape(roomNameOfMur(j.murB)) +
+                    ' <span class="muted">(' +
+                    escape(j.id) +
+                    ')</span></li>'
+                )
+                .join('') +
+              '</ul>';
+          } else {
+            const bare = window.__bareWalls || [];
+            panel.innerHTML =
+              '<h2>Murs nus (' +
+              bare.length +
+              ')</h2><ul>' +
+              bare
+                .map(
+                  (m) =>
+                    '<li>' +
+                    escape(m.nom) +
+                    ' <span class="muted">— ' +
+                    escape(roomNameOfMur(m.id)) +
+                    ' · ' +
+                    escape(m.id) +
+                    '</span></li>'
+                )
+                .join('') +
+              '</ul>';
+          }
+          panel.hidden = false;
+        }
+
+        function renderAll() {
+          renderBats();
+          renderPieces();
+          renderMur();
+          renderSallesMeta();
+          updateCrumb();
+        }
+
+        function openMove(accro) {
+          moveAccro = accro;
+          $('move-title').textContent = 'Déplacer « ' + (accro.titre || accro.oeuvreId) + ' »';
+          moveBat.innerHTML = batiments()
+            .filter((b) => b.actif)
+            .map((b) => '<option value="' + escape(b.id) + '">' + escape(b.nom) + '</option>')
+            .join('');
+          moveBat.value = selBat;
+          fillMovePieces();
+          drawer.hidden = false;
+          drawerBackdrop.hidden = false;
+        }
+
+        function fillMovePieces() {
+          const pies = piecesOf(moveBat.value);
+          movePie.innerHTML = pies
+            .map((p) => '<option value="' + escape(p.id) + '">' + escape(p.nom) + '</option>')
+            .join('');
+          if (!pies.find((p) => p.id === movePie.value)) movePie.value = pies[0]?.id || '';
+          fillMoveMurs();
+        }
+
+        function fillMoveMurs() {
+          const murs = mursOf(movePie.value).filter((m) => m.actif && m.id !== selMur);
+          moveMur.innerHTML = murs
+            .map((m) => {
+              const y = m.accrochesActives;
+              return (
+                '<option value="' +
+                escape(m.id) +
+                '">' +
+                escape(m.nom) +
+                ' — ' +
+                y +
+                ' / ' +
+                m.emplacements +
+                ' places</option>'
+              );
+            })
+            .join('');
+          moveConfirm.disabled = !moveMur.value;
+          moveHint.textContent = moveMur.value
+            ? ''
+            : 'Aucun mur actif disponible dans cette pièce.';
+        }
+
+        moveBat.addEventListener('change', fillMovePieces);
+        movePie.addEventListener('change', fillMoveMurs);
+        moveMur.addEventListener('change', () => {
+          moveConfirm.disabled = !moveMur.value;
+        });
+        $('move-cancel').addEventListener('click', closeMove);
+        drawerBackdrop.addEventListener('click', closeMove);
+
+        function closeMove() {
+          drawer.hidden = true;
+          drawerBackdrop.hidden = true;
+          moveAccro = null;
+        }
+
+        moveConfirm.addEventListener('click', async () => {
+          if (!moveAccro || !moveMur.value) return;
+          moveConfirm.disabled = true;
+          try {
+            const res = await fetch(
+              '/api/admin/salles/accrochages/' + encodeURIComponent(moveAccro.id),
+              {
+                method: 'PATCH',
+                headers: adminHeaders(),
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                  murId: moveMur.value,
+                  expectedMurId: moveAccro.murId
+                })
+              }
+            );
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok || !body.ok) {
+              showBanner(body.error || 'Enregistrement impossible pour le moment. Réessayez.');
+              moveConfirm.disabled = false;
+              return;
+            }
+            closeMove();
+            await loadPlan();
+            selMur = body.toMurId || selMur;
+            showBanner('');
+            showToast('Œuvre déplacée vers ' + (body.toMurNom || 'le mur cible') + '.');
+            renderAll();
+          } catch {
+            showBanner('Enregistrement impossible pour le moment. Réessayez.');
+            moveConfirm.disabled = false;
+          }
+        });
+
+        function openArchive(mur, reactivate) {
+          archiveMurId = mur.id;
+          archiveNext = reactivate;
+          const y = mur.accrochesActives || 0;
+          if (reactivate) {
+            $('dlg-archive-title').textContent = 'Remettre ce mur actif ?';
+            $('dlg-archive-body').textContent =
+              '« ' + mur.nom + ' » pourra à nouveau recevoir des accrochages.';
+            $('dlg-archive-ok').textContent = 'Confirmer la réactivation';
+          } else {
+            $('dlg-archive-title').textContent = 'Archiver ce mur ?';
+            let body =
+              '« ' +
+              mur.nom +
+              ' » ne recevra plus de nouvel accrochage. Les œuvres déjà listées restent visibles en lecture. Ce n’est pas une suppression.';
+            if (y > 0) {
+              body +=
+                ' ' + y + ' œuvre(s) resteront accrochées en lecture sur ce mur archivé.';
+            }
+            $('dlg-archive-body').textContent = body;
+            $('dlg-archive-ok').textContent = 'Confirmer l’archivage';
+          }
+          dlg.showModal();
+        }
+
+        $('dlg-archive-cancel').addEventListener('click', () => dlg.close());
+        $('dlg-archive-ok').addEventListener('click', async () => {
+          if (!archiveMurId) return;
+          $('dlg-archive-ok').disabled = true;
+          try {
+            const res = await fetch('/api/admin/salles/murs/' + encodeURIComponent(archiveMurId), {
+              method: 'PATCH',
+              headers: adminHeaders(),
+              credentials: 'same-origin',
+              body: JSON.stringify({
+                actif: archiveNext,
+                expectedActif: archiveNext ? 'FALSE' : 'TRUE'
+              })
+            });
+            const body = await res.json().catch(() => ({}));
+            dlg.close();
+            $('dlg-archive-ok').disabled = false;
+            if (!res.ok || !body.ok) {
+              showBanner(body.error || 'Enregistrement impossible pour le moment. Réessayez.');
+              return;
+            }
+            await loadPlan();
+            showBanner('');
+            showToast(archiveNext ? 'Mur à nouveau actif.' : 'Mur archivé. Il reste consultable.');
+            renderAll();
+          } catch {
+            dlg.close();
+            $('dlg-archive-ok').disabled = false;
+            showBanner('Enregistrement impossible pour le moment. Réessayez.');
+          }
+        });
+
+        async function loadPlan() {
+          const res = await fetch('/api/admin/salles', {
+            headers: adminHeaders(),
+            credentials: 'same-origin'
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok || !body.ok) {
+            throw new Error(body.error || 'HTTP');
+          }
+          plan = body;
+          if (!selBat) {
+            const first = (plan.batiments || []).find((b) => b.actif) || plan.batiments?.[0];
+            selBat = first?.id || '';
+            const pies = piecesOf(selBat);
+            selPie = pies[0]?.id || '';
+            const murs = mursOf(selPie);
+            const prefer = murs.find((m) => m.actif) || murs[0];
+            selMur = prefer?.id || '';
+          }
+        }
+
+        async function boot() {
+          try {
+            await loadPlan();
+            showBanner('');
+            renderAll();
+            $('plan').setAttribute('aria-busy', 'false');
+          } catch {
+            batList.innerHTML =
+              '<p class="empty">Le plan n’a pas pu être chargé. <button type="button" class="btn" id="retry">Réessayer</button></p>';
+            $('retry')?.addEventListener('click', boot);
+            showBanner('Le plan n’a pas pu être chargé.');
+          }
+        }
+
+        boot();
+      })();
+    </script>
+  </body>
+</html>

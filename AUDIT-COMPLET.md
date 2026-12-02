@@ -1,0 +1,1418 @@
+# Dossier complet — Galerie Mémoires
+
+Sommaire :
+- 01-ETAT-DES-LIEUX.md
+- GAP-V95-BETA.md
+- PASSATION-FINALE.md
+- REVUE-INDEPENDANTE-81-82.md
+- 10-PUBLICATION-LIVE.md
+- 11-ECRITURE-POSITIONS.md
+- 13-RENDU-MEMOIRE.md
+- RAPPORT-VIBE-20261202.md
+
+---
+
+
+
+<!-- ===== 00-LIRE-EN-PREMIER.md ===== -->
+
+# Audit indépendant — Galerie Mémoires
+
+**Destinataire :** ChatGPT, en relecture indépendante.
+**Demandeur :** Sébastien Grazide, propriétaire.
+**Date :** 2026-12-02.
+**Dépôt :** `criloOcom/galerie-memoires` (privé — ChatGPT n’y a pas accès ; tous les fichiers utiles sont dans cette archive).
+**Bêta :** `https://beta.galeriememoires.fr`, version « Application du 02/12/2026 03:47 ».
+**Référence qualité :** pré-production Apps Script v95.
+
+## 1. Votre mission
+
+Lire l’ensemble des documents, du code et des captures, puis produire un audit indépendant. Vous ne modifiez rien. Vous ne proposez ni service payant, ni migration de framework, ni écriture dans le classeur Google. Vous distinguez clairement :
+
+- **fait vérifié** (fichier, ligne, capture) ;
+- **hypothèse** ;
+- **opinion**.
+
+Le propriétaire ne lit pas le code : chaque conclusion doit avoir une traduction concrète pour lui.
+
+## 2. Contexte
+
+Le musée 3D « Galerie Mémoires » existe en deux générations :
+
+- **v95** : pré-production Apps Script, rendu DOM 3D, source de vérité historique. Fichiers dans `02-PREPROD-V95/`.
+- **bêta** : site Astro/Three.js, Cloudflare Worker, Google Sheet comme source de vérité, snapshot JSON et superposition vivante. Code dans `03-CODE-BETA/`.
+
+Chiffres actuels :
+
+- 4 bâtiments, 72 salles, 288 murs, 748 accrochages, 817 volumes, 1 101 œuvres.
+- BAT-001 : 42 salles, 168 murs, 622 accrochages, 817 volumes.
+- Le classeur est maître ; le site ne doit jamais écrire dans les colonnes `-Fx-`.
+- Contrainte : 0 €, mobile et desktop, aucun service payant.
+
+## 3. Ce qui a été livré récemment
+
+1. **Snapshot vivant** : le Worker lit Mur, Accrochage, Jonction et Volume, superpose au fichier figé et sert `/api/visite/BAT-00x`. Repli atomique sur le figé si un onglet structurant manque. Chargement statique d’abord, vivant en cache de session.
+2. **Écriture des positions et des murs** : colonnes dédiées `BET1X`/`BET1Y` (L:M) et `BET1W`…`BET1E` (S:W), résolution des colonnes par la ligne 2, journal, relecture, rollback, garde-fou `-Txt-`/`-Fx-`. Écran `/admin/positions/`.
+3. **Colonnes existantes branchées** : recadrage 4 coins, cadres réels (six matières), hauteur de pose des volumes (`yBaseCm`), sans nouvelle colonne.
+4. **Rendu** : Neutral Tone Mapping, PMREM partagé, vignettes LQIP 16 px, cache textures en octets réels (48/140 Mo peintures, 24/64 Mo volumes).
+5. **Incident** : une écriture accidentelle dans la bibliothèque des IDs a écrasé des lignes 4 à 8 et des colonnes `-Fx-`. Le propriétaire a restauré le fichier. L’incident #1341 est ouvert ; la cause mécanique est documentée dans `06-INCIDENT/`.
+
+## 4. Ce qui n’est pas fait
+
+- Rendu à la demande et gouverneur de qualité.
+- FOV adaptatif, accélération/décélération, head-bob, chanfreins de porte, focus calculé.
+- Textures de mur (`Mur` J/K).
+- Validation automatique des 288 murs / 748 accrochages.
+- Hash de révision, rollback par lot, indicateurs P50/P95.
+- Test sur appareil réel : le démarrage mesuré sur le serveur (27 s en Chromium logiciel) n’est pas une mesure mobile.
+
+## 5. Structure de l’archive
+
+- `00-LIRE-EN-PREMIER.md` — ce document.
+- `01-DOCS/` — dossier d’audit Vibe, état des lieux, spécifications, décisions, rapports, documentation produit.
+- `02-PREPROD-V95/` — `Code.gs`, `Visite3D.html`, guide utilisateur, extraits.
+- `03-CODE-BETA/` — code du musée, Worker, store, snapshot vivant, admin, tests, échantillon de données.
+- `04-CAPTURES/` — six captures de référence avant, deux après.
+- `05-HISTORIQUE/` — journal Git, PR fusionnées/ouvertes, issues ouvertes.
+- `06-INCIDENT/` — note d’incident et note de rendu.
+- `MANIFEST.sha256` — empreintes de tous les fichiers.
+
+## 6. Questions d’audit (30)
+
+### A. Données et sécurité
+
+1. La règle « ligne 2 = ID unique, jamais le libellé » est-elle appliquée partout dans le code fourni ? Citez les endroits où ce n’est pas le cas.
+2. Le garde-fou `-Fx-` est-il suffisant ? Peut-il être contourné par un appel direct au connecteur ?
+3. La fusion vivante est-elle réellement atomique ? Que se passe-t-il si un onglet revient vide, partiel, ou avec un schéma modifié ?
+4. Le repli sur le snapshot figé peut-il masquer une panne pendant des jours sans alerte ?
+5. Les colonnes `BET1W`…`BET1E` sont libellées « Bâtiment » dans la bibliothèque mais utilisées pour le Mur. Est-ce un risque de sémantique, ou l’ID suffit-il ?
+6. Le journal et le rollback cellule par cellule sont-ils suffisants pour une édition de mur ?
+7. Que manque-t-il pour un rollback par lot vérifiable ?
+8. L’incident bibliothèque pouvait-il être évité par un test automatique ? Lequel ?
+
+### B. Rendu et performance
+
+9. Neutral Tone Mapping + PMREM : est-ce le bon choix pour un musée blanc, ou faut-il AgX/ACES ? Justifiez sur les captures.
+10. Le PMREM partagé est-il adapté aux quatre bâtiments, ou faut-il un environnement par bâtiment ?
+11. Les vignettes LQIP 16 px sont-elles un bon compromis ? Le chargement limité à la salle courante est-il correct ?
+12. Le cache en octets (48/140 Mo, 24/64 Mo) est-il correctement dimensionné pour iOS ?
+13. Le rendu continu reste un risque mobile. Quel serait le plan de passage à la demande, sans casser les animations ?
+14. Les cadres réels et le recadrage 4 coins sont-ils appliqués sans déformation ? Voyez-vous un défaut sur les captures ?
+15. Les textures de mur J/K méritent-elles d’être branchées, ou le procédural suffit-il ?
+16. Quelles trois mesures feraient le plus gagner en qualité perçue, à coût nul ?
+
+### C. Administration
+
+17. L’écran `/admin/positions/` est-il utilisable par un non-technicien ? Que manque-t-il ?
+18. Le glisser-déposer, l’aimantation et les limites sont-ils corrects ?
+19. La validation des positions (bordures, porte, chevauchement) est-elle suffisante ? Que manque-t-il en priorité ?
+20. Le studio des murs (géométrie + finition) est-il prêt pour un pilote, ou trop risqué ?
+21. La bibliothèque de murs doit-elle être un catalogue, des modèles dérivés, ou les deux ?
+22. Comment prouver au propriétaire, sans jargon, qu’une modification est bien visible dans la visite ?
+
+### D. Tests et gouvernance
+
+23. Les tests couvrent-ils les scénarios critiques ? Lesquels manquent ?
+24. Le CI et le gate visuel sont-ils suffisants pour éviter une régression comme l’incident bibliothèque ?
+25. Les captures avant/après sont-elles comparables ? Le protocole est-il reproductible ?
+26. Quels indicateurs P50/P95, mémoire, draw calls, TTFR faut-il imposer ?
+27. La documentation permet-elle à un autre agent de reprendre sans casser le classeur ?
+28. Quelles règles doivent être mécanisées (et non simplement écrites) ?
+29. Que feriez-vous dans les 48 heures, puis dans les 7 jours ?
+30. Quelles trois choses refuseriez-vous de faire ?
+
+## 7. Format attendu
+
+Un rapport Markdown en français, 12 pages maximum :
+
+1. Verdict global.
+2. Verdict par domaine (données, rendu, administration, tests, gouvernance).
+3. Table `Sévérité | Constat | Preuve | Correction`.
+4. Contradictions ou affirmations non prouvées, avec fichier et citation.
+5. Plan corrigé en phases, avec critères de sortie.
+6. Tests et indicateurs, avec seuils.
+7. Trois priorités classées par gain/coût.
+8. Trois choses à refuser.
+9. Synthèse d’une page pour le propriétaire, sans jargon.
+
+Ne supposez pas que les chiffres sont justes : vérifiez-les dans les fichiers et les captures. Si une information manque, dites-le au lieu de l’inventer.
+
+
+<!-- ===== 01-ETAT-DES-LIEUX.md ===== -->
+
+# État des lieux — ce qui existe vraiment
+
+**Date des mesures :** 2026-12-02 00:45 Europe/Paris.
+**Bêta :** `https://beta.galeriememoires.fr`, `main` @ `14b4da6`, version « Application du 02/12/2026 00:28 ».
+**Snapshot de visite affiché :** « export du 30/11/2026 00:38:41 » (données datées du 29/11 23:38 UTC).
+
+## 1. Deux moteurs, une seule source
+
+- **v95 (référence)** : Google Apps Script. Le classeur est lu et écrit directement ; la visite est du DOM 3D (CSS `clip-path`, portails, images HTML). L'administration et la visite vivent dans la même application.
+- **bêta (actuelle)** : site Astro/Three.js + Cloudflare Worker. Le classeur est lu au moment de l'export, figé en JSON dans le dépôt ; la visite lit ces JSON. L'administration écrit dans le classeur par un relais MCP Sheets, mais **ne régénère pas** les JSON de la visite.
+
+Conséquence : **les deux chemins sont désynchronisés par construction**. Une modification faite dans l'administration est visible dans l'administration (état mémoire et rechargement du plan), mais **pas dans la visite 3D** tant qu'un nouvel export n'a pas été produit et publié.
+
+Ce n'est pas une hypothèse : le snapshot porte la date du 30/11, l'administration écrit dans le classeur en direct, et aucun générateur de `BAT-001…004.json` ne se trouve dans ce dépôt. `scripts/export-visite-plan.mjs` ne copie que `plan.json` vers `plan-export.json` ; il ne produit ni la géométrie ni les accrochages 3D.
+
+## 2. Chaîne de données actuelle
+
+```
+Classeur Google
+  ├─ export figé (29/11 23:38 UTC) ──► site/src/data/salles/plan.json
+  │                                      └─► /admin/salles (lecture, 293 murs, 802 accrochages)
+  │                                      └─► public/visite-data/plan-export.json (copie datée)
+  └─ snapshot v105 ───────────────────► public/visite-data/bootstrap.json (catalogue, 1 101 œuvres)
+                                         public/visite-data/murs/BAT-001…004.json (géométrie, 288 murs, 748 accrochages)
+                                            └─► visite 3D (architecture.ts)
+```
+
+Écrire dans le classeur ne met à jour **aucune** des deux branches JSON. La visite reste celle du 30/11.
+
+## 3. Périmètre d'écriture réel
+
+`site/src/salles-store.mjs` déclare deux colonnes seulement :
+
+| Onglet | Colonne | Contenu | Usage |
+| --- | --- | --- | --- |
+| accrochage | B | lien vers le mur (`MuR1a2B3`) | déplacer une œuvre d'un mur à un autre |
+| mur | Q | actif (`MuR7q8R9`) | archiver / réactiver un mur |
+
+Garanties déjà en place :
+
+- aucune suppression (`DELETE` refusé) ;
+- aucune écriture de clé primaire ;
+- concurrence optimiste sur le mur attendu (`expectedMurId`) ;
+- contrôle de capacité d'accueil du mur cible ;
+- refus des doubles accrochages ;
+- refus d'écriture si le journal échoue ;
+- lecture de la cellule avant décision (resynchronisation entre isolates) ;
+- titre d'onglet résolu par `gid`, jamais par nom (Règle R4).
+
+Limites :
+
+- **aucune position x/y** dans le modèle d'écriture ;
+- **aucune géométrie de mur** (longueur, hauteur, cimaise, arche, enduit) ;
+- **aucune notion de révision** de mur comparable au hash `rev` de la v95 ;
+- **aucune écriture par lot** (une œuvre à la fois) ;
+- **aucune régénération du snapshot 3D** après écriture.
+
+## 4. Modèle de données
+
+### 4.1 Ce que contient le snapshot 3D
+
+`BAT-001.json` : 42 salles, 168 murs, 622 accrochages, 817 volumes, 11 enduits, 6 cadres, 55 jonctions.
+`BAT-002` : 9 salles, 36 murs, 39 accrochages.
+`BAT-003` : 9 salles, 36 murs, 38 accrochages.
+`BAT-004` : 12 salles, 48 murs, 49 accrochages.
+Total : **72 salles, 288 murs, 748 accrochages, 11 enduits**.
+
+Un mur porte : `id`, `nom`, `pieceId`, `orientation`, `role` (`salle`, `jonction`, `facade-entree`), `largeur` (cm), `hauteur` (cm), `cimaise` (cm), `arche` (cm), `enduit`, `emplacements`, `ordre`, `actif`.
+Un accrochage porte : `id`, `mur`, `oeuvre`, `emplacement`, `x` (cm), `y` (cm), `largeur` (cm), `hauteur` (cm), `cadre`, `actif`.
+
+### 4.2 Ce que contient le plan d'administration
+
+`plan.json` : 72 pièces, 293 murs, 802 accrochages, 802 volumes, 4 bâtiments.
+Un mur du plan ne porte que : `id`, `nom`, `orientation`, `emplacements`, `ordre`, `pieceId`, `batimentId`, `role`, `actif`, `row`.
+Un accrochage du plan ne porte que : `id`, `murId`, `oeuvreId`, `emplacement`, `actif`, `row`.
+
+**Écart non expliqué à auditer** : 293 murs dans le plan contre 288 dans la géométrie ; 802 accrochages contre 748. Cinq murs et 54 accrochages existent d'un côté et pas de l'autre. La différence peut être légitime (archives, murs sans géométrie, doublons), mais elle n'est pas documentée.
+
+### 4.3 Répartition des finitions (BAT-001)
+
+`blanc-mat` 68, `pierre-calcaire` 20, `charbon-confluences` 20, `platre-ivoire` 16, `bordeaux-musee` 8, `vert-empire` 8, `ocre-terracotta` 8, `sienne-confluences` 8, `beton-cire` 8, `bleu-nuit` 4, `tabac-moroni` 0 (présente au catalogue, non utilisée).
+
+Onze finitions déclarées, dix utilisées. Toute bibliothèque de murs doit gérer ce cas.
+
+## 5. Ce que fait la v95, précisément
+
+`api_enregistrer_mur(mur, placements, sessionId)` :
+
+1. vérifie la session d'édition ;
+2. prend un verrou (`LockService`, 20 s) ;
+3. lit les contrats d'onglets et les clés ;
+4. normalise et borne chaque champ : nom 80 car., orientation parmi 4, largeur 200–3000 cm, hauteur 200–600 cm, cimaise 80–260 cm, arche 0–2000 cm, enduit parmi 11, rendu `photo|dessin`, emplacements 1–32, ordre ≥ 0 ;
+5. valide **toutes** les œuvres du lot avant la première écriture ;
+6. dégage les tableaux qui mordent une porte (`degagerTableauxDesPortes_`) ;
+7. compare un **hash de révision** (`revMur_`) pour détecter une édition concurrente ;
+8. écrit la ligne du mur, puis les placements (x, y, largeur, hauteur, cadre) ;
+9. désactive (`actif = non`) les placements retirés, sans les supprimer ;
+10. effectue un **contrôle après écriture** (nombre de placements relus = nombre attendu) ;
+11. en cas d'erreur, restaure la ligne du mur et les lignes d'accrochage depuis un snapshot, et désactive les lignes créées ;
+12. relit les murs et renvoie l'état frais.
+
+C'est un modèle « mur + liste de placements » sauvegardé en bloc, avec révision et rollback. La bêta, elle, ne sait écrire qu'une seule cellule à la fois.
+
+## 6. Interface d'administration actuelle
+
+`/admin/salles/` permet :
+
+- de parcourir bâtiment → pièce → mur → accrochages ;
+- de déplacer une œuvre vers un autre mur (tiroir, sélection bâtiment/pièce/mur, confirmation, `expectedMurId`) ;
+- d'archiver / réactiver un mur (confirmation, `expectedActif`).
+
+Elle ne permet pas :
+
+- d'afficher la longueur, la hauteur, la cimaise ou l'enduit d'un mur (ces champs ne sont pas dans `plan.json`) ;
+- de déplacer une œuvre le long de son mur ;
+- de modifier la géométrie ou la finition d'un mur ;
+- de créer un mur ;
+- d'appliquer un modèle de mur ;
+- de prévisualiser le résultat en 3D.
+
+## 7. Tests et preuves disponibles
+
+- **147 tests** dans `site/tests` ; **17 en échec** au 02/12 00:25, dont 16 préexistants suivis dans `galerie-memoires#84` (captures CDP, tests de jalon absents) et un test d'environnement (`visite-fallback` introuvable dans le harnais).
+- **32 tests** du musée passent : volumes 3D, circuits/portes, cache d'œuvres.
+- **CI** : `Tests, construction et propreté` et `Parité décor` vertes sur la PR #94 ; build 1 542 pages.
+- **Gate visuel** : PASS sur la bêta, capture 1280×800 de 336 Ko.
+- **Tests d'écriture existants** : `salles-sheets-write.test.mjs` couvre le déplacement, l'archivage, le conflit de cellule, l'échec du journal, l'aller-retour et le plan périmé.
+
+Ce qui n'est **pas** testé aujourd'hui : le rendu 3D après une écriture, la régénération du snapshot, les positions x/y, la géométrie de mur, les modèles de murs, la concurrence sur plusieurs cellules.
+
+## 8. Failles et points à auditer
+
+1. **Désynchronisation écriture / visite** : le point le plus grave. Même le déplacement entre murs, qui existe, n'apparaît pas dans la visite. Le propriétaire peut croire que rien ne fonctionne.
+2. **Deux modèles de murs** : `plan.json` (administration) et `BAT-*.json` (visite) ne portent pas les mêmes champs. Un studio doit les réconcilier ou assumer deux lectures.
+3. **Écart de comptage** 293/288 murs et 802/748 accrochages, non documenté.
+4. **Pas de révision de mur** dans la bêta : deux administrateurs peuvent écraser une modification de finition sans conflit.
+5. **Pas de générateur de snapshot** dans le dépôt : la chaîne d'export est externe (v105), donc non reproductible en l'état.
+6. **Le propriétaire ne peut pas voir l'effet de ses edits** : la visite est datée, l'administration ne l'indique pas clairement.
+7. **Le mode conservateur livré ce soir est en lecture seule** : il ne faut pas le présenter comme un éditeur.
+
+## 9. Ce qui est solide et qu'il ne faut pas casser
+
+- Le classeur reste maître ; aucune écriture sauvage.
+- Les deux colonnes autorisées sont protégées par un contrat, un journal et une concurrence optimiste.
+- Aucune suppression, aucune écriture de clé primaire.
+- Les titres d'onglets sont résolus par `gid`.
+- La visite ne lit jamais le classeur au runtime : pas de latence Sheets, pas de fuite de jeton.
+- La CI et le gate visuel fonctionnent.
+- Les 42 salles, 288 murs et 748 accrochages sont déjà dans un format exploitable.
+
+## 10. Verdict attendu de l'auditeur
+
+Dire si, oui ou non, on peut livrer les trois fonctions **sans** casser ces acquis, et à quelles conditions. Si la réponse est non, dire ce qu'il faut d'abord réparer, dans quel ordre, et comment le prouver.
+
+
+<!-- ===== GAP-V95-BETA.md ===== -->
+
+# Écart v95 → bêta — Galerie Mémoires
+
+Exécutant : Mistral Vibe · hôte `penguin` · inventaire avant code · Mistral (Vibe CLI) · 2026-12-01 20 h 30–21 h 10 Europe/Paris · référence `~/GALERIE-AUDIT/preprod/Visite3D.html` (191 982 o, 4 503 lignes) · cible `criloOcom/galerie-memoires` @ `edba0e2` · bêta `https://beta.galeriememoires.fr` (repère « Application du 01/12/2026 20:26 », 10 048 o)
+
+Budget 0,00 €. Aucun modèle payant. Aucune écriture classeur. Aucun DNS. Aucune suppression. Aucun code écrit avant ce document.
+
+## 0. Nature des deux moteurs — à lire avant les écarts
+
+La v95 et la bêta ne rendent pas les œuvres avec la même technique. Cela change la nature de plusieurs « écarts ».
+
+| | v95 (Apps Script) | bêta (Astro + Three.js) |
+|---|---|---|
+| Murs, sols, plafonds | Three.js | Three.js |
+| **Œuvres** | **HTML/CSS** positionné en 3D (`creerTableauCss`, `visite-monde`), occlusion par `clip-path` | **Maillages Three.js** (`makeFrame`) |
+| Occlusion | `clipperItemParCheminPortes` : découpe du quad de l'œuvre par les plans de portails, 1er et 2e saut | **aucune** |
+| Chargement image | `chargerImageTableau` à la demande, par tableau | `ArtworkCache` LRU, distance 12 m |
+| Éclairage | Ambient + Hémisphérique + 2 directionnelles, `ACESFilmic` 1,06, `lightMap` cuit 0,62 | Hémisphérique + clé + remplissage, **aucun tone mapping**, `aoMap` cuit |
+| Volumes 3D | `construireVolumesSalle` : 817 volumes placés | **non placés** |
+
+Conséquence : l'occlusion v95 **ne se porte pas telle quelle** (elle découpe du DOM). Il faut en retrouver l'effet avec des maillages. Tout le reste se porte.
+
+## 1. Circuits de visite
+
+**v95** — `construireMarquageSolParcours` (l. 2294). Trois circuits : Or `001→008→009→010→011→002`, Émeraude en boucle par `012` puis deux branches, Carmin `001→003→004→005→006→007→020→017`. Une seule pastille de départ dans le hall. Rubans de 0,18 m, trois hauteurs distinctes (0,0067 / 0,0070 / 0,0073). Traversée d'une salle par `waypointsTransit` (l. 2389) :
+- **portes en vis-à-vis** → segment droit, le ruban passe **sous le socle de la banquette** (0 à 0,18 m) ;
+- **sinon** → un seul coude à 90°, à `min(1,42 ; 0,24 × côté)` du centre.
+
+**bêta** — `circuits.ts`. Trois circuits complets, 115 segments, 8 pastilles, trois départs séparés à ±0,55 m. Mais `waypointsPiece` (l. 270) **contourne systématiquement la banquette** par un anneau à ±2,4 m en X et ±2,0 m en Z, avec un côté différent par circuit (`nom === 'carmin' ? +offZ : -offZ`). `pointArriveeSalle` (l. 327) et les hubs de bifurcation utilisent le même anneau.
+
+**Écart** — La bêta a remplacé le passage droit par une ficelle autour du meuble. C'est visible : le ruban fait un détour de 2 m dans chaque salle. Les trois circuits ne suivent plus le même chemin, ce qui casse la lecture « trois lignes parallèles » de la v95.
+
+**Priorité : P0** (c'est le défaut le plus visible). **Effort : 1 h.**
+
+## 2. Banquettes
+
+**v95** — `construireBanquetteSalle` (l. 2856). Ombre de contact 2,56 × 1,44 m à y = 0,005 ; socle 1,76 × 0,18 × 0,72 à y = 0,09 ; assise 1,92 × 0,28 × 0,84 à y = 0,32. Une banquette par salle, deux dans le hall (à ±2,2 m, z = centre). Trois tons de cuir alternés (cognac / noir / bordeaux). Colliders : 4 segments + 1 boîte.
+
+**bêta** — `architecture.ts:177`. **Géométrie identique** (mêmes trois volumes, mêmes cotes). Deux différences : le hall place les deux banquettes à ±2,35 m et **z + 2,15** (la v95 les met au centre) ; le cuir est toujours cognac.
+
+**Écart** — Aucun écart de structure. Deux écarts cosmétiques : position des banquettes du hall, ton unique.
+
+**Priorité : P2.** **Effort : 15 min.** Non bloquant.
+
+## 3. Cadres de porte
+
+**v95** — `ajouterEmbrasure` (l. 1801). Chambranle mouluré gris ardoise `0x3b4046`, largeur `cw = 0,11`, profondeur `cd = 0,032`, posé **côté salle** (décalé de `cd/2` vers l'intérieur), plus un linteau. Deux montants + un linteau par ouverture, **par face**. Embrasure (joues + soffit) dans l'épaisseur du mur.
+
+**bêta** — `walls.ts:109` `ajouterCadrePorte`. Un **tunnel extrudé d'un seul tenant** à travers le mur, `cw = 0,11`, `prof = épaisseur + 0,044` (débord 22 mm de chaque côté), matériau clair `0xe9e5dc`. Posé une seule fois par porte, dédupliqué.
+
+**Écart** — La bêta est **meilleure** sur la structure (un seul tunnel, pas de doublon, pas de couture). Deux écarts : le cadre est **clair** au lieu d'ardoise, et il ne déborde que de 22 mm. Le débord de 22 mm est trop proche du débord de plinthe (18 mm) : 4 mm d'écart seulement, d'où des faces quasi coplanaires et du scintillement en vision rasante.
+
+**Priorité : P1.** **Effort : 30 min.**
+
+## 4. Plinthes
+
+**v95** — `ajouterMurSegment` (l. 1760). Plinthe en **plan** de 0,14 m de haut, décalée de 4 mm du mur, sur toute la longueur du segment de mur. Pas de découpe à l'ouverture : le segment de mur s'arrête déjà à l'ouverture.
+
+**bêta** — `walls.ts:51`. Plinthe en **boîte** de 0,14 × 0,018, centrée à 9 mm du mur, prolongée de 12 mm aux angles de pièce. Elle s'arrête **exactement** au bord de l'ouverture : sa face de bout est donc coplanaire avec la face de bout du segment de mur, et le cadre ne la couvre pas entièrement.
+
+**Écart** — Face de bout coplanaire → scintillement et « clipping » visible au ras du chambranle. La v95 n'a pas ce défaut parce que sa plinthe est un plan sans épaisseur.
+
+**Priorité : P1.** **Effort : 30 min** (même lot que le cadre).
+
+## 5. Volumes et vitrines
+
+**v95** — `construireVolumesSalle` (l. 2656), `construireIlotsPodiumSalle` (l. 2594), `construireCloisonsSalle` (l. 2552), `orienterVolumesFaceCamera` (l. 2829). Lit `data.volumes`, filtre par `pieceId`, et place :
+- **masques** (`type: masque`, `murOrient` renseigné) → tablette-console à 1,18 m sur le mur, tige, ombre portée, image en `alphaTest` ;
+- **statues et tabourets** → socle ou **vitrine** (cloche de verre + 4 arêtes métalliques) à `(xM + posX/100, zM + posZ/100)`, hauteur dérivée de `hauteurCm` ;
+- **îlots-podiums à gradins** pour les statues en mode `ilot` ;
+- **cloisons autoportantes** à mi-hauteur pour les masques en mode `cloison`.
+
+**bêta** — **Rien.** Aucun placement. `BAT-001.json` contient **817 volumes** sur 18 salles, et la bêta ne s'en sert que pour savoir si une œuvre est un volume (`volumes-index.json` → texture de cadre). Aucune cloison, aucun îlot, aucune vitrine.
+
+**Écart** — **817 objets absents.** C'est le plus gros écart de contenu du musée : les salles d'art africain (SAL-025 à SAL-042) sont vides de leurs sculptures et de leurs masques.
+
+Répartition mesurée : `vitrine` 353, `console` 232, `mur-masque` 232 ; `masque` 464, `statue` 346, `tabouret` 7. Salles les plus chargées : SAL-042 (232 masques muraux), SAL-029 (58), SAL-025 (52), SAL-026 (44), SAL-030 (43), SAL-035 (40).
+
+**Priorité : P0.** **Effort : 3 h** (placement + vitrines + consoles + comptage).
+
+## 6. Éclairage
+
+**v95** — `construireEclairagePlafondSalle` (l. 2128). Deux traitements distincts :
+- **salle à verrière** → caissons en croix (4 poutres NS + 4 poutres EO), liseré bronze ;
+- **salle ordinaire** → **rail périmétrique** à 3,2 cm du plafond + **mini spots orientés** vers les œuvres (cylindre + lentille émissive), jusqu'à 3 spots par mur, positionnés d'après les accrochages réels.
+
+Ambiance : `AmbientLight` 0,24 + `HemisphereLight` 0,84 + deux directionnelles 0,44 / 0,24, `ACESFilmicToneMapping` à 1,06, `lightMap` cuit à 0,62, brouillard 30 → 82 m.
+
+**bêta** — `lighting.ts:53`. Caissons pour **toutes** les salles (y compris sans verrière), plus un panneau lumineux central. Corridors : profils + bandeaux. Ambiance : hémisphérique 1,0 + clé 1,0 + remplissage 0,35, **aucun tone mapping**, `aoMap` cuit, brouillard 26 → 148 m.
+
+**Écart** — Trois écarts : (a) le rail + spots de la v95 a disparu, remplacé par des caissons partout ; (b) pas de tone mapping, donc hautes lumières écrasées ; (c) brouillard repoussé à 148 m, ce qui laisse voir des salles lointaines non éclairées.
+
+**Priorité : P1.** **Effort : 2 h.**
+
+## 7. Occlusion
+
+**v95** — `mettreAJourVisibiliteTableaux` (l. 1578) + `clipperItemParCheminPortes` (l. 1533) + `plansPourOuverture` (l. 1478). Pour chaque tableau : test de face (normale), puis découpe du quad par les **plans de portail** de la chaîne de portes (1er et 2e saut), plus le plan de proximité. Résultat : `clip-path` CSS, `z-index` par distance, et **flou de profondeur** progressif au-delà de 11,5 m hors salle courante. Un tableau hors champ est `display: none`.
+
+**bêta** — **Aucune occlusion.** Tous les maillages sont rendus ; seul le frustum culling de Three.js agit. Les tableaux des salles voisines restent donc visibles à travers les murs si la caméra les cadre par une baie — et surtout, les 622 accrochages sont tous en mémoire.
+
+**Écart** — Pas d'occlusion par portails, pas de flou d'enfoncement, pas de masquage hors champ. Effet secondaire : le coût de rendu ne baisse pas quand on regarde un mur.
+
+**Priorité : P2** (invisible en marche normale, sensible en vue d'ensemble). **Effort : 2 h** pour un équivalent maillage (masquage par salle + distance), pas pour un portage littéral.
+
+## 8. Double-clic / double-tap
+
+**v95** — `avancerVersPointEcran` (l. 3931) + `marcherSansCollision` (l. 3913) + `afficherMarqueurSol` (l. 3889) + `textureMarqueurSol` (l. 3861). Calcul du point de sol par lancer de rayon, distance bornée 1,2 → 11 m, avance par pas de 0,25 m **avec résolution de collision et arrêt propre** si un mur bloque, **glissement fluide** de 0,38 à 0,76 s, **marqueur de sol animé** (anneau doré qui pulse), et rotation partielle du regard vers la cible.
+
+**bêta** — `main.ts:207` `walkToFloor`. N'accepte que `userData.type === 'sol'`. **Téléportation** immédiate (`nav.x = resolved.x`), sans marqueur, sans glissement, sans pas intermédiaire. Le double-tap tactile existe déjà (`onPointerUp`, l. 288) et le `dblclick` aussi (l. 314).
+
+**Écart** — Trois manques : (a) le **tapis** n'a pas de type, donc double-cliquer sur l'allée ne fait rien ; (b) pas de marqueur de cible ; (c) pas de marche fluide — on saute. Le double-tap mobile, lui, est déjà là.
+
+**Priorité : P1.** **Effort : 1 h 30.**
+
+## 9. Joystick
+
+**v95** — `initJoystick` (l. 4074). Capture de pointeur, rayon max 36 % de la largeur, normalisation `joyX`/`joyY`, remise à zéro sur `pointerup` et `pointercancel`.
+
+**bêta** — `main.ts:89`. Capture de pointeur, `pousser`/`relacher`, écrit directement dans les touches `KeyW/A/S/D`.
+
+**Écart** — **Aucun.** La bêta est équivalente, avec en plus le clavier. RAS.
+
+**Priorité : —.** **Effort : 0.**
+
+## 10. Visite guidée
+
+**v95** — **Absente.** Aucune trace de « visite guidée » dans `Visite3D.html`.
+
+**bêta** — `hud.ts:186`, bouton `visiteBtnAutoPlay`, parcours automatique salle par salle.
+
+**Écart** — **Ajout de la bêta, pas une régression.** Rien à porter.
+
+**Priorité : —.** **Effort : 0.**
+
+## 11. Audio / guide vocal
+
+**v95** — **Absent.** Aucun `AudioContext`, aucune synthèse vocale.
+
+**bêta** — `hud.ts:247`, `speechSynthesis` avec annulation et reprise, bouton `visiteBtnGuideVocal`.
+
+**Écart** — **Ajout de la bêta.** Rien à porter. Réserve : dépend de la voix du système, donc rendu variable selon l'appareil.
+
+**Priorité : —.** **Effort : 0.**
+
+## 12. Minimap
+
+**v95** — `rendreMinimap` (l. 3713), `majMinimapCam` (l. 3794), `calculerParcoursMinimap` (l. 3573), `prochaineSalleParcours` (l. 3605). SVG, plan des salles, position caméra, tracé du parcours, salle suivante.
+
+**bêta** — `hud.ts:103` `paintMinimap`. SVG, plan des salles, salle courante, compteur de salles.
+
+**Écart** — La bêta n'affiche **pas le tracé du parcours** ni la **position caméra** sur le plan. Le reste est équivalent.
+
+**Priorité : P2.** **Effort : 45 min.**
+
+## 13. Plan / « Plan & Salle »
+
+**v95** — Bouton `visitePlanBtn` qui ouvre le panneau du plan.
+
+**bêta** — `hud.ts:219`, bouton `visiteBtnPlanSalle`, bascule `is-open` sur la minimap, `aria-pressed`.
+
+**Écart** — **Aucun.** Équivalent.
+
+**Priorité : —.** **Effort : 0.**
+
+## 14. Cartels
+
+**v95** — `creerTableauCss` (l. 1294), `focuserTableau` (l. 1362), `allerOeuvre` (l. 1394), `quitterFocus` (l. 1420). Panneau `visiteCartelInfo` avec titre, sous-titre, bouton « Reculer » et « Ouvrir la fiche ». Approche de l'œuvre par glissement, retour arrière.
+
+**bêta** — `main.ts:230` `inspectPainting` + `visiteCartel` (titre, type, lien fiche, fermeture). Approche à 1,55 m du tableau, orientation du regard.
+
+**Écart** — Équivalent sur le fond. Deux manques : pas de **retour arrière animé** (la v95 a `quitterFocus`), et le lien de fiche est résolu en asynchrone après affichage (léger clignotement).
+
+**Priorité : P2.** **Effort : 30 min.**
+
+## 15. Favoris
+
+**v95** — **Absent** de `Visite3D.html`. Les favoris vivent dans le site (page `fr/favoris`), pas dans la visite.
+
+**bêta** — Page `fr/favoris` + entrée de menu.
+
+**Écart** — **Aucun.** Ce n'est pas une fonction de la visite 3D dans les deux cas.
+
+**Priorité : —.** **Effort : 0.**
+
+## 16. Synthèse — ordre de correction
+
+| # | Objet | Écart | Priorité | Effort |
+|---|---|---|---|---|
+| 1 | Traces au sol | Contournement des banquettes au lieu du passage droit | **P0** | 1 h |
+| 4 | Volumes 3D | **817 objets non placés** | **P0** | 3 h |
+| 3 | Cadres | Débord 22 mm au lieu de 26, largeur 0,11 au lieu de 0,14 | P1 | 30 min |
+| 4 | Plinthes | Face de bout coplanaire avec le mur | P1 | 30 min |
+| 5 | Images | 12 m au lieu de 30, placeholder brun « Œuvre » | P1 | 45 min |
+| 6 | Rebond sol→mur | Bande de 0,55 m à travers les baies | P1 | 45 min |
+| 7 | Double-clic | Tapis ignoré, pas de marqueur, pas de marche fluide | P1 | 1 h 30 |
+| 8 | Éclairage | Rail + spots perdus, pas de tone mapping | P1 | 2 h |
+| 7 | Occlusion | Aucune occlusion par portails | P2 | 2 h |
+| 12 | Minimap | Pas de tracé de parcours ni de position caméra | P2 | 45 min |
+| 14 | Cartels | Pas de retour arrière animé | P2 | 30 min |
+| 2 | Banquettes | Position hall, ton unique | P2 | 15 min |
+| 9 | Joystick | Aucun | — | 0 |
+| 10 | Visite guidée | Ajout bêta | — | 0 |
+| 11 | Audio | Ajout bêta | — | 0 |
+| 13 | Plan | Aucun | — | 0 |
+| 15 | Favoris | Aucun | — | 0 |
+
+**Cinq fonctions sur dix-sept ne sont pas des régressions** : visite guidée, audio, plan, favoris et joystick sont soit des ajouts de la bêta, soit déjà équivalents. Il ne faut donc pas les « restaurer ».
+
+**Deux P0** : les traces au sol et les 817 volumes. Ce sont les deux seuls écarts qui changent la lecture du musée.
+
+**Ce que je ne toucherai pas** : la géométrie des salles, les 42 salles, les 61 volumes de murs, les portes, les accrochages existants, les couleurs d'enduit, la structure des circuits (itinéraires), le nombre de pages. Aucune donnée n'est supprimée.
+
+
+<!-- ===== PASSATION-FINALE.md ===== -->
+
+# Passation finale — Galerie Mémoires après AGY
+
+OpenCode · hôte `penguin` → `ovh-openbot` · clôture de la session AGY et passation · DeepSeek V4.1 Flash (opencode-go) · 2026-12-01 20:30 Europe/Paris · `main` @ `edba0e2` · bêta « Application du 01/12/2026 20:26 »
+
+## 1. État vérifié en ligne
+
+| Contrôle | Résultat |
+| --- | --- |
+| Révision `main` | `dcc2349` |
+| PR #81 | fusionnée — portes adjacentes, fusion des ouvertures, circuits v95, hygiène VRAM |
+| PR #82 | fusionnée — collections unifiées sur `ty`, onglets Sheets par gid (R4) |
+| Pages construites | 1 541 |
+| Visite | HTML 10 048 octets, `visiteCartel` présent, gate visuel PASS |
+| `/fr/` `/fr/visite/` `/fr/collections/` | 200 |
+| `/admin/` | 302 sans session |
+| Collections | `Statue · 332`, plus de `Statue Fétiche` ni `Pipe` |
+| CSP / HSTS | présents (`default-src 'self'`, `max-age=31536000`) |
+| `noindex` | conservé |
+
+## 2. Ce qu'AGY a réellement livré
+
+- Audit de 23 issues et 57 PR, avec grille de compréhension 20/20 et grille d'audit.
+- Deux défauts de fond trouvés et corrigés :
+  1. des noms d'onglets Sheets codés en dur (`Œuvre`, `Image`) au lieu des gid — corrigé par `SHEET_GIDS` + `rangeIn` ;
+  2. une fuite VRAM résiduelle de la PR #62 : double `loader.load` sur la même URL et absence de `disposeAll()` au démontage — corrigée par déduplication `inFlight` et libération explicite.
+- Ajout de corridors et de portes pour rendre les circuits praticables, rétablissement des branches émeraude et carmin, fusion des ouvertures superposées, plaques de salle hors des baies.
+- Tests ajoutés (`portes-circuits-v95.test.mjs`, `collections-et-r4.test.mjs`), build vert, PR fusionnées, bêta publiée.
+- Endpoint lecture seule `GET /api/admin/parametres/sync-status` et bouton de vérification de fraîcheur, sans écriture classeur.
+
+## 3. Ce qui n'est pas prouvé
+
+- **Marche continue de 10 minutes** : le processus a été lancé à 18 h 14, n'a écrit aucun résultat, et a été arrêté à 19 h 22. Seuls deux relevés (t=0, t=1 min) existent. La stabilité longue reste **UNKNOWN**.
+- **Tactile réel** : AGY a validé l'émulation tactile (390×844, quatre directions, 0,98 m par direction, dérive nulle, zéro erreur console). Ce n'est pas un essai sur téléphone physique.
+- **Rendu des nouveaux couloirs et portes** : aucun regard humain ni revue indépendante depuis les changements.
+- **Tests d'AGY** : écrits par lui-même ; ils ne remplacent pas une revue contradictoire.
+- **Cadres et plinthes** après les nouvelles portes : captures AGY favorables, mais non validées par le propriétaire.
+
+## 4. Incident de consommation
+
+- Modèle : Gemini 4 Carbon medium (Antigravity CLI).
+- Quota individuel épuisé en moins d'une heure ; réinitialisation annoncée vers 23 h 15.
+- Aucun autre modèle payant ne doit être relancé sans plafond explicite.
+- Le processus de marche orphelin a été arrêté ; aucun résultat partiel n'a été conservé.
+
+## 5. Points ouverts
+
+1. `#61` reste ouvert : la stabilité longue et l'essai propriétaire manquent.
+2. `#65` : PR obsolète encore ouverte, à fermer.
+3. 20 alertes Dependabot sur la branche par défaut (1 critique, 4 hautes).
+4. 242 échecs de `crilo-intranet-surveillance` sur 24 h (hors galerie, mais bruit d'exploitation).
+5. Synchronisation du classeur : endpoint de fraîcheur en lecture seule livré, mais pas de détection automatique ni de republication.
+6. Sauvegardes : archive du 01/12 vérifiée (sha256 OK, 88 964 entrées), seuil dynamique en place.
+
+## 6. Suite recommandée, budget 0
+
+1. **Revue indépendante gratuite** (OpenCode ou FreeBuff) des PR #81 et #82, avec captures et lecture du diff.
+2. **Test de marche de 10 minutes** relancé proprement, avec relevés chaque minute et arrêt garanti.
+3. **Essai propriétaire** sur téléphone réel (tactile + GPU).
+4. **Correction uniquement des défauts prouvés**, sans redessiner le musée.
+5. **Documentation** de chaque lot dans `_logs`.
+
+## 7. Mise à jour après la revue indépendante (20 h 30)
+
+- Revue indépendante (Mistral Vibe, DeepSeek V4.1 Flash 1017) : **PR #81 fond 13/13 PASS**, **PR #82 fond 8/8 PASS**, **marche de 10 minutes PASS** (11 relevés, 0 perte de contexte WebGL, 0 erreur console, tas stable), **traversée du circuit Or PASS** (8 salles de bout en bout), **11 vues visuelles PASS**.
+- Deux FAIL de processus : aucun test automatique en CI, et PR fusionnées sans revue préalable.
+- Quatre correctifs de forme livrés en **PR #83** (fusionnée, bêta `edba0e2`, version 20:26) :
+  1. CI `verifier.yml` : tests Bun + Node, construction, contrôle des pages et arbre propre ;
+  2. `PROJECT-STATUS` corrigé de 1 543 à **1 541** pages ;
+  3. libellé admin sans nom d'onglet codé en dur (fallback « plage résolue par gid ») ;
+  4. `splitAt` déterministe : la construction ne salit plus les deux JSON suivis.
+- Preuves : 19 tests Bun, 21 tests Node, build 1 541 pages, `git status` propre après construction, collections 200, CSP/HSTS présents.
+- Reste : les **16 tests préexistants en échec** (identiques avant/après les PR #81/#82), l'essai téléphone réel, l'acceptation esthétique.
+
+## 8. Prompt de reprise pour l'agent suivant
+
+```
+Tu reprends Galerie Mémoires après AGY. Lis ~/GALERIE-AUDIT/PASSATION-FINALE.md,
+AUDIT-AGY.md et REVUE-EXECUTION.md.
+
+État : main edba0e2, bêta 20:26, PR #81, #82 et #83 fusionnées, collections 332,
+CSP/HSTS présents, noindex conservé.
+
+Ta mission : vérifier les PR #81, #82 et #83 (dont la CI), puis un test de marche de
+10 minutes avec relevés chaque minute. Tu ne redessines pas le musée.
+Budget 0, aucun modèle payant, aucune écriture classeur, aucun DNS.
+
+Rends PASS/FAIL/UNKNOWN avec preuves. Corrige seulement les défauts prouvés,
+par branche et PR, avec build, captures et publication bêta.
+```
+
+
+<!-- ===== REVUE-INDEPENDANTE-81-82.md ===== -->
+
+# Revue indépendante des PR #81 et #82 — Galerie Mémoires
+
+Exécutant : Mistral Vibe · hôte `penguin` · revue contradictoire + test de marche · Mistral (Vibe CLI) · 2026-12-01 19 h 30–20 h 15 Europe/Paris · cible `criloOcom/galerie-memoires` @ `dcc2349` · bêta `https://beta.galeriememoires.fr` (repère « Application du 01/12/2026 18:54 »)
+
+Budget : 0,00 €. Aucun modèle payant. Aucune écriture classeur. Aucun DNS. Aucune modification du dépôt, aucune publication.
+
+## 1. Méthode
+
+1. Lecture des trois documents de passation, puis du dépôt à `origin/main` = `dcc2349` (`git ls-remote`).
+2. Revue des diffs `a65f449` (PR #81) et `dcc2349` (PR #82), fichier par fichier.
+3. **Reconstruction indépendante de la topologie** depuis `BAT-001.json` + les constantes de production, puis exécution des fonctions pures de production (`calculerGeometrieCircuits`, `validerEtDedupliquerPortes`, `fusionnerOuvertures`) — sans réutiliser le test de l'auteur.
+4. Contrôles HTTP anonymes en direct sur la bêta.
+5. Build local complet (`npm run build`).
+6. Suite de tests complète, comparée au commit d'avant-fusion `d2e8058` (worktree séparé) pour distinguer les échecs préexistants des régressions.
+7. Test de marche de 10 minutes sur une instance Chromium **neuve et isolée** (port 9447, profil `/tmp`), jamais l'instance partagée 9333.
+8. Test de traversée de 4 minutes suivant la polyligne réelle du circuit Or.
+9. Captures de contrôle visuel (port 9448).
+
+## 2. Revue PR #81 — `fix(visite): portes adjacentes, fusion ouvertures, circuits v95 complets et hygiène VRAM`
+
+| # | Contrôle | Verdict | Preuve |
+|---|---|---|---|
+| 1 | Liens fictifs `COU-NS-3 ↔ SAL-020` et `COU-NS-3 ↔ SAL-018` supprimés | **PASS** | Diff `architecture.ts` : les deux entrées `sideLinks` sont retirées. `estPorteAdjacente` rejette la porte fictive à 12,4 m (test de l'auteur + mon script). |
+| 2 | 100 % des portes réellement adjacentes | **PASS** | Reconstruction : 82 portes, **0 rejetée** par `validerEtDedupliquerPortes`. |
+| 3 | Chaque paire consécutive de chaque route partage un mur | **PASS** | `paires_sans_mur_commun = []` sur les 5 routes. |
+| 4 | Fusion des ouvertures superposées (0 double imposte / seuil / cadre) | **PASS** | `fusionnerOuvertures` appliquée dans `openingsOf` **et** dans `buildRoomWalls`. Un seul `ajouterCadrePorte` par porte (portes dédupliquées par `clePorte`). |
+| 5 | Circuits v95 complets (Or, Émeraude 2 branches, Carmin) | **PASS** | 115 segments, 8 pastilles. Ordre v95 préservé : Émeraude sud `012→015→019→018→021→022→023→024→016→017` ; Carmin `001→003` et `005→006→007`. |
+| 6 | Aucun repli centre-à-centre | **PASS** | `calculerGeometrieCircuits` lève `Porte manquante` si une porte manque ; aucun repli dans le code. |
+| 7 | Aucun segment ne traverse un mur hors ouverture | **PASS** | Balayage à 2 cm des 115 segments : **0 sortie de pièce hors ouverture**. |
+| 8 | Trois pastilles de départ séparées | **PASS** | `(-0,55 ; 1,85)`, `(0 ; 1,85)`, `(0,55 ; 1,85)` — 0,55 m d'écart. |
+| 9 | Rubans et pastilles hors des banquettes | **PASS** | 0 segment et 0 pastille dans l'empreinte **réelle** (ombre 2,56 × 1,44 m ; assise 1,92 × 0,84 m). |
+| 10 | Plaques « SALLE n » hors des baies | **PASS** | 42 salles, **2 plaques chacune**, 0 dans une ouverture. Hall : plaques à x = ±2,25, dans les trumeaux `[-3,1 ; -1,45]` et `[1,45 ; 2,9]`. |
+| 11 | Hygiène VRAM (`inFlight`, `disposeAll`) | **PASS (code)** | `inFlight` + génération `gen` + `disposeAll()` appelé au changement de bâtiment et au démontage. Test unitaire avec faux chargeur. |
+| 12 | Aucun chevauchement de volumes | **PASS** | 61 salles, **0 chevauchement**. |
+| 13 | Fog laisse SAL-042 lisible | **PASS (code)** | `Fog('#d8d2c7', 26, 148)` — 148 m > 106,6 m. |
+
+### Réserves PR #81
+
+- **Ajout structurel** : 54 → **61 salles** (+7 : 4 tronçons EO, 3 galeries). Ce n'est pas une simple correction, c'est une extension du bâtiment. Documenté dans la passation, mais à assumer explicitement.
+- **Le test de l'auteur est plus faible que son intitulé** : il teste l'empreinte de banquette sur `±1,15 × ±0,60 m` alors que l'ombre réelle fait `±1,28 × ±0,72 m`. Mon contrôle avec les vraies dimensions passe quand même (0 impact), mais le test seul ne l'aurait pas prouvé.
+- **Le test reconstruit sa propre topologie** (copie des constantes `SLOTS`/`X`/`Z`) au lieu d'appeler `buildBat001World`. Une divergence entre la copie et la production ne serait pas détectée. Vérifié ici : les constantes sont identiques.
+
+## 3. Revue PR #82 — `fix(collections,admin): unifier typologies (ty) et résoudre les onglets Sheets par gid (R4)`
+
+| # | Contrôle | Verdict | Preuve |
+|---|---|---|---|
+| 1 | Collections unifiées sur `ty` | **PASS** | 39 catégories, **0 divergence** entre la page et `catalogue-oeuvres.json`, somme = 1 101. |
+| 2 | `Statue · 332` | **PASS** | Page live et JSON : 332. |
+| 3 | Plus de `Statue Fétiche` ni `Pipe` | **PASS** | 0 occurrence dans la page ; 0 entrée `ty` correspondante. |
+| 4 | Filtre `?type=` cohérent avec les cartes | **PASS** | `catalogue-filtres.js` filtre sur `work.ty` — même champ que le comptage. |
+| 5 | R4 : plus aucun nom d'onglet en dur dans une plage A1 | **PASS** | `grep` : 0 occurrence dans `api-worker.ts`. `SHEET_GIDS` + `rangeIn` + `titleForGid`. |
+| 6 | Renommage d'onglet résolu par gid | **PASS** | Test unitaire : `Œuvre → 🖼️`, `Image → 📷` donnent `'🖼️'!A1`, `'📷'!A:H`. |
+| 7 | Endpoint `sync-status` en lecture seule | **PASS (code) / UNKNOWN (runtime)** | Présent, `GET`/`HEAD` seulement, `write: false`. Anonyme → **302** (Cloudflare Access intercepte avant le Worker) : non testable sans session propriétaire. |
+| 8 | `docs/PROJECT-STATUS.md` à jour | **PASS avec erreur** | Réécrit et cohérent, **sauf** « 1 543 pages » alors que le build en produit **1 541**. |
+
+### Réserves PR #82
+
+- Résidu cosmétique : `'Œuvre!A1'` en **repli d'affichage** dans `parametres/index.astro:415`. Pas une plage d'API, mais un nom d'onglet subsiste dans l'interface.
+- `IMAGE_SHEET = 'Image'` reste défini dans `image-sheet-store.mjs` : utilisé comme libellé de journal, jamais comme plage A1. Conforme à R4 sur le fond.
+
+## 4. Contrôles transverses
+
+| Contrôle | Verdict | Preuve |
+|---|---|---|
+| Révision `main` | **PASS** | `git ls-remote` → `dcc234990b36431bd61cd40906a2959d3a2e8ba6`. |
+| PR #81 et #82 fusionnées | **PASS** | `gh pr view` : `MERGED`, `a65f449` et `dcc2349`. |
+| Build complet | **PASS** | `npm run build` : **1 541 pages**, code retour 0. |
+| `visiteCartel` et taille visite | **PASS** | 10 048 octets, 1 occurrence. |
+| CSP | **PASS** | `default-src 'self'`, 0 source Blogger. |
+| HSTS | **PASS** | `max-age=31536000`. |
+| `noindex` | **PASS** | `x-robots-tag: noindex, nofollow` sur 8 pages testées. |
+| `/admin/` et `/admin/data/` anonymes | **PASS** | 302. |
+| `/admin-data/` | **PASS** | 404. |
+| Pages publiques | **PASS** | `/`, `/fr/`, `/fr/visite/`, `/fr/collections/`, `/fr/oeuvres/`, `/fr/artistes/`, `/fr/cultures/`, `/fr/pays/`, `/sitemap.xml` → 200. |
+| 0 URL Blogger dans les dérivés | **PASS** | 0 fichier de `dist/` en contient. |
+| Tests ajoutés | **PASS** | 10 tests passent sous Bun 1.4.2. |
+| Aucune régression de test | **PASS** | `d2e8058` : 65 pass / 16 fail. `dcc2349` : 75 pass / 16 fail. **+10 pass, 0 nouveau échec.** |
+| Tests exécutés par la CI | **FAIL** | La CI ne lance que `parite-decor.test.mjs` sous Node 20. Les deux nouveaux fichiers importent `bun:test` et des `.ts` : `node --test` échoue (`ERR_MODULE_NOT_FOUND`, `ERR_UNSUPPORTED_ESM_URL_SCHEME`). Aucune protection automatique. |
+| Revue humaine des PR | **FAIL** | `gh pr view 81/82 --json reviews` → `[]`. Les deux PR ont été fusionnées **sans aucune revue**. |
+
+## 5. Test de marche de 10 minutes
+
+Instance Chromium neuve, isolée, port 9447, profil `/tmp`. Jamais l'instance partagée 9333.
+
+**Environnement mesuré** : `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))` — **aucun GPU**. Débit de rendu : **0,79 à 1,16 image/s**. La boucle de rendu plafonne `dt` à 0,05 s : à 0,8 i/s, la marche réelle n'avance que de ~0,07 m/s. C'est la cause exacte des deux échecs précédents (28,5 s et 38,7 s), pas un défaut du produit.
+
+**Méthode** : la physique de production (`integrateWalk`, via `GM_MUSEE.pump`) est avancée du temps réel écoulé, en un seul aller-retour par itération. **Aucune téléportation x/z** : seul le lacet est piloté.
+
+| t (min) | Salle | Distance (m) | Salles | Tas JS (Mo) | RSS (Mo) | Contexte perdu | Erreurs console |
+|---:|---|---:|---:|---:|---:|:---:|---:|
+| 0 | SAL-001 | 0,0 | 0 | 36,93 | 557,1 | non | 0 |
+| 1 | COU-NS-0 | 56,7 | 3 | 29,95 | 375,6 | non | 0 |
+| 2 | COU-NS-1 | 95,1 | 3 | 30,86 | 365,7 | non | 0 |
+| 3 | COU-NS-2 | 136,4 | 5 | 31,96 | 365,4 | non | 0 |
+| 4 | COU-NS-3 | 163,2 | 5 | 32,26 | 281,7 | non | 0 |
+| 5 | COU-NS-3 | 186,9 | 5 | 32,81 | 298,1 | non | 0 |
+| 6 | COU-NS-2 | 213,6 | 5 | 33,09 | 349,2 | non | 0 |
+| 7 | COU-NS-2 | 243,2 | 5 | 34,46 | 326,9 | non | 0 |
+| 8 | COU-NS-3 | 269,8 | 5 | 34,41 | 311,4 | non | 0 |
+| 9 | COU-NS-3 | 299,3 | 5 | 35,56 | 314,3 | non | 0 |
+| 10 | COU-NS-2 | 325,9 | 5 | 36,34 | 321,9 | non | 0 |
+
+**Verdict stabilité : PASS.** 11 relevés, 10 minutes continues, 129 images rendues, **0 perte de contexte WebGL**, **0 erreur console**, tas +17,8 % entre t=2 et t=10 (sous tout seuil de fuite), RSS **en baisse** (365,7 → 321,9 Mo).
+
+**Limite honnête** : la distance inclut les oscillations autour des points de passage (le pas simulé dépasse le seuil d'avance). Les 325,9 m ne sont pas un trajet propre. La couverture de salles (5) est donc faible — d'où le test de traversée ci-dessous.
+
+## 6. Test de traversée du circuit Or (4 minutes)
+
+Points de passage = **polyligne réelle** du circuit Or calculée par la production.
+
+| t (min) | Salle | Distance (m) | Salles distinctes |
+|---:|---|---:|---:|
+| 0 | SAL-001 | 0,0 | 0 |
+| 1 | SAL-008 | 23,9 | 2 |
+| 2 | SAL-010 | 39,5 | 4 |
+| 3 | SAL-011 | 52,5 | 5 |
+| 4 | SAL-002 | 74,1 | 8 |
+
+**Verdict : PASS.** Le circuit Or est parcouru **de bout en bout** par les portes réelles : `SAL-001 → SAL-008 → SAL-009 → SAL-010 → SAL-011 → COU-NS-1 → COU-NS-0 → SAL-002`. 8 salles, 0 erreur console, 0 perte de contexte. C'est la preuve de bout en bout que la revue du 17 h 57 déclarait manquante.
+
+## 7. Défauts prouvés (à corriger, par branche et PR)
+
+1. **Les deux nouveaux fichiers de test ne sont pas exécutés par la CI.** Ils importent `bun:test` et des `.ts` ; la CI est Node 20 et ne lance que `parite-decor.test.mjs`. Preuve : `node --test site/tests/portes-circuits-v95.test.mjs` → `ERR_MODULE_NOT_FOUND` ; `collections-et-r4.test.mjs` → `ERR_UNSUPPORTED_ESM_URL_SCHEME`. Correctif : ajouter Bun à la CI et un job qui lance `bun test`.
+2. **`docs/PROJECT-STATUS.md` annonce 1 543 pages, le build en produit 1 541.** Écart de 2.
+3. **Repli d'affichage `'Œuvre!A1'`** dans `site/src/pages/admin/parametres/index.astro:415` — nom d'onglet résiduel dans l'interface, sans effet sur les appels.
+4. **PR #81 et #82 fusionnées sans aucune revue** (`reviews: []`). Le contrôle contradictoire n'a eu lieu qu'après fusion.
+5. **Le build et les tests réécrivent deux fichiers suivis.** `site/package.json:8` lance `split-image-catalog.mjs` avant `astro build`, et `site/tests/medias-admin.test.mjs:41` le relance. Les deux réécrivent `site/public/admin/data/image-catalog-{active,archive}.json` avec un nouvel horodatage `splitAt` (`2026-11-29T23:50:45.990Z` → `2026-12-01T18:47:55.592Z`). Contenu identique, mais **l'arbre n'est jamais propre après un build ou une suite de tests**. Vérifié puis restauré : `git status` vide, `dcc2349`.
+
+## 8. Contrôle visuel — 11 captures
+
+Instance Chromium isolée, port 9448, `1280 × 800` (et `390 × 844` pour le mobile). 12 vues demandées, **11 produites**, 1 échec de capture (`04-hall-plaques-droite`, délai d'écran dépassé — couvert par la vue 02 qui montre les deux plaques). Dossier : `mesures/revue-independante/captures/`.
+
+| Vue | Ce qui est vérifié | Verdict |
+|---|---|---|
+| `02-hall-trois-ouvertures` | Les **trois ouvertures** du hall sont bien là (gauche, centre, droite), chacune laissant voir une salle. Fronton « Grand Couloir Nord-Sud · Entrée des Ailes » au-dessus de l'ouverture centrale. **Deux plaques « SALLE 1 » symétriques** dans les trumeaux, aucune dans une baie. | **PASS** |
+| `03-hall-plaques-gauche` | Plaque « SALLE 1 » nettement dans le trumeau, à droite de l'ouverture gauche. Aucun chevauchement avec le cadre de porte. | **PASS** |
+| `05-couloir-face-nord` | Couloir `COU-NS-0` : portes des deux côtés, **aucun double imposte ni double seuil** visible. Ruban Or à gauche, ruban Émeraude au centre, nettement séparés. | **PASS** |
+| `06-couloir-fond-sal042` | Couloir `COU-NS-2` : le fond est **lisible**, pas noyé par la brume. Confirme `Fog(26, 148)` en pratique. | **PASS** |
+| `07-bifurcation-sal012` | `SAL-012` : le ruban Émeraude contourne la banquette **sans la traverser**. Aucune traversée de meuble. | **PASS** |
+| `08-arrivee-or-sal002` | `SAL-002` : ruban Or et ruban Émeraude se rejoignent à la porte **sans se superposer** (décalage vertical de 0,4 mm entre circuits : `or 0,0067` / `émeraude 0,0071` / `carmin 0,0075`). | **PASS** |
+| `09-arrivee-emeraude-sal018` | `SAL-018` : le ruban franchit le seuil **sans coupure ni débordement**. | **PASS** |
+| `10-arrivee-sal017` | `SAL-017` : le ruban se termine bien par une **pastille** ronde. | **PASS** |
+| `11-croisee` | `COU-CROISEE` : aucun ruban — cohérent, aucun circuit ne passe par la croisée. | **PASS** |
+| `12-mobile-hall` | `390 × 844` : les **trois rubans de départ** (Or à gauche, Émeraude au centre, Carmin à droite) sont **visuellement séparés**. Barre de navigation repliée, boutons sur deux lignes, **aucun débordement horizontal**. | **PASS** |
+
+**Aucun artefact visuel** dans les 11 vues : pas de scintillement de profondeur, pas de texture manquante, pas de cadre noir, pas de géométrie inversée.
+
+**Observation sans gravité** : les deux plaques d'une même salle sont toujours posées sur le **même mur** (`signage.ts:196`, `room.minZ + 0.04`). Dans le hall, cela donne deux « SALLE 1 » côte à côte de part et d'autre de l'ouverture centrale. C'est le comportement documenté (« nord gauche + nord droite »), pas un défaut — mais visuellement redondant à l'entrée.
+
+## 9. Ce qui reste UNKNOWN
+
+- **Tactile sur téléphone physique** : l'émulation 390 × 844 d'AGY n'est pas un essai réel (GPU, doigts, chaleur).
+- **Z-fighting en mouvement sur GPU réel** : non mesurable sur SwiftShader à 0,8 i/s.
+- **Endpoint `sync-status` en runtime authentifié** : Cloudflare Access renvoie 302 avant le Worker ; non testable sans session propriétaire (interdiction de toucher aux sessions).
+- **Acceptation esthétique** : les 11 captures sont conformes techniquement ; le goût (choix de couleurs, densité d'accrochage) reste au propriétaire.
+- **16 tests en échec** dans la suite : **préexistants** (identiques sur `d2e8058`), non attribuables à #81/#82, mais non diagnostiqués ici.
+- **Essai propriétaire** : hors de portée d'un agent.
+
+## 10. Conclusion
+
+| Objet | Verdict |
+|---|---|
+| PR #81 — fond | **PASS** (13 contrôles sur 13) |
+| PR #81 — forme | **PASS avec réserves** (extension structurelle +7 salles, test plus faible que son intitulé) |
+| PR #82 — fond | **PASS** (8 contrôles sur 8) |
+| PR #82 — forme | **PASS avec réserves** (1 erreur de documentation, 1 résidu cosmétique) |
+| Stabilité 10 minutes | **PASS** |
+| Traversée circuit Or | **PASS** |
+| Contrôle visuel (11 vues) | **PASS** |
+| Protection automatique (CI) | **FAIL** |
+| Revue avant fusion | **FAIL** |
+
+Aucun défaut de fond prouvé dans le rendu du musée. Les deux FAIL sont des défauts de **chaîne de garantie**, pas de produit. Rien n'a été corrigé : la consigne était de rendre un verdict, et les correctifs doivent passer par branche et PR.
+
+
+<!-- ===== 10-PUBLICATION-LIVE.md ===== -->
+
+# Publication vivante de la visite — P-1
+
+**Date :** 2026-12-02 01:10 Europe/Paris.
+**Décision propriétaire :** GO du 02/12 pour la fabrication de l'outil de publication en lecture seule.
+**Portée :** murs, accrochages et jonctions. Aucune écriture dans le classeur.
+
+## 1. Problème résolu
+
+La visite lisait `BAT-001…004.json` figés au 30/11. Les écritures d'administration (déplacement entre murs, archivage) n'y apparaissaient jamais. Le propriétaire pouvait donc modifier le classeur sans jamais voir l'effet.
+
+## 2. Solution
+
+Le Worker expose `GET /api/visite/BAT-001` à `BAT-004`.
+
+À chaque requête :
+
+1. il lit les onglets **Mur**, **Accrochage** et **Jonction** par leur `gid` (jamais par nom) ;
+2. il transforme les lignes en objets du format `BAT-*.json` ;
+3. il superpose ces objets au fichier figé du bâtiment ;
+4. il renvoie le JSON, avec `x-visite-snapshot: classeur` ou `fige`.
+
+La visite charge cette route en priorité (`chargerBatJson`) et retombe sur le fichier statique si la route manque, si le réseau échoue ou si le classeur ne répond pas.
+
+## 3. Règles de fusion
+
+- Une ligne `actif = FALSE` disparaît de la visite : c'est un archivage, pas une suppression.
+- Un mur n'est publié que dans son bâtiment (`batimentId`).
+- Un accrochage n'est publié que si son mur est publié.
+- Une jonction n'est publiée que si ses murs sont publiés.
+- Les pièces, volumes, enduits, cadres et textures restent ceux du fichier figé : ils ne sont pas édités par ce lot.
+- Les champs absents gardent la valeur figée ; aucune donnée n'est inventée.
+- Les bornes de la v95 sont appliquées : largeur 200–3000 cm, hauteur 200–600, cimaise 80–260, arche 0–2000, capacité 1–32.
+
+## 4. Garde-fous
+
+- **Lecture seule** : aucun `writeCell`, aucun `sheets_update_values`.
+- **Repli** : lecture vide, incomplète de plus de la moitié, ou erreur MCP → fichier figé.
+- **Cache** : 60 s en mémoire Worker et 60 s HTTP. Après une écriture admin réussie, le cache local des quatre bâtiments est purgé.
+- **Aucun secret exposé** : le jeton reste dans le Worker.
+- **Aucune suppression** : les lignes inactives restent dans le classeur.
+- **Titre d'onglet par gid** : Règle R4 respectée.
+
+## 5. Preuve de parité
+
+Lecture réelle du classeur le 02/12 à 01:05 UTC, comparaison avec les quatre fichiers figés :
+
+| Bâtiment | Murs | Accrochages | Jonctions | Écarts |
+| --- | --- | --- | --- | --- |
+| BAT-001 | 168 | 622 | 55 | **0** |
+| BAT-002 | 36 | 39 | 8 | **0** |
+| BAT-003 | 36 | 38 | 10 | **0** |
+| BAT-004 | 48 | 49 | 17 | **0** |
+
+« Écart 0 » signifie que, pour chaque mur, accrochage et jonction, chaque champ du fichier figé est reproduit à l'identique depuis le classeur. La chaîne de lecture est donc fidèle avant d'être utilisée pour publier des changements.
+
+## 6. Tests
+
+- 8 tests Bun sur la fusion : parité, modification de cimaise/enduit, déplacement x/y, archivage d'un mur et de ses accrochages, lecture vide, lecture amputée, mur d'un autre bâtiment, bornes.
+- 34 tests du musée passent (volumes, circuits, cache, snapshot).
+- Build 1 542 pages.
+- `wrangler deploy --dry-run` : compilation OK.
+
+## 7. Limites
+
+- Première requête après 60 s de cache : trois lectures MCP, donc quelques secondes. Les suivantes sont servies par le cache.
+- Le cache Cloudflare peut conserver 60 s de plus après une écriture ; le propriétaire voit le changement en moins d'une minute.
+- Les volumes et pièces ne sont pas encore relus en direct.
+- La route est publique en lecture : elle ne renvoie que des données déjà publiques (murs, accrochages, jonctions).
+- Aucune écriture de position ou de géométrie n'est encore active : c'est l'objet des lots suivants.
+
+## 8. Ce que cela change pour le propriétaire
+
+Déplacer une œuvre d'un mur à un autre ou archiver un mur **se voit désormais dans la visite**, sans reconstruction ni publication manuelle. C'est la première fois que la chaîne complète fonctionne.
+
+## 9. Suite
+
+- Colonnes dédiées pour les positions x/y et les champs de mur.
+- API d'écriture avec révision, journal, relecture et rollback.
+- Écran de repositionnement et studio des murs.
+- Bibliothèque de murs.
+
+
+<!-- ===== 11-ECRITURE-POSITIONS.md ===== -->
+
+# Écriture des positions et des murs — colonnes dédiées
+
+**Date :** 2026-12-02 01:40 Europe/Paris.
+**Décision :** GO du propriétaire pour l'écriture des positions et des champs de mur dans des colonnes dédiées, jamais dans les colonnes existantes.
+
+## 1. Colonnes ajoutées
+
+Ajout en fin d'onglet, après la dernière colonne existante. Aucune colonne historique n'a été déplacée ni modifiée.
+
+### Onglet Accrochage (gid `1855342408`)
+
+| Colonne | Clé | Rôle |
+| --- | --- | --- |
+| L | `BET1X` | position X (cm), bord gauche de l'œuvre |
+| M | `BET1Y` | position Y (cm), centre de l'œuvre |
+
+### Onglet Mur (gid `1796732043`)
+
+| Colonne | Clé | Rôle |
+| --- | --- | --- |
+| S | `BET1W` | largeur (cm), 200–3000 |
+| T | `BET1H` | hauteur (cm), 200–600 |
+| U | `BET1C` | cimaise (cm), 80–260 |
+| V | `BET1A` | arche (cm), 0–2000 |
+| W | `BET1E` | enduit, parmi les 11 finitions |
+
+Chaque colonne porte en ligne 2 sa clé, en ligne 5 le marqueur `-Txt-`. Aucune formule, aucune clé primaire.
+
+## 2. Lecture
+
+`site/src/visite-live.mjs` lit la valeur bêta si elle est renseignée ; sinon, elle retombe sur la colonne historique. Une colonne bêta vide ne change donc rien. Les colonnes historiques restent la référence par défaut.
+
+## 3. API
+
+### Position d'une œuvre
+
+`PATCH /api/admin/salles/accrochages/:id`
+
+```json
+{ "x": 300, "y": 170, "expectedX": 120, "expectedY": 160 }
+```
+
+- refuse x/y négatifs, hors largeur du mur, sous la plinthe ou au-dessus de la hauteur ;
+- refuse un accrochage inactif ou un mur archivé ;
+- `expectedX`/`expectedY` renvoient 409 si la valeur a changé ;
+- journal avant écriture, relecture après écriture, rollback si écart ;
+- n'écrit que L et M.
+
+`PATCH ... { "reset": true }` efface L/M : la visite retombe sur la position
+historique, sans toucher à celle-ci. Journal, relecture et rollback inclus.
+
+### Mur
+
+`PATCH /api/admin/salles/murs/:id`
+
+```json
+{
+  "largeur": 1250,
+  "hauteur": 330,
+  "cimaise": 158,
+  "arche": 0,
+  "enduit": "bleu-nuit",
+  "expected": { "largeur": 1200, "enduit": "blanc-mat" }
+}
+```
+
+- bornes largeur 200–3000, hauteur 200–600, cimaise 80–260 ;
+- cimaise ≤ hauteur - 40 ;
+- arche ≤ largeur - 120, sinon ramenée à 0 comme la v95 ;
+- enduit parmi les 11 ;
+- journal, relecture, rollback ;
+- n'écrit que S à W.
+
+L'archivage existant (`actif`) reste séparé et utilise toujours la colonne Q.
+
+## 4. Écran
+
+`/admin/positions/` :
+
+- sélection bâtiment → pièce → mur ;
+- élévation du mur à l'échelle, plinthe, cimaise, arche ;
+- tableaux placés à leur largeur et hauteur réelles ;
+- glisser un tableau, aimantation au centimètre, limites automatiques ;
+- formulaire X/Y et bouton « Enregistrer la position » ;
+- formulaire du mur (largeur, hauteur, cimaise, arche, enduit) et bouton « Enregistrer le mur » ;
+- erreurs affichées en français, aucune suppression.
+
+## 5. Preuves
+
+- Colonnes relues après écriture : `BET1W`…`BET1E` présentes en S:W, `BET1X`/`BET1Y` en L:M.
+- 24 tests passent, dont 6 nouveaux sur l'écriture et 11 sur la fusion vivante.
+- Tests d'écriture : L/M écrits, E/F jamais touchés, hors mur refusé, conflit 409 sans écriture, S/W écrits, cimaise invalide refusée.
+- Test réel sur `ACC-0033` (ligne 38, mur `MUR-0010`) : L passe de 65 à 66, relecture 66, puis retour à 65 ; la colonne bêta a ensuite été remise à vide pour rendre le classeur exactement comme avant. Les colonnes E/F n'ont jamais été touchées.
+- `wrangler deploy --dry-run` : compilation OK.
+- Build : 1 543 pages.
+
+## 6. Limites
+
+- Le chevauchement entre deux œuvres du même mur n'est pas encore refusé ; il est visible à l'écran.
+- Le bouton « Revenir à la position d'origine » efface les colonnes bêta ; il ne touche pas aux colonnes historiques.
+- La rotation d'une œuvre n'est pas gérée.
+- Le déplacement entre murs (colonne B) reste séparé de la position (L/M).
+- Les colonnes bêta ne sont pas lues par la v95 ; elles sont propres à la bêta.
+- Si le classeur est réorganisé et que les colonnes changent de lettre, l'API doit être mise à jour ; un contrôle de la clé en ligne 2 est recommandé avant chaque écriture.
+
+## 7. Suite
+
+- Contrôle de chevauchement et de porte dans l'écran.
+- Test réel sur une œuvre inactive, puis sur une œuvre active avec accord.
+- Studio lot 2 : arche et jonctions.
+- Rollback de lot et journal d'annulation.
+
+
+<!-- ===== 13-RENDU-MEMOIRE.md ===== -->
+
+# Rendu et mémoire — Neutral, PMREM, LQIP, cache en octets
+
+**Date :** 2026-12-02 03:50 Europe/Paris.
+**Périmètre :** aucune écriture dans le classeur, aucune colonne ajoutée.
+
+## 1. Couleur et lumière
+
+- `NeutralToneMapping` (Three r187) avec exposition `0,98` : les blancs des murs ne sont plus bruts, les terres et les bleus restent fidèles.
+- `PMREMGenerator` + `RoomEnvironment` généré une seule fois au démarrage.
+- `scene.environmentIntensity = 0,35` : le laiton, le verre et les cadres ont un reflet crédible sans laver les noirs.
+- Le PMREM est partagé par les quatre bâtiments.
+
+## 2. Vignettes LQIP
+
+- 1 731 vignettes WebP de 16 px, qualité 20 : 207 Ko réels au total.
+  - 1 143 dans `public/media/lqip/` ;
+  - 588 dans `public/images/volumes/lqip/`.
+- Une œuvre qui entre dans le champ charge d'abord sa vignette ; la texture 512 px la remplace ensuite.
+- Une texture évincée retombe sur sa vignette, plus sur le panneau neutre.
+- Les vignettes ne se chargent que pour la salle courante ou les objets à moins de 8 m, pour éviter une rafale de requêtes au démarrage.
+
+## 3. Cache en octets réels
+
+- Peintures : 48 Mo mobile / 140 Mo desktop.
+- Volumes : 24 Mo mobile / 64 Mo desktop.
+- Une texture 512 × 512 mipmappée coûte environ 1,33 Mo ; le cache compte les octets GPU, pas le nombre d'entrées.
+- Les œuvres de la salle courante sont épinglées : elles ne sont pas évincées tant qu'on y est.
+- Si tout est épinglé et que le budget est dépassé, la plus ancienne est évincée ; elle retombe sur sa vignette.
+
+## 4. Volumes en direct
+
+- Le Worker lit désormais Volume (`A:M`) en plus de Mur, Accrochage et Jonction.
+- `yBaseCm` est publié depuis `hauteurPose` (`VoL2yBaS`).
+- 232 masques muraux ont une hauteur de pose réelle dans BAT-001 ; les autres gardent la hauteur par défaut.
+- Si l'onglet Volume est vide ou illisible, les murs et accrochages sont publiés quand même.
+
+## 5. Recadrage et cadres
+
+Voir `12-COLONNES-BRANCHEES.md` :
+- recadrage 4 coins appliqué au canvas ;
+- six cadres réels depuis `bat.cadres` ;
+- aucune colonne ajoutée.
+
+## 6. Preuves
+
+| Élément | Preuve |
+| --- | --- |
+| Garde-fou `-Fx-` | PR #110, 4 tests de structure, détection ligne 5/6 |
+| Recadrage + cadres + hauteur | PR #111, 15 tests |
+| Neutral + PMREM | PR #112, captures avant/après |
+| Vignettes LQIP | PR #113, 1 731 fichiers, test de déduplication adapté |
+| Vignettes limitées | PR #114, chargement salle courante |
+| Cache octets | PR #115, budgets 48/140 et 24/64 Mo |
+| Snapshot vivant | 168 murs, 622 accrochages, 55 jonctions, 817 volumes, 232 `yBaseCm` |
+| Build | 1 543 pages |
+| Tests | 10/10 sur cache, LQIP, recadrage, circuits |
+| Captures | `GALERIE-AUDIT/captures-ref-20261202/` avant/après |
+
+## 7. Limites
+
+- Le démarrage mesuré sur le serveur (Chromium logiciel) reste autour de 27 s ; ce n'est pas une mesure sur appareil réel. Il faut un test Pixel/desktop avant de conclure.
+- Le rendu est encore continu ; le passage à la demande n'est pas fait.
+- Le gouverneur de qualité, le FOV adaptatif, l'accélération et les chanfreins de porte ne sont pas faits.
+- Le recadrage ne s'applique pas aux volumes détourés.
+- Les textures de mur (`Mur` J/K) ne sont pas branchées.
+- Aucune validation automatique des 288 murs / 748 accrochages, ni hash de révision, ni rollback par lot.
+
+
+<!-- ===== RAPPORT-VIBE-20261202.md ===== -->
+
+# Audit indépendant — Galerie Mémoires
+
+---
+
+## 1. Verdict global
+
+**NO-GO** — Le chantier ne peut pas démarrer sans réparer le défaut bloquant : **les écritures d'administration ne sont pas visibles dans la visite 3D**. Le snapshot `BAT-001…004.json` est figé (01/12/2026 16:22) et **aucun générateur de ces fichiers n'existe dans le dépôt** (`site/scripts/export-visite-plan.mjs` ne copie que `plan.json` → `plan-export.json`). Même le déplacement entre murs, qui fonctionne, reste invisible. Sans régénération des BAT files, le propriétaire ne verra jamais l'effet de ses edits.
+
+---
+
+---
+
+## 2. Verdict par fonction
+
+---
+
+### 2.1 Repositionnement d'un tableau le long d'un mur
+
+| Aspect | Statut | Preuve |
+|--------|--------|--------|
+| **Ce qui est juste** | L'interface existe pour déplacer une œuvre **d'un mur à un autre**. Le store `moveAccrochage` écrit en colonne B (FK mur) avec contrôle de conflit (`expectedMurId`), journal et rollback. | `site/src/salles-store.mjs:108-240`, `site/src/api-worker.ts:1730-1790` |
+| **Ce qui est faux** | L'affirmation selon laquelle « le déplacement n'apparaît pas dans la visite 3D » est **exacte et prouvée**. Les BAT files sont figés, aucun générateur ne les met à jour. | `site/public/visite-data/murs/BAT-001.json` daté du 01/12 16:22, pas de script de régénération |
+| **Ce qui est faux** | Le document `02-REPOSITIONNEMENT.md` (§2) affirme que `plan.json` « ne contient **aucune** position x/y ». **Vérifié : c'est exact**. | `site/src/data/salles/plan.json` : les accrochages n'ont que `id`, `murId`, `oeuvreId`, `emplacement`, `actif`, `row` |
+| **Ce qui manque** | Aucune colonne pour x/y dans le périmètre d'écriture. Aucune API pour écrire ces positions. Aucun générateur de BAT files. | `WRITABLE_COLUMNS` dans `salles-store.mjs` ne contient que B et Q |
+| **Ma correction** | 1) Ajouter des colonnes dédiées `-Txt-` pour POS_X, POS_Y, POS_L, POS_H (Option B recommandée). 2) Étendre `WRITABLE_COLUMNS` et le store. 3) **Créer un générateur de BAT files** depuis le classeur avant toute livraison. 4) Ajouter un bouton « Publier la visite » qui régénère les BAT files et déclenche le build. |
+
+---
+
+### 2.2 Studio des murs
+
+| Aspect | Statut | Preuve |
+|--------|--------|--------|
+| **Ce qui est juste** | L'interface existe pour archiver/réactiver un mur (colonne Q). La v95 édite bien tous les champs de mur avec révision et rollback. | `salles-store.mjs:242-360`, `preprod/Code.gs:3379-3475` |
+| **Ce qui est faux** | Le document `03-STUDIO-MURS.md` (§3) affirme que `plan.json` ne contient « même pas la longueur, la hauteur, la cimaise ou l'enduit ». **Vérifié : c'est exact**. | `site/src/data/salles/plan.json` : les murs n'ont que `id`, `nom`, `orientation`, `emplacements`, `ordre`, `pieceId`, `batimentId`, `role`, `actif`, `row` |
+| **Ce qui manque** | Aucune colonne pour largeur/hauteur/cimaise/arche/enduit dans le périmètre d'écriture. Aucune API pour écrire la géométrie. **Aucun générateur de BAT files**. | `WRITABLE_COLUMNS` ne couvre que 2 colonnes |
+| **Ma correction** | 1) Étendre le périmètre d'écriture aux colonnes géométriques **dans des colonnes dédiées** (pas les colonnes historiques). 2) Implémenter `PATCH /api/admin/salles/murs/:id` avec validation, révision (hash), et rollback. 3) **Créer le générateur de BAT files** (sans cela, le studio est inutile). 4) Commencer par le lot 1 (géométrie + enduit) comme proposé. |
+
+---
+
+### 2.3 Bibliothèque de murs
+
+| Aspect | Statut | Preuve |
+|--------|--------|--------|
+| **Ce qui est juste** | Les 11 enduits et 6 cadres existent dans les BAT files. La demande est cohérente avec la v95 (catalogue d'enduits et cadres). | `BAT-001.json:enduits` (11 entrées), `BAT-001.json:cadres` (6 entrées) |
+| **Ce qui est juste** | La recommandation de commencer par un catalogue en lecture seule est **sage et réalisable**. | `04-BIBLIOTHEQUE-MURS.md` §4.1 |
+| **Ce qui est faux** | Aucune affirmation fausse trouvée dans `04-BIBLIOTHEQUE-MURS.md`. |
+| **Ce qui manque** | **Le générateur de BAT files**. Sans lui, appliquer un modèle ne changera rien dans la visite. | Aucun script ne régénère `murs/BAT-*.json` |
+| **Ce qui manque** | Documentation de l'écart 293/288 murs et 802/748 accrochages. | Vérifié : 5 murs et 54 accrochages en trop dans `plan.json` |
+| **Ma correction** | 1) Livrer le catalogue (niveau 1) en lecture seule **immédiatement** (0,5 j, zéro risque). 2) Ajouter les modèles dérivés (niveau 2) après. 3) **Bloquer la livraison de l'application des modèles** tant que le générateur de BAT files n'existe pas. 4) Documenter l'écart de comptage et expliquer sa légitimité (murs archivés, doubles, etc.). |
+
+---
+---
+### 2.4 Publication vers la visite 3D
+
+| Aspect | Statut | Preuve |
+|--------|--------|--------|
+| **Ce qui est faux** | Le document `05-PHASES-TACHES-TESTS.md` (§5.5) propose deux options : delta runtime ou régénération. **Aucune n'est implémentable sans générateur de BAT files**. | `site/scripts/` : aucun script de régénération BAT |
+| **Ce qui est critique** | **Aucun générateur de `BAT-001…004.json` n'existe dans le dépôt**. `export-visite-plan.mjs` ne traite que `plan.json`. | `site/scripts/export-visite-plan.mjs:1-78` |
+| **Ce qui manque** | Le chaînon manquant entre le classeur (source de vérité) et les BAT files (consommés par la visite). | `site/public/visite-data/murs/` : fichiers figés |
+| **Ma correction** | **Priorité absolue** : Créer un script `export-visite-bat.mjs` qui : 1) Lit les onglets Mur, Accrochage, Piece, Jonction, Volume depuis le classeur via MCP. 2) Génère les BAT-*.json dans le format attendu par `architecture.ts`. 3) Est appelé par un bouton « Publier la visite » dans l'administration. 4) Est intégré à la CI pour validation. **Sans cela, NO-GO complet**. |
+
+---
+
+---
+---
+## 3. Table des risques
+
+| Sévérité | Risque | Preuve | Parade | Responsable |
+|-----------|--------|--------|--------|--------------|
+| **Critique** | Les modifications d'administration sont invisibles dans la visite 3D | `BAT-*.json` figés au 01/12, pas de générateur | Créer `export-visite-bat.mjs` + bouton Publier | Chef de projet |
+| **Critique** | Écrire dans les colonnes du propriétaire sans autorisation | `WRITABLE_COLUMNS` actuel : colonnes B et Q seulement | Utiliser des colonnes dédiées `-Txt-` (Option B) | Propriétaire |
+| **Élevée** | Conflit de révision non détecté (plusieurs éditeurs) | `salles-store.mjs` n'a pas de hash `rev` | Implémenter hash de révision par ligne | Développeur |
+| **Élevée** | Rollback incomplet après échec d'écriture | `salles-store.mjs:200-215` a un rollback, mais pas pour les nouveaux champs | Snapshot avant écriture + test de panne | Développeur |
+| **Élevée** | Géométrie corrompue (longueur < 200 cm, cimaise > hauteur) | `03-STUDIO-MURS.md` §5.2 : bornes non vérifiées dans la bêta | Validation stricte avant écriture | Développeur |
+| **Élevée** | Œuvre chevauchant une porte après modification | `02-REPOSITIONNEMENT.md` §4.2 : contrôle de dégagement manque | Implémenter `degagerDesPortes_` comme la v95 | Développeur |
+| **Moyenne** | Écart de données non documenté (293 vs 288 murs) | Vérifié : `plan.json` a 293 murs, BAT files en ont 288 | Documenter et expliquer (murs archivés, jonctions, etc.) | Chef de projet |
+| **Moyenne** | Duplication de logique entre v95 et bêta | `preprod/Code.gs` et `salles-store.mjs` ont des validations différentes | Centraliser la logique dans un module commun | Architecte |
+| **Faible** | Catalogue de finitions mensonger | `BAT-001.json` a 11 enduits, mais certains non utilisés | Compter les usages réels avant affichage | Développeur |
+
+---
+
+---
+---
+## 4. Plan corrigé
+
+### 4.1 Phases réorganisées (durée totale : **14 jours**)
+
+| Phase | Objet | Durée | Dépend de | Critère de sortie |
+|-------|-------|-------|-----------|-------------------|
+| **P-1** | **Créer le générateur de BAT files** | 2 j | Aucun | `export-visite-bat.mjs` génère des BAT files valides à partir du classeur |
+| **P0** | Décision et contrat d'écriture | 0,5 j | P-1 | Document signé, colonnes dédiées `-Txt-` validées |
+| **P1** | Modèle de données et validation | 1,5 j | P0 | Types étendus, validateurs, 288 murs et 748 accrochages valides |
+| **P2** | API d'écriture (positions + murs) | 2 j | P1 | Routes PATCH, journal, rollback, tests contrat (20 cas) |
+| **P3** | Écran de repositionnement | 2 j | P2 | Élévation SVG, glisser-déposer, tests manuels |
+| **P4** | Studio des murs (lot 1) | 2 j | P2 | Édition géométrie + enduit, prévisualisation |
+| **P5** | Bibliothèque (catalogue) | 0,5 j | P4 | Page lecture seule, 11 finitions + 6 cadres visibles |
+| **P6** | Publication et preuves | 1 j | P3-P4 | Bouton Publier + indicateur, captures avant/après |
+| **P7** | Bibliothèque (modèles dérivés) | 1 j | P6 | 6-10 modèles, application via API studio |
+| **P8** | Pilote une salle | 1 j | P7 | 3 gestes validés par le propriétaire, visite à jour |
+| **P9** | Documentation et formation | 0,5 j | P8 | Guide utilisateur, session de formation |
+
+**Verdict sur les 12 jours** : **Non réaliste**. 14 jours minimum avec la phase P-1 obligatoire. Sans P-1, le chantier est un NO-GO.
+
+---
+
+### 4.2 Détail des tâches de la phase P-1 (Critique)
+
+- [ ] Analyser le format des BAT-*.json (structure des murs, accrochages, jonctions, volumes)
+- [ ] Cartographier les colonnes du classeur (Mur, Accrochage, Piece, Jonction, Volume) vers les champs des BAT files
+- [ ] Créer `export-visite-bat.mjs` qui :
+  - Lit les 5 onglets via MCP Sheets
+  - Génère BAT-001…004.json dans `site/public/visite-data/murs/`
+  - Valide la parité avec la v95 (mêmes champs, mêmes bornes)
+- [ ] Intégrer à l'interface admin : bouton « Publier la visite » qui lance le script + build
+- [ ] Tests : vérifier que 288 murs et 748 accrochages sont générés correctement
+- [ ] CI : ajouter une étape de validation des BAT files générés
+
+**Sortie** : Un script testé qui produit des BAT files identiques à ceux de la v105, avec un bouton dans l'admin.
+
+---
+
+---
+---
+## 5. Tests
+
+### 5.1 Critique de la pyramide proposée
+
+La pyramide dans `05-PHASES-TACHES-TESTS.md` (§10) est **incomplète et déséquilibrée** :
+
+| Niveau | Problème |
+|--------|----------|
+| Unitaire | OK, mais manque les tests de validation des bornes géométriques |
+| Contrat | OK, mais doit inclure des tests de **relecture après écriture** |
+| Intégration | **Manque un test critique** : régénération des BAT files et vérification dans la visite |
+| Interface | OK, mais doit tester le **bouton Publier** |
+| Visuel | OK, mais doit inclure une **capture avant/après publication** |
+| Performance | OK |
+
+**Pyramide corrigée** :
+
+| Niveau | Outil | Couverture | Nombre cible |
+|--------|-------|------------|--------------|
+| Unitaire | Bun test | validation, bornes, chevauchements | 50 |
+| Contrat | Node test + faux relais | API, journal, rollback, relecture | 25 |
+| Intégration | Node test + classeur réel | Régénération BAT files, 288 murs, 748 accrochages | 10 |
+| Interface | CDP / capture | élévation, glisser, bouton Publier | 10 |
+| Visuel | gate + capture | enduit, position dans la visite | 8 |
+| Performance | chrono + Lighthouse | temps de chargement, latence API | 4 |
+
+### 5.2 Tests d'acceptation manquants
+
+Ajouter ces tests **obligatoires** :
+
+| # | Scénario | Attendu |
+|---|----------|---------|
+| **B1** | Publier après un déplacement | La visite montre la nouvelle position en < 10 min |
+| **B2** | Publier après modification de mur | La visite montre le nouvel enduit en < 10 min |
+| **B3** | Vérifier la régénération des BAT files | 288 murs et 748 accrochages générés |
+| **B4** | Retour arrière (annuler) | Position précédente restaurée dans la visite |
+| **B5** | Conflit de révision | 409 retourné, aucune écriture |
+
+---
+
+---
+---
+## 6. Indicateurs
+
+### 6.1 À garder (corrigés si nécessaire)
+
+| Indicateur | Seuil | Mesure | Commentaire |
+|------------|-------|--------|-------------|
+| Temps pour déplacer une œuvre | ≤ 30 s | chrono, 5 essais | **OK** |
+| Temps pour modifier un mur | ≤ 2 min | chrono, 5 essais | **OK** |
+| Appliquer un modèle | ≤ 2 clics | observation | **OK** |
+| Propriétaire autonome | 3/3 gestes | test réel | **OK** |
+| Effet visible dans la visite | ≤ 10 min | horodatage | **OK, mais doit inclure la régénération BAT** |
+| Régression visuelle | 0 | gate + revue | **OK** |
+
+### 6.2 À corriger
+
+| Indicateur | Problème | Correction |
+|------------|----------|------------|
+| Écart plan / géométrie | « documenté » | **Supprimer** — l'écart doit être **résolu** (5 murs à expliquer) ou **corrigé** |
+| Murs valides | 288/288 | **Corriger à 293/293** (ou documenter les 5 murs supplémentaires) |
+| Accrochages valides | 748/748 | **Corriger à 802/802** (ou documenter les 54 accrochages supplémentaires) |
+
+### 6.3 À ajouter
+
+| Indicateur | Seuil | Mesure |
+|------------|-------|--------|
+| **BAT files générés** | 4/4 (BAT-001 à 004) | Vérification après publication |
+| **Parité v95** | 100 % des champs | Comparaison des schémas |
+| **Temps de régénération** | ≤ 2 min | Chrono du script `export-visite-bat.mjs` |
+| **Taux de succès de publication** | 100 % | 50 tests de bout en bout |
+
+---
+
+---
+---
+## 7. Conseils de pro
+
+### 7.1 Ce que je conduirais différemment
+
+1. **Inverser l'ordre des priorités** :
+   - **D'abord** : Résoudre le problème de synchronisation (générateur BAT + bouton Publier)
+   - **Ensuite** : Étendre le périmètre d'écriture
+   - **Enfin** : Les interfaces (repositionnement, studio)
+
+2. **Refuser de livrer sans preuve de bout en bout** :
+   - Chaque fonction doit avoir une **capture avant/après dans la visite 3D**
+   - Le propriétaire doit voir **physiquement** le changement
+
+3. **Centraliser la logique métier** :
+   - Créer un module `validation.mjs` commun entre bêta et v95
+   - Éviter la duplication des bornes et des règles
+
+4. **Documenter l'écart de données avant de coder** :
+   - Expliquer **pourquoi** il y a 5 murs et 54 accrochages de plus dans `plan.json`
+   - Soit les supprimer, soit les justifier (archives, doublons, etc.)
+
+5. **Livrer incrémentalement, mais avec des livrables complets** :
+   - Phase 1 : Générateur BAT + repositionnement (positions x/y) → **visible en visite**
+   - Phase 2 : Studio des murs (lot 1) → **visible en visite**
+   - Phase 3 : Bibliothèque (catalogue + modèles) → **visible en visite**
+
+---
+
+### 7.2 Ce que je refuserais de faire
+
+1. **Livrer une fonction sans régénération BAT** : C'est du travail inutile.
+2. **Écrire dans les colonnes historiques du propriétaire** : Risque de casser la v95.
+3. **Livrer le studio complet (portes + jonctions) en phase 1** : Trop complexe, trop risqué.
+4. **Accepter un delta runtime comme solution** : Complexité inutile, la régénération est plus simple et plus sûre.
+5. **Livrer sans tests de relecture après écriture** : Risque de corruption silencieuse.
+
+---
+
+---
+---
+## 8. Décisions propriétaire
+
+Reprenons les 10 décisions de `06-QUESTIONS-DECISIONS.md`, avec **ma recommandation corrigée** et le **coût concret pour le propriétaire**.
+
+| # | Décision | Recommandation originale | Ma recommandation | Coût si refus |
+|---|----------|--------------------------|-------------------|---------------|
+| **D1** | Périmètre d'écriture | Oui, colonnes dédiées | **Oui, mais APRES P-1** | 100 % du chantier bloqué |
+| **D2** | Publication | Bouton Publier | **Bouton Publier + générateur BAT** | Edits invisibles, propriétaire frustré |
+| **D3** | Créer des murs | Plus tard | **Modifier seulement** (288 existants) | Risque de corruption géométrique |
+| **D4** | Redimensionner | Plus tard | **Déplacer seulement** (x,y) | Complexité inutile, risque d'erreur |
+| **D5** | Portes et jonctions | Affichage seul | **Affichage + contrôle de collision** | Œuvre dans une porte = visite cassée |
+| **D6** | Modèles | Dérivés | **Dérivés d'abord, curatés après** | Doublon de travail, risque d'incohérence |
+| **D7** | Qui peut éditer ? | Un seul | **Un seul (avec hash de révision)** | Conflits non détectés = données corrompues |
+| **D8** | Rythme | 1 fonction/semaine | **1 fonction/semaine, mais avec P-1 en première semaine** | Livraisons partielles invisibles |
+| **D9** | Preuve attendue | Capture avant/après | **Capture avant/après + chiffre** | Propriétaire ne croit pas que ça marche |
+| **D10** | Tests préexistants | Plus tard | **Ne pas bloquer, mais ne pas casser** | Régression possible |
+
+**Décision critique supplémentaire** :
+- **D0** : **Autoriser la création du générateur BAT** (P-1) avant toute autre décision. **Sans cela, NO-GO absolu**.
+
+---
+
+---
+---
+## 9. Questions pour OpenCode
+
+Ces points techniques doivent être **tranchés avant de coder** :
+
+### 9.1 Architecture
+
+| # | Question | Option A | Option B | Ma recommandation |
+|---|----------|----------|----------|-------------------|
+| **Q1** | Où stocker les colonnes dédiées `-Txt-` ? | Nouvelle feuille | Mêmes feuilles, nouvelles colonnes | **Option B** (plus simple, pas de jointure) |
+| **Q2** | Comment gérer la révision ? | Hash `rev` par ligne (comme v95) | Comparaison champ par champ (`expectedX`, `expectedY`) | **Hash `rev`** (plus robuste, couvre tous les champs) |
+| **Q3** | Comment générer les BAT files ? | Script Node.js + MCP Sheets | Script Python + API Google Sheets | **Node.js + MCP** (cohérent avec l'existant) |
+| **Q4** | Où stocker le générateur ? | Dans `site/scripts/` | Dans un Worker Cloudflare | **`site/scripts/`** (plus simple à maintenir) |
+| **Q5** | Comment déclencher la régénération ? | Bouton dans l'admin | Hook GitHub après écriture | **Bouton dans l'admin** (contrôle humain) |
+
+### 9.2 Données
+
+| # | Question | Réponse attendue |
+|---|----------|------------------|
+| **Q6** | Pourquoi 293 murs dans `plan.json` vs 288 dans les BAT files ? | À documenter avant P-1 |
+| **Q7** | Pourquoi 802 accrochages dans `plan.json` vs 748 dans les BAT files ? | À documenter avant P-1 |
+| **Q8** | Les 5 murs supplémentaires sont-ils des archives ou des doublons ? | **Archives** (à vérifier) |
+| **Q9** | Les 54 accrochages supplémentaires sont-ils des inactifs ou des erreurs ? | **Inactifs ou doublons** (à vérifier) |
+| **Q10** | Faut-il aligner `plan.json` sur les BAT files avant de commencer ? | **Oui** (nettoyer les données avant) |
+
+### 9.3 Sécurité
+
+| # | Question | Réponse attendue |
+|---|----------|------------------|
+| **Q11** | Comment éviter qu'un script malveillant ne supprime des données ? | **Aucune suppression, archivage uniquement** (déjà en place) |
+| **Q12** | Comment éviter les écritures dans les colonnes `-Fx-` ? | **Interdire les préfixes `=`, `+`, `-`, `@`** (déjà en place pour les œuvres) |
+| **Q13** | Comment gérer les quotas Google Sheets ? | **Limiter à 1 écriture par ligne, 4 cellules max** |
+| **Q14** | Comment prouver qu'une écriture a réussi ? | **Relecture après écriture + journal** (déjà en place) |
+
+---
+
+---
+---
+## 10. Synthèse d'une page pour le propriétaire
+
+---
+
+### 🔴 **Ce qui ne marche pas aujourd'hui**
+
+Vos modifications dans l'administration **ne s'affichent pas dans la visite 3D**. Pourquoi ? Parce que les données de la visite sont figées dans des fichiers (`BAT-001…004.json`) qui datent du 1er décembre. Même si vous déplacez une œuvre d'un mur à un autre, ce changement reste invisible pour vos visiteurs.
+
+C'est un problème **bloquant**. Sans réparation, tout le chantier d'administration sera inutile.
+
+---
+
+### 🟡 **Ce qui existe déjà et qu'il faut préserver**
+
+- Vous pouvez **déplacer une œuvre d'un mur à un autre** (mais ce déplacement n'apparaît pas dans la visite).
+- Vous pouvez **archiver ou réactiver un mur** (mais ce changement n'apparaît pas dans la visite).
+- Le classeur Google reste **la seule source de vérité** (c'est bien).
+- Aucune donnée n'est **jamais supprimée** (c'est bien).
+
+---
+### 🟢 **Ce que je recommande**
+
+**Étape 1 (obligatoire, 2 jours) :**
+Créer un outil qui **régénère automatiquement** les fichiers de la visite à partir du classeur. Cela signifie :
+- Un bouton « Publier la visite » dans votre administration.
+- Après avoir modifié quelque chose, vous cliquez sur ce bouton.
+- La visite se met à jour en moins de 10 minutes.
+
+**Étape 2 (1 semaine) :**
+- **Déplacer une œuvre sur son mur** (gauche/droite, haut/bas) avec un écran visuel.
+- **Changer l'enduit ou la cimaise d'un mur**.
+
+**Étape 3 (1 semaine) :**
+- **Catalogue des finitions** (voir les 11 couleurs disponibles).
+- **Modèles de murs** (appliquer une configuration existante à un mur).
+
+---
+### 📊 **Coût et délai**
+
+- **14 jours** pour tout livrer (contre 12 estimés).
+- **0 €** (pas de service payant, pas de migration).
+- **Risque zéro** sur les données existantes (on archive, on ne supprime pas).
+
+---
+### ⚠️ **Ce que vous devez décider maintenant**
+
+1. **Acceptez-vous que je crée l'outil de régénération des fichiers de visite ?** → **Oui recommandé** (sinon, rien ne marchera).
+2. **Acceptez-vous que j'ajoute des colonnes dédiées dans le classeur pour les positions des œuvres ?** → **Oui recommandé** (sinon, on ne peut pas déplacer une œuvre sur son mur).
+3. **Acceptez-vous que je corrige les données pour aligner le plan et la visite ?** → **Oui recommandé** (5 murs et 54 accrochages en trop à expliquer ou supprimer).
+
+---
+### 🎯 **Ce que vous obtiendrez à la fin**
+
+- **Déplacer une œuvre** : glissez-la sur son mur, cliquez sur « Publier », elle apparaît à sa nouvelle place dans la visite.
+- **Changer un enduit** : sélectionnez une finition, cliquez sur « Publier », le mur change de couleur dans la visite.
+- **Appliquer un modèle** : choisissez un mur type, appliquez-le à un autre mur, publiez.
+
+**Tout sera visible par vos visiteurs en moins de 10 minutes.**
+
+---
+### 🚨 **La décision à prendre aujourd'hui**
+
+**Autorisez-moi à créer l'outil de régénération des fichiers de visite (P-1) avant toute autre chose.**
+
+- Si **oui** : le chantier peut démarrer, vous aurez un premier résultat visible en 2 jours.
+- Si **non** : le chantier est bloqué, vos modifications resteront invisibles.

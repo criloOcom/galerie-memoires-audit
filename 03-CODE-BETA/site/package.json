@@ -1,0 +1,22 @@
+{
+  "name": "galerie-memoires-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/split-image-catalog.mjs && astro build",
+    "preview": "astro preview",
+    "export:catalog": "node ../scripts/export-catalog.mjs",
+    "publish": "npm run export:catalog && npm run build && wrangler deploy",
+    "deploy": "wrangler deploy",
+    "test:parite": "node --test tests/parite-decor.test.mjs",
+    "test": "bun test tests/perspective-warp.test.mjs && node --test tests/parite-decor.test.mjs"
+  },
+  "dependencies": {
+    "astro": "^6.0.0",
+    "heic2any": "^0.0.4",
+    "three": "^0.187.0",
+    "utif": "^3.1.0"
+  }
+}

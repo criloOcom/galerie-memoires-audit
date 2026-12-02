@@ -1,0 +1,342 @@
+{
+  "counts": {
+    "bat001": {
+      "pieces": 42,
+      "murs": 168,
+      "accrochages": 622,
+      "volumes": 817,
+      "jonctions": 55,
+      "enduits": 11,
+      "cadres": 6
+    },
+    "plan": {
+      "batiments": 4,
+      "pieces": 72,
+      "murs": 293,
+      "accrochages": 802,
+      "volumes": 908,
+      "jonctions": 90
+    }
+  },
+  "pieces": [
+    {
+      "solHex": "#D6C99E",
+      "categorie": "Accueil & Maîtres Contemporains",
+      "ordre": 1,
+      "largeur": 1200,
+      "plintheHex": "#9E7D42",
+      "batimentId": "BAT-001",
+      "description": "Parvis intérieur MÉMOIRES sous verrière, sélection inaugurale.",
+      "nom": "Hall d’entrée MÉMOIRES",
+      "posX": 0,
+      "posZ": 0,
+      "profondeur": 1000,
+      "ethnies": "",
+      "entree": true,
+      "id": "SAL-001",
+      "verriere": true,
+      "hauteur": 330,
+      "enduitScenographique": "blanc-mat"
+    },
+    {
+      "solHex": "#C8B084",
+      "categorie": "Maîtres Contemporains",
+      "largeur": 1200,
+      "ordre": 2,
+      "batimentId": "BAT-001",
+      "plintheHex": "#3C4A3E",
+      "description": "Murs Carrade, Hamilton James et maîtres contemporains.",
+      "nom": "Salle des Maîtres Contemporains",
+      "posX": 840,
+      "posZ": -1020,
+      "profondeur": 1000,
+      "ethnies": "",
+      "entree": false,
+      "id": "SAL-002",
+      "verriere": true,
+      "hauteur": 320,
+      "enduitScenographique": "vert-empire"
+    }
+  ],
+  "murs": [
+    {
+      "rev": "ea3d6ca89ab6b1ec",
+      "orientation": "north",
+      "cimaise": 158,
+      "arche": 260,
+      "role": "jonction",
+      "ordre": 11,
+      "largeur": 1200,
+      "texture": "",
+      "batimentId": "BAT-001",
+      "emplacements": 18,
+      "nom": "Paroi Nord · Maîtres Contemporains",
+      "pieceId": "SAL-001",
+      "enduit": "blanc-mat",
+      "salle": "Hall d’entrée MÉMOIRES",
+      "rendu": "dessin",
+      "id": "MUR-0005",
+      "enduitScenographique": "blanc-mat",
+      "hauteur": 330
+    },
+    {
+      "orientation": "east",
+      "cimaise": 158,
+      "rev": "5159dba80da9de79",
+      "role": "jonction",
+      "arche": 220,
+      "ordre": 12,
+      "largeur": 1000,
+      "texture": "",
+      "batimentId": "BAT-001",
+      "emplacements": 18,
+      "pieceId": "SAL-001",
+      "nom": "Paroi Est · Vers Huiles",
+      "enduit": "blanc-mat",
+      "salle": "Hall d’entrée MÉMOIRES",
+      "rendu": "dessin",
+      "id": "MUR-0006",
+      "hauteur": 330,
+      "enduitScenographique": "blanc-mat"
+    }
+  ],
+  "accrochages": [
+    {
+      "emplacement": 1,
+      "largeur": 57,
+      "x": 65,
+      "cadre": "ocre-galerie",
+      "y": 158,
+      "oeuvre": "1631401983157174085",
+      "id": "ACC-0033",
+      "mur": "MUR-0010",
+      "hauteur": 38
+    },
+    {
+      "emplacement": 2,
+      "largeur": 56,
+      "x": 143,
+      "y": 158,
+      "cadre": "ocre-galerie",
+      "oeuvre": "5721584888172441592",
+      "mur": "MUR-0010",
+      "id": "ACC-0034",
+      "hauteur": 38
+    }
+  ],
+  "volumes": [
+    {
+      "hauteurCm": 75,
+      "urlPng": "https://galerie-memoires-volumes.pages.dev/8223699016534847433.png",
+      "titre": "Autel Dogon H 75 cm, ancienne collection Gabriel Sala",
+      "artiste": "DOGON",
+      "batimentId": "BAT-001",
+      "type": "statue",
+      "pieceId": "SAL-034",
+      "mode": "vitrine",
+      "posX": -500,
+      "posZ": -400,
+      "murOrient": "",
+      "oeuvreId": "8223699016534847433",
+      "id": "VOL-0001",
+      "uCm": 0
+    },
+    {
+      "hauteurCm": 32,
+      "urlPng": "https://galerie-memoires-volumes.pages.dev/986423406039164402.png",
+      "titre": "Poisson Bozo H 10 cm   L 33 cm",
+      "artiste": "BOZO",
+      "batimentId": "BAT-001",
+      "type": "statue",
+      "pieceId": "SAL-034",
+      "posX": -400,
+      "mode": "vitrine",
+      "posZ": -400,
+      "oeuvreId": "986423406039164402",
+      "murOrient": "",
+      "id": "VOL-0002",
+      "uCm": 0
+    }
+  ],
+  "jonctions": [
+    {
+      "murA": "MUR-0005",
+      "largeur": 260,
+      "decalage": -1,
+      "libelle": "Maîtres Contemporains",
+      "batimentId": "BAT-001",
+      "id": "JON-0001",
+      "murB": "MUR-0011",
+      "type": "baie-ouverte",
+      "hauteur": 250
+    },
+    {
+      "murA": "MUR-0006",
+      "largeur": 220,
+      "decalage": -1,
+      "libelle": "Peintures à l’huile",
+      "batimentId": "BAT-001",
+      "murB": "MUR-0017",
+      "id": "JON-0002",
+      "type": "arche",
+      "hauteur": 240
+    }
+  ],
+  "cadres": [
+    {
+      "nom": "Ocre galerie",
+      "hex": "#B8985D",
+      "id": "ocre-galerie"
+    },
+    {
+      "nom": "Noir galerie",
+      "hex": "#1c1917",
+      "id": "noir-galerie"
+    },
+    {
+      "nom": "Noyer foncé",
+      "hex": "#3b2618",
+      "id": "noyer-fonce"
+    },
+    {
+      "nom": "Chêne clair",
+      "hex": "#b88b58",
+      "id": "chene-clair"
+    },
+    {
+      "nom": "Laiton doré",
+      "hex": "#b58d46",
+      "id": "laiton-dore"
+    },
+    {
+      "nom": "Blanc mat",
+      "hex": "#f1f5f9",
+      "id": "blanc-mat"
+    }
+  ],
+  "enduits": [
+    {
+      "teinte": "#ffffff",
+      "photo": true,
+      "description": "Enduit contemporain lumineux à très faible brillance",
+      "hex": "#F4F2EB",
+      "id": "blanc-mat",
+      "court": "Blanc mat",
+      "nom": "Blanc mat galerie"
+    },
+    {
+      "teinte": "#ffffff",
+      "photo": true,
+      "description": "Plâtre minéral chaud façon atelier parisien",
+      "hex": "#DDD4C4",
+      "id": "platre-ivoire",
+      "court": "Plâtre ivoire",
+      "nom": "Plâtre ivoire"
+    },
+    {
+      "teinte": "#ffffff",
+      "photo": true,
+      "description": "Pigment latérite profond mettant en valeur les couleurs chaudes",
+      "hex": "#9B4D32",
+      "id": "ocre-terracotta",
+      "court": "Ocre terre",
+      "nom": "Ocre terre cuite"
+    },
+    {
+      "teinte": "#243247",
+      "description": "Velours minéral sombre idéal pour les toiles contemporaines",
+      "photo": true,
+      "hex": "#1D2939",
+      "id": "bleu-nuit",
+      "court": "Bleu nuit",
+      "nom": "Bleu nuit feutré"
+    },
+    {
+      "teinte": "#d9cfba",
+      "description": "Appareillage pierre douce à grain minéral subtil",
+      "photo": true,
+      "hex": "#C8BFA9",
+      "id": "pierre-calcaire",
+      "court": "Calcaire",
+      "nom": "Pierre calcaire"
+    },
+    {
+      "teinte": "#ffffff",
+      "description": "Béton lissé à la truelle, grain fin et mat",
+      "photo": true,
+      "hex": "#B9B4AA",
+      "id": "beton-cire",
+      "court": "Béton ciré",
+      "nom": "Béton ciré"
+    },
+    {
+      "teinte": "#2e483e",
+      "photo": true,
+      "description": "Vert cèdre profond des salons de peinture classique.",
+      "hex": "#263D34",
+      "id": "vert-empire",
+      "court": "Vert Empire",
+      "nom": "Vert Empire"
+    },
+    {
+      "teinte": "#5c2a30",
+      "photo": true,
+      "description": "Velours cramoisi des galeries de portraits et maîtres.",
+      "hex": "#4E2227",
+      "id": "bordeaux-musee",
+      "court": "Bordeaux Musée",
+      "nom": "Bordeaux Musée"
+    },
+    {
+      "teinte": "#2b2e33",
+      "description": "Écrin nocturne anthracite inspiré du Musée des Confluences.",
+      "photo": true,
+      "hex": "#232528",
+      "id": "charbon-confluences",
+      "court": "Charbon",
+      "nom": "Charbon Confluences"
+    },
+    {
+      "teinte": "#693a27",
+      "photo": true,
+      "description": "Terre minérale chaude pour la statuaire et les masques.",
+      "hex": "#5A3120",
+      "id": "sienne-confluences",
+      "court": "Sienne",
+      "nom": "Terre de Sienne brûlée"
+    },
+    {
+      "teinte": "#2c221c",
+      "photo": true,
+      "description": "Écrin brun tabac feutré inspiré de l’exposition Moroni aux Gallerie d’Italia de Milan.",
+      "hex": "#241C17",
+      "id": "tabac-moroni",
+      "court": "Tabac Moroni",
+      "nom": "Tabac Clair-Obscur (Moroni)"
+    }
+  ],
+  "plan_first_mur": [
+    {
+      "id": "MUR-0001",
+      "nom": "Mur Dogon",
+      "orientation": "north",
+      "emplacements": 6,
+      "ordre": 1,
+      "pieceId": "",
+      "batimentId": "BAT-001",
+      "role": "archive",
+      "actif": false,
+      "row": 6
+    }
+  ],
+  "plan_first_accrochage": [
+    {
+      "id": "ACC-0001",
+      "murId": "MUR-0001",
+      "oeuvreId": "8969413013847665158",
+      "emplacement": "1",
+      "actif": false,
+      "row": 6
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+#65 feat(#47): tenus et vides G.Sheets — bandeau conservé, pas de CGV (reprise)

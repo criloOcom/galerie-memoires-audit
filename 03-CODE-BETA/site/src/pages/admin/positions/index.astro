@@ -1,0 +1,531 @@
+---
+/**
+ * Positions & murs (bêta) — élévation d'un mur, déplacement d'une œuvre,
+ * réglage de la géométrie et de la finition. Écrit uniquement dans les
+ * colonnes dédiées BET1* ; les colonnes historiques restent intactes.
+ */
+const title = 'Positions & murs — Galerie Mémoires';
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title}</title>
+    <style>
+      :root {
+        --bg: #f4f1ec;
+        --surface: #fff;
+        --ink: #1e1d1b;
+        --muted: #6b645c;
+        --line: #ddd5ca;
+        --bronze: #7c5c3e;
+        --green: #1f6e43;
+        --red: #9e382b;
+        --red-bg: #fbe9e6;
+        --wall: #f7f4ee;
+        --shadow: rgba(30, 29, 27, 0.08);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        font-size: 14px;
+      }
+      a { color: var(--bronze); }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 20px;
+        background: #1e1d1b;
+        color: #f4f1ec;
+      }
+      .top h1 { margin: 0; font-family: Georgia, serif; font-size: 1.1rem; font-weight: 600; }
+      .top a { color: #e8dcc8; text-decoration: none; font-size: 0.85rem; }
+      .wrap { padding: 18px 20px 40px; max-width: 1500px; margin: 0 auto; }
+      .grid {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr) 300px;
+        gap: 16px;
+        align-items: start;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        box-shadow: 0 2px 8px var(--shadow);
+        padding: 14px;
+      }
+      .card h2 { margin: 0 0 10px; font-family: Georgia, serif; font-size: 0.98rem; }
+      label { display: block; font-size: 0.78rem; color: var(--muted); margin: 8px 0 3px; }
+      select, input {
+        width: 100%;
+        padding: 7px 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: 1px solid var(--ink);
+        background: var(--ink);
+        color: #fff;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn--ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+      .btn--small { padding: 4px 8px; font-size: 0.78rem; }
+      .row { display: flex; gap: 8px; }
+      .row > * { flex: 1; }
+      .wall-frame {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #ece7df;
+        padding: 10px;
+      }
+      svg { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+      .hint { color: var(--muted); font-size: 0.78rem; margin: 8px 0 0; line-height: 1.4; }
+      .banner {
+        margin: 0 0 12px;
+        padding: 9px 12px;
+        border-radius: 6px;
+        background: var(--red-bg);
+        color: var(--red);
+        display: none;
+      }
+      .banner.is-on { display: block; }
+      .ok {
+        margin: 8px 0 0;
+        color: var(--green);
+        font-size: 0.8rem;
+        min-height: 1.2em;
+      }
+      .list { display: grid; gap: 4px; margin-top: 8px; }
+      .list button {
+        text-align: left;
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 6px;
+        padding: 6px 8px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .list button.is-on { border-color: var(--bronze); background: #f8f1e6; }
+      .meta { color: var(--muted); font-size: 0.75rem; }
+      .badge { display: inline-block; padding: 1px 6px; border-radius: 999px; background: #eee8de; font-size: 0.7rem; }
+      .art-line { display: flex; justify-content: space-between; gap: 8px; font-size: 0.78rem; }
+      .art-line + .art-line { margin-top: 4px; }
+      @media (max-width: 980px) {
+        .grid { grid-template-columns: 1fr; }
+        .top { align-items: flex-start; flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <h1>Positions &amp; murs</h1>
+      <a href="/admin/salles/">← Retour aux salles</a>
+    </header>
+
+    <main class="wrap">
+      <p id="banner" class="banner" role="alert"></p>
+      <div class="grid">
+        <section class="card">
+          <h2>Mur</h2>
+          <label for="bat">Bâtiment</label>
+          <select id="bat"></select>
+          <label for="pie">Pièce</label>
+          <select id="pie"></select>
+          <label for="mur">Mur</label>
+          <select id="mur"></select>
+          <p class="hint">
+            Les positions sont enregistrées dans les colonnes dédiées <strong>BET1X</strong> et
+            <strong>BET1Y</strong>. Les colonnes historiques ne sont jamais modifiées.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2 id="elevation-title">Élévation</h2>
+          <div class="wall-frame">
+            <svg id="elevation" viewBox="0 0 1200 330" role="img" aria-label="Élévation du mur"></svg>
+          </div>
+          <p class="hint">
+            Glissez un tableau pour le déplacer. Les cotes sont en centimètres, depuis le coin
+            gauche du mur et depuis le sol. La ligne pointillée est la cimaise.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2 id="panel-title">Œuvre</h2>
+          <div id="art-panel">
+            <p class="meta">Sélectionnez un tableau sur le mur.</p>
+          </div>
+
+          <h2 style="margin-top:18px">Le mur</h2>
+          <div class="row">
+            <div><label for="mur-largeur">Largeur (cm)</label><input id="mur-largeur" type="number" min="200" max="3000" step="1" /></div>
+            <div><label for="mur-hauteur">Hauteur (cm)</label><input id="mur-hauteur" type="number" min="200" max="600" step="1" /></div>
+          </div>
+          <div class="row">
+            <div><label for="mur-cimaise">Cimaise (cm)</label><input id="mur-cimaise" type="number" min="80" max="260" step="1" /></div>
+            <div><label for="mur-arche">Arche (cm)</label><input id="mur-arche" type="number" min="0" max="2000" step="1" /></div>
+          </div>
+          <label for="mur-enduit">Enduit</label>
+          <select id="mur-enduit"></select>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="save-mur" type="button">Enregistrer le mur</button>
+          </div>
+          <p id="mur-status" class="ok" role="status"></p>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const API = '/api/admin/salles';
+      const ENDUITS = [
+        'blanc-mat', 'platre-ivoire', 'ocre-terracotta', 'bleu-nuit', 'pierre-calcaire',
+        'beton-cire', 'vert-empire', 'bordeaux-musee', 'charbon-confluences',
+        'sienne-confluences', 'tabac-moroni'
+      ];
+      const $ = (id) => document.getElementById(id);
+      let plan = null;
+      let selBat = '';
+      let selPie = '';
+      let selMur = '';
+      let selAcc = '';
+      let drag = null;
+      let dirty = false;
+
+      const esc = (v) =>
+        String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      function adminHeaders() {
+        const headers = new Headers({ accept: 'application/json' });
+        const code = sessionStorage.getItem('gm_admin_token') || sessionStorage.getItem('gm-admin-code') || '';
+        if (code) headers.set('X-Admin-Code', code);
+        if (headers.get('X-Admin-Code') === null && document.cookie) headers.set('X-Requested-With', 'fetch');
+        return headers;
+      }
+
+      function banner(message) {
+        const el = $('banner');
+        el.textContent = message || '';
+        el.classList.toggle('is-on', Boolean(message));
+      }
+
+      const piecesOf = (bat) => (plan?.pieces || []).filter((p) => p.batimentId === bat && p.actif);
+      const mursOf = (pie) => (plan?.murs || []).filter((m) => m.pieceId === pie && m.actif);
+      const accsOf = (mur) => (plan?.accrochages || []).filter((a) => a.murId === mur && a.actif);
+      const murActuel = () => (plan?.murs || []).find((m) => m.id === selMur) || null;
+      const accActuel = () => accsOf(selMur).find((a) => a.id === selAcc) || null;
+
+      function fillSelect(el, items, value, label) {
+        el.innerHTML = items.map((item) => `<option value="${esc(item.id)}"${item.id === value ? ' selected' : ''}>${esc(label(item))}</option>`).join('');
+      }
+
+      function syncSelectors() {
+        fillSelect($('bat'), (plan?.batiments || []).filter((b) => b.actif), selBat, (b) => `${b.nom} · ${b.id}`);
+        fillSelect($('pie'), piecesOf(selBat), selPie, (p) => `${p.nom} · ${p.id}`);
+        fillSelect($('mur'), mursOf(selPie), selMur, (m) => `${m.nom} · ${m.largeur || '?'} cm`);
+        $('bat').value = selBat;
+        $('pie').value = selPie;
+        $('mur').value = selMur;
+      }
+
+      function renderWallForm() {
+        const mur = murActuel();
+        if (!mur) return;
+        $('mur-largeur').value = mur.largeur ?? '';
+        $('mur-hauteur').value = mur.hauteur ?? '';
+        $('mur-cimaise').value = mur.cimaise ?? '';
+        $('mur-arche').value = mur.arche ?? 0;
+        $('mur-enduit').innerHTML = ENDUITS.map((id) => `<option value="${id}"${id === mur.enduit ? ' selected' : ''}>${id}</option>`).join('');
+        $('elevation-title').textContent = `${mur.nom || mur.id} · ${mur.largeur || '?'} × ${mur.hauteur || '?'} cm`;
+      }
+
+      function renderElevation() {
+        const mur = murActuel();
+        const svg = $('elevation');
+        if (!mur) {
+          svg.innerHTML = '';
+          return;
+        }
+        const W = Number(mur.largeur) || 1200;
+        const H = Number(mur.hauteur) || 330;
+        const cimaise = Number(mur.cimaise) || 158;
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        const accs = accsOf(mur.id);
+        const parts = [
+          `<rect x="0" y="0" width="${W}" height="${H}" fill="#f7f4ee" stroke="#c9bfb1" stroke-width="2"/>`,
+          `<rect x="0" y="${H - 12}" width="${W}" height="12" fill="#6f6a63"/>`,
+          `<line x1="0" y1="${H - cimaise}" x2="${W}" y2="${H - cimaise}" stroke="#b8985d" stroke-width="2" stroke-dasharray="10 8" opacity="0.75"/>`,
+          `<text x="8" y="${H - cimaise - 8}" fill="#8a7a63" font-size="14">cimaise ${cimaise} cm</text>`
+        ];
+        if (Number(mur.arche) > 0) {
+          const arche = Number(mur.arche);
+          const x = Math.max(0, W / 2 - arche / 2);
+          parts.push(`<rect x="${x}" y="0" width="${arche}" height="${Math.min(H, 260)}" fill="#e6dfd4" stroke="#c9bfb1" stroke-width="2"/>`);
+          parts.push(`<text x="${x + 8}" y="24" fill="#8a7a63" font-size="14">arche ${arche} cm</text>`);
+        }
+        for (const a of accs) {
+          const aw = Number(a.largeur) || 50;
+          const ah = Number(a.hauteur) || 40;
+          const ax = Number(a.x) || 0;
+          const ay = Number(a.y) || 160;
+          const top = H - ay - ah / 2;
+          const selected = a.id === selAcc;
+          parts.push(
+            `<g data-acc="${esc(a.id)}" style="cursor:grab">` +
+              `<rect x="${ax}" y="${top}" width="${aw}" height="${ah}" fill="${selected ? '#d9b26a' : '#2b2118'}" stroke="${selected ? '#7c5c3e' : '#1a1410'}" stroke-width="${selected ? 3 : 1.5}" opacity="${selected ? 0.96 : 0.88}"/>` +
+              `<text x="${ax + aw / 2}" y="${top - 6}" text-anchor="middle" fill="#5f554a" font-size="12">${esc((a.titre || a.oeuvreId || '').slice(0, 28))}</text>` +
+            `</g>`
+          );
+        }
+        svg.innerHTML = parts.join('');
+        svg.querySelectorAll('[data-acc]').forEach((g) => {
+          g.addEventListener('pointerdown', (event) => startDrag(event, g.getAttribute('data-acc')));
+        });
+      }
+
+      function renderPanel() {
+        const a = accActuel();
+        const panel = $('art-panel');
+        if (!a) {
+          panel.innerHTML = '<p class="meta">Sélectionnez un tableau sur le mur.</p>';
+          $('panel-title').textContent = 'Œuvre';
+          return;
+        }
+        $('panel-title').textContent = a.titre || a.oeuvreId || 'Œuvre';
+        panel.innerHTML =
+          `<p class="meta">${esc(a.oeuvreId)} · ${esc(a.largeur)} × ${esc(a.hauteur)} cm</p>` +
+          `<div class="row"><div><label for="acc-x">X (cm)</label><input id="acc-x" type="number" step="1" value="${Number(a.x) || 0}"></div>` +
+          `<div><label for="acc-y">Y (cm)</label><input id="acc-y" type="number" step="1" value="${Number(a.y) || 0}"></div></div>` +
+          `<div class="row" style="margin-top:10px"><button class="btn" id="save-pos" type="button">Enregistrer la position</button></div>` +
+          `<div class="row" style="margin-top:6px"><button class="btn btn--ghost btn--small" id="reset-pos" type="button">Revenir à la position d’origine</button></div>` +
+          `<p id="pos-status" class="ok" role="status"></p>`;
+        $('save-pos').addEventListener('click', savePosition);
+        $('reset-pos').addEventListener('click', resetPosition);
+      }
+
+      function renderAll() {
+        syncSelectors();
+        renderWallForm();
+        renderElevation();
+        renderPanel();
+      }
+
+      function startDrag(event, accId) {
+        event.preventDefault();
+        selAcc = accId;
+        renderElevation();
+        renderPanel();
+        const a = accActuel();
+        if (!a) return;
+        const svg = $('elevation');
+        svg.setPointerCapture?.(event.pointerId);
+        drag = {
+          id: accId,
+          pointerId: event.pointerId,
+          clientX: event.clientX,
+          clientY: event.clientY,
+          x0: Number(a.x) || 0,
+          y0: Number(a.y) || 0,
+          W: Number(murActuel()?.largeur) || 1200,
+          H: Number(murActuel()?.hauteur) || 330,
+          rect: svg.getBoundingClientRect()
+        };
+        dirty = false;
+        svg.addEventListener('pointermove', onDrag);
+        svg.addEventListener('pointerup', endDrag);
+        svg.addEventListener('pointercancel', endDrag);
+      }
+
+      function onDrag(event) {
+        if (!drag) return;
+        const a = accActuel();
+        if (!a) return;
+        const factor = drag.W / Math.max(1, drag.rect.width);
+        const dx = (event.clientX - drag.clientX) * factor;
+        const dy = (event.clientY - drag.clientY) * factor;
+        const aw = Number(a.largeur) || 50;
+        const ah = Number(a.hauteur) || 40;
+        const maxX = Math.max(0, drag.W - aw);
+        const minY = ah / 2 + 40;
+        const maxY = drag.H - 10 - ah / 2;
+        a.x = Math.max(0, Math.min(maxX, Math.round(drag.x0 + dx)));
+        a.y = Math.max(minY, Math.min(maxY, Math.round(drag.y0 - dy)));
+        dirty = true;
+        renderElevation();
+        const xInput = $('acc-x');
+        const yInput = $('acc-y');
+        if (xInput) xInput.value = a.x;
+        if (yInput) yInput.value = a.y;
+      }
+
+      function endDrag(event) {
+        const svg = $('elevation');
+        svg.releasePointerCapture?.(event.pointerId);
+        svg.removeEventListener('pointermove', onDrag);
+        svg.removeEventListener('pointerup', endDrag);
+        svg.removeEventListener('pointercancel', endDrag);
+        drag = null;
+      }
+
+      async function load() {
+        banner('');
+        const res = await fetch(API, { headers: adminHeaders(), credentials: 'same-origin' });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !body.ok) {
+          banner(body.error || 'Impossible de charger le plan.');
+          return;
+        }
+        plan = body;
+        for (const a of plan.accrochages || []) {
+          a._originX = a.x;
+          a._originY = a.y;
+        }
+        const firstBat = (plan.batiments || []).find((b) => b.actif) || plan.batiments?.[0];
+        selBat = firstBat?.id || '';
+        selPie = piecesOf(selBat)[0]?.id || '';
+        selMur = mursOf(selPie)[0]?.id || '';
+        selAcc = accsOf(selMur)[0]?.id || '';
+        renderAll();
+      }
+
+      async function savePosition() {
+        const a = accActuel();
+        if (!a) return;
+        const x = Number($('acc-x')?.value);
+        const y = Number($('acc-y')?.value);
+        const status = $('pos-status');
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+          if (status) status.textContent = 'Valeurs invalides.';
+          return;
+        }
+        const button = $('save-pos');
+        if (button) button.disabled = true;
+        try {
+          const res = await fetch(`/api/admin/salles/accrochages/${encodeURIComponent(a.id)}`, {
+            method: 'PATCH',
+            headers: { ...Object.fromEntries(adminHeaders()), 'content-type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ x, y, expectedX: a._originX ?? a.x, expectedY: a._originY ?? a.y })
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok || !body.ok) {
+            if (status) status.textContent = body.error || 'Enregistrement refusé.';
+            return;
+          }
+          if (status) status.textContent = body.unchanged ? 'Position inchangée.' : 'Position enregistrée.';
+          await load();
+        } catch {
+          if (status) status.textContent = 'Enregistrement impossible.';
+        } finally {
+          if (button) button.disabled = false;
+        }
+      }
+
+      async function resetPosition() {
+        const a = accActuel();
+        if (!a) return;
+        const status = $('pos-status');
+        try {
+          const res = await fetch(`/api/admin/salles/accrochages/${encodeURIComponent(a.id)}`, {
+            method: 'PATCH',
+            headers: { ...Object.fromEntries(adminHeaders()), 'content-type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ reset: true })
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok || !body.ok) {
+            if (status) status.textContent = body.error || 'Effacement refusé.';
+            return;
+          }
+          if (status) status.textContent = body.unchanged ? 'Déjà à la position d’origine.' : 'Position d’origine restaurée.';
+          await load();
+        } catch {
+          if (status) status.textContent = 'Effacement impossible.';
+        }
+      }
+
+      async function saveMur() {
+        const mur = murActuel();
+        if (!mur) return;
+        const champs = {
+          largeur: Number($('mur-largeur').value),
+          hauteur: Number($('mur-hauteur').value),
+          cimaise: Number($('mur-cimaise').value),
+          arche: Number($('mur-arche').value),
+          enduit: $('mur-enduit').value
+        };
+        const status = $('mur-status');
+        const button = $('save-mur');
+        if (button) button.disabled = true;
+        try {
+          const res = await fetch(`/api/admin/salles/murs/${encodeURIComponent(mur.id)}`, {
+            method: 'PATCH',
+            headers: { ...Object.fromEntries(adminHeaders()), 'content-type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              ...champs,
+              expected: {
+                largeur: mur.largeur,
+                hauteur: mur.hauteur,
+                cimaise: mur.cimaise,
+                arche: mur.arche,
+                enduit: mur.enduit
+              }
+            })
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok || !body.ok) {
+            if (status) status.textContent = body.error || 'Enregistrement refusé.';
+            return;
+          }
+          if (status) status.textContent = body.unchanged ? 'Mur inchangé.' : 'Mur enregistré.';
+          await load();
+        } catch {
+          if (status) status.textContent = 'Enregistrement impossible.';
+        } finally {
+          if (button) button.disabled = false;
+        }
+      }
+
+      $('bat').addEventListener('change', (e) => {
+        selBat = e.target.value;
+        selPie = piecesOf(selBat)[0]?.id || '';
+        selMur = mursOf(selPie)[0]?.id || '';
+        selAcc = accsOf(selMur)[0]?.id || '';
+        renderAll();
+      });
+      $('pie').addEventListener('change', (e) => {
+        selPie = e.target.value;
+        selMur = mursOf(selPie)[0]?.id || '';
+        selAcc = accsOf(selMur)[0]?.id || '';
+        renderAll();
+      });
+      $('mur').addEventListener('change', (e) => {
+        selMur = e.target.value;
+        selAcc = accsOf(selMur)[0]?.id || '';
+        renderAll();
+      });
+      $('save-mur').addEventListener('click', saveMur);
+
+      load();
+    </script>
+  </body>
+</html>

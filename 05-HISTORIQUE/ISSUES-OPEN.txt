@@ -1,0 +1,9 @@
+#101 [GALERIE][AUDIT] Relecture indépendante Vibe — repositionnement, studio, bibliothèque
+#100 [GALERIE][P4] Vignette basse résolution des œuvres (LQIP)
+#99 [GALERIE][P3] Bibliothèque de murs — catalogue et modèles
+#98 [GALERIE][P2] Studio des murs — géométrie et finition
+#97 [GALERIE][P1] Repositionner un tableau le long d'un mur
+#96 [GALERIE][P0] Décision : périmètre d'écriture et publication vers la visite
+#84 [DETTE] 16 tests préexistants en échec — diagnostiquer et corriger
+#61 [INCIDENT GRAVE] Visite 3D (/fr/visite/) : plantage navigateur à l'ouverture (saturation mémoire/GPU)
+#13 [PROJET] Front office et back-office complets — phases 1 à 5, exécution par la flotte
