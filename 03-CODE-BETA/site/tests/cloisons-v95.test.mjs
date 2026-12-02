@@ -296,3 +296,200 @@ function buildBat001Topology() {
   return { rooms, roomsById, doors: validDoors, openingsByRoom };
 }
 
+describe('cloisons v95 — couverture des 4 bâtiments et cycle de chargement réel', () => {
+  const BATS = ['BAT-001', 'BAT-002', 'BAT-003', 'BAT-004'];
+  const EXPECTED = { 'BAT-001': 18, 'BAT-002': 4, 'BAT-003': 2, 'BAT-004': 4 };
+
+  function roomsDe(bat) {
+    const d = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/murs', `${bat}.json`), 'utf8'));
+    const byId = {};
+    for (const p of d.pieces) {
+      const wM = p.largeur / 100, dM = p.profondeur / 100;
+      const xM = (p.posX ?? 0) / 100, zM = (p.posZ ?? 0) / 100;
+      byId[p.id] = {
+        id: p.id, nom: p.nom, xM, zM, wM, dM, hM: (p.hauteur || 330) / 100,
+        minX: xM - wM / 2, maxX: xM + wM / 2, minZ: zM - dM / 2, maxZ: zM + dM / 2,
+        estCouloir: false, categorie: p.categorie, ethnies: p.ethnies
+      };
+    }
+    return { bat: d, byId };
+  }
+
+  test('les 28 salles éligibles sont identifiées dans les 4 bâtiments', () => {
+    let total = 0;
+    for (const bat of BATS) {
+      const { bat: d, byId } = roomsDe(bat);
+      const elig = Object.values(byId).filter((r) => estSalleVolume(r));
+      expect(elig.length).toBe(EXPECTED[bat]);
+      total += elig.length;
+    }
+    expect(total).toBe(28);
+  });
+
+  test('cycle de chargement réel via creerChargeurVolumesSalle : cloison même sans volume, collisions propres', async () => {
+    // stub DOM minimal pour le placeholder partagé (canvas 2D)
+    globalThis.document = {
+      createElement: () => ({
+        width: 0, height: 0,
+        getContext: () => new Proxy({}, { get: () => () => {} })
+      })
+    };
+    const { creerChargeurVolumesSalle } = await import('../src/scripts/musee/volumes-scene.ts');
+    // monde factice minimal : THREE.Group réel, salles des 4 bâtiments
+    const THREE = await import('three');
+    const group = new THREE.Group();
+    const allRooms = {};
+    const volumesParSalle = new Map();
+    for (const bat of BATS) {
+      const { bat: d, byId } = roomsDe(bat);
+      Object.assign(allRooms, byId);
+      const places = placerVolumes((d.volumes || []).map((v) => ({ ...v })), byId);
+      for (const p of places) {
+        const l = volumesParSalle.get(p.roomId) || [];
+        l.push(p);
+        volumesParSalle.set(p.roomId, l);
+      }
+    }
+    const collisions = [{ x1: -999, z1: -999, x2: -998, z2: -999 }]; // 1 collision permanente
+    const permanentCount = collisions.length;
+    const billboards = [];
+    const volumeGroups = [];
+    const mats = {
+      socle: new THREE.MeshStandardMaterial(),
+      console: new THREE.MeshStandardMaterial(),
+      tige: new THREE.MeshStandardMaterial(),
+      verre: new THREE.MeshStandardMaterial(),
+      cadreVitre: new THREE.MeshStandardMaterial(),
+      ombre: new THREE.MeshBasicMaterial(),
+      cloison: new THREE.MeshStandardMaterial(),
+      plintheCloison: new THREE.MeshStandardMaterial()
+    };
+    const fakeCache = { register() {}, prioritize() {}, update() {}, disposeAll() {} };
+    const { chargerVolumesSalle } = creerChargeurVolumesSalle({
+      group, roomsById: allRooms, volumesParSalle, mats, cache: fakeCache, collisions, billboards, volumeGroups
+    });
+
+    // 1. salle éligible SANS volume : on en fabrique une (donnée fictive, pas le classeur)
+    //    en retirant les volumes d'une vraie salle éligible.
+    const r0 = Object.values(allRooms).find((r) => estSalleVolume(r));
+    volumesParSalle.set(r0.id, []);
+    chargerVolumesSalle(r0.id);
+    const apresR0 = collisions.length;
+    expect(apresR0).toBe(permanentCount + 4); // boîte cloison = 4 segments
+    const cloisonsR0 = volumeGroups.filter((g) => g.userData.type === 'cloison-autoportante');
+    expect(cloisonsR0.length).toBe(1);
+
+    // 2. salle non éligible -> aucune cloison, collisions revenues au permanent
+    const nonElig = Object.values(allRooms).find((r) => !estSalleVolume(r) && !r.id.startsWith('COU'));
+    chargerVolumesSalle(nonElig.id);
+    expect(collisions.length).toBe(permanentCount);
+    expect(volumeGroups.filter((g) => g.userData.type === 'cloison-autoportante').length).toBe(0);
+
+    // 3. allers-retours entre 2 salles éligibles AVEC volumes : la cloison (4) + vitrines de la salle
+    const eligibles = Object.values(allRooms).filter(
+      (r) => estSalleVolume(r) && (volumesParSalle.get(r.id) || []).length > 0
+    );
+    expect(eligibles.length).toBeGreaterThanOrEqual(2);
+    const borne = permanentCount + 4 + 4 * (volumesParSalle.get(eligibles[0].id).length + volumesParSalle.get(eligibles[1].id).length);
+    for (let i = 0; i < 5; i++) {
+      chargerVolumesSalle(eligibles[i % 2].id);
+      chargerVolumesSalle(eligibles[(i + 1) % 2].id);
+      expect(collisions.length).toBeLessThanOrEqual(borne);
+      // exactement UNE cloison visible à la fois, jamais deux
+      expect(volumeGroups.filter((g) => g.userData.type === 'cloison-autoportante').length).toBe(1);
+    }
+    // retour salle non éligible : plus aucune collision dynamique, plus de cloison
+    chargerVolumesSalle(nonElig.id);
+    expect(collisions.length).toBe(permanentCount);
+    expect(volumeGroups.length).toBe(0);
+    // pas de doublon de segments identiques
+    const seen = new Set(collisions.map((c) => `${c.x1},${c.z1},${c.x2},${c.z2}`));
+    expect(seen.size).toBe(collisions.length);
+  });
+
+  test('generic-bat.ts branche bien le chargeur de volumes et les cloisons', () => {
+    const src = readFileSync(join(RACINE, 'src/scripts/musee/batiments/generic-bat.ts'), 'utf8');
+    expect(src).toMatch(/creerChargeurVolumesSalle/);
+    expect(src).toMatch(/placerVolumes/);
+    expect(src).toMatch(/chargerVolumesSalle/);
+    const arch = readFileSync(join(RACINE, 'src/scripts/musee/architecture.ts'), 'utf8');
+    expect(arch).toMatch(/creerChargeurVolumesSalle/);
+  });
+});
+
+describe('bâtiments génériques — construction réelle headless', () => {
+  async function mondeGenerique(batId, livePath) {
+    // stubs DOM minimaux pour les textures procédurales et THREE.TextureLoader
+    const mkCtx = () => {
+      const data = new Uint8ClampedArray(512 * 512 * 4);
+      return new Proxy({ data }, {
+        get(t, k) {
+          if (k in t) return t[k];
+          if (k === 'createImageData') return (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h });
+          if (k === 'getImageData') return () => ({ data });
+          if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() {} });
+          if (k === 'measureText') return () => ({ width: 10 });
+          return () => {};
+        },
+        set() { return true; }
+      });
+    };
+    const mkEl = () => ({ width: 512, height: 512, getContext: () => mkCtx(), style: {}, addEventListener() {}, removeEventListener() {}, setAttribute() {}, appendChild() {} });
+    globalThis.window = { matchMedia: () => ({ matches: false }), devicePixelRatio: 1, addEventListener() {}, removeEventListener() {} };
+    globalThis.document = { createElement: mkEl, createElementNS: mkEl };
+    globalThis.Image = class { set src(v) { if (this.onload) setTimeout(() => this.onload(), 0); } };
+    const oldFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      let path = null;
+      if (u.startsWith('/visite-data/')) path = join(RACINE, 'public', u);
+      else if (u === `/api/visite/${batId}`) path = livePath;
+      if (!path) return { ok: false, status: 404, headers: { get: () => 'application/json' }, json: async () => ({}) };
+      const body = readFileSync(path);
+      return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => JSON.parse(body.toString()), text: async () => body.toString() };
+    };
+    try {
+      const { buildGenericBatWorld } = await import('../src/scripts/musee/batiments/generic-bat.ts');
+      return await buildGenericBatWorld(batId);
+    } finally {
+      globalThis.fetch = oldFetch;
+    }
+  }
+
+  function statsDe(world) {
+    const stats = {};
+    world.group.traverse((o) => {
+      const t = o.userData && o.userData.type;
+      if (t) stats[t] = (stats[t] || 0) + 1;
+    });
+    return stats;
+  }
+
+  test('BAT-002 : ROT-004 éligible reçoit cloison v95 + volumes, aller-retour sans résidu de collisions', async () => {
+    const live = join(RACINE, 'public/visite-data/murs/BAT-002.json');
+    const w = await mondeGenerique('BAT-002', live);
+    expect(typeof w.chargerVolumesSalle).toBe('function');
+    const permanent = w.collisions.length;
+    w.chargerVolumesSalle('ROT-004');
+    const s = statsDe(w);
+    expect(s['cloison-autoportante']).toBe(1);
+    expect((s['volume-vitrine'] || 0) + (s['volume-masque'] || 0) + (s['volume-socle'] || 0)).toBeGreaterThan(0);
+    const apresEligible = w.collisions.length;
+    expect(apresEligible).toBeGreaterThan(permanent);
+    w.chargerVolumesSalle('ROT-001'); // non éligible
+    expect(w.collisions.length).toBe(permanent);
+    expect(statsDe(w)['cloison-autoportante'] || 0).toBe(0);
+    w.chargerVolumesSalle('ROT-004'); // retour
+    expect(w.collisions.length).toBe(apresEligible);
+    expect(statsDe(w)['cloison-autoportante']).toBe(1);
+  });
+
+  test('BAT-003 et BAT-004 : salles éligibles avec cloison', async () => {
+    for (const [bat, salle] of [['BAT-003', 'V3P-005'], ['BAT-004', 'V4P-006']]) {
+      const live = join(RACINE, 'public/visite-data/murs', `${bat}.json`);
+      const w = await mondeGenerique(bat, live);
+      w.chargerVolumesSalle(salle);
+      expect(statsDe(w)['cloison-autoportante']).toBe(1);
+    }
+  });
+});

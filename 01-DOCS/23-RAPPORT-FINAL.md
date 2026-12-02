@@ -1,7 +1,7 @@
 # Rapport final consolidé — Galerie Mémoires
 
 **Date :** 2026-12-02 20 h 30 Europe/Paris.
-**Révision bêta livrée :** `5747a94` (« Application du 02/12/2026 21:23 »), https://beta.galeriememoires.fr.
+**Révision bêta livrée :** `c23cb34` (« Application du 02/12/2026 22:42 »), https://beta.galeriememoires.fr.
 **Archive publique :** ce dépôt, `main` à jour.
 **Règle tenue sur tout le cycle :** aucune écriture dans Google Sheets, aucune suppression, aucune fusion de branche d’IDs. Le contrôle du 2 décembre prouve l’état restauré **actuel** ; il ne prétend pas qu’une restauration a été faite pendant ce cycle.
 
@@ -15,7 +15,7 @@
 | Tracé circuits + position caméra sur le plan | Remis | `hud.ts` `paintMinimap`, captures `ux-p1-*-plan.png` |
 | 817 volumes placés (vitrines, socles, consoles, masques muraux) | Remis | `volumes.ts`, tests 29 pass |
 | Îlots à gradins | Remis | `SOCLE_ILOT`, PR #138 |
-| **Cloisons autoportantes** | **Remis, fidèle v95** | PR #142, révision `5747a94` : règle `estSalleVolume` portée — **28 salles éligibles** (18+4+2+4), cloison construite dans chacune même sans volume. Preuve live : `cloison-autoportante: 1` en SAL-025, stable après aller-retour (`ux-cloison-live-*.png`). Masques `cloison` pilotés par les données : **0 en live**. Captures `ux-cloison-FIXTURE-*` = fixture étiquetée |
+| **Cloisons autoportantes** | **Remis, fidèle v95** | PR #142, révision `5747a94` : règle `estSalleVolume` portée — **28 salles éligibles** (18+4+2+4), cloison construite dans chacune même sans volume — **vérifié individuellement dans les 4 bâtiments** (tests headless + preuves live ROT-004 / V3P-005 / V4P-006 / SAL-025). Preuve live : `cloison-autoportante: 1` en SAL-025, stable après aller-retour (`ux-cloison-live-*.png`). Masques `cloison` pilotés par les données : **0 en live**. Captures `ux-cloison-FIXTURE-*` = fixture étiquetée |
 | Cadres de porte, plinthes, banquettes | Remis (banquettes : écart cosmétique documenté) | `walls.ts`, `architecture.ts` |
 | Occlusion par portails | Remis en équivalent maillage | `setRoomsVisible` 2 sauts |
 | Cadres d’œuvres + recadrage 4 coins | Remis | 6 matières, `warpOntoCanvas` |
@@ -36,9 +36,10 @@
 | #139 | Lisibilité marqueur/plan | capture |
 | #140 | Marqueur traçable `data-walk` | événement observé puis effacé |
 | #141 | Cloisons autoportantes v95 (chemin données) | 79 tests Bun, preuve fixture + collision |
-| #142 | Fidélité v95 : cloison inconditionnelle par salle éligible + collisions retirées au déchargement de salle | 55 tests Bun (incl. `cloisons-v95.test.mjs` : règle estSalleVolume, 28 salles, non-traversée des circuits, collision bloquante, cycle sans résidu), preuve live SAL-025 stable en aller-retour |
+| #142 | Fidélité v95 : cloison inconditionnelle par salle éligible + collisions retirées au déchargement de salle | 55 tests Bun (incl. `cloisons-v95.test.mjs`), preuve live SAL-025 stable en aller-retour |
+| #143 | Couverture réelle des 28 salles : cloisons + volumes dans BAT-002/003/004 (generic-bat) + correction signature buildRoomWalls | 60 tests Bun (headless réel sur les 4 bâtiments : ROT-004/V3P-005/V4P-006 = `cloison-autoportante: 1`, aller-retour sans résidu de collisions), preuves live captures `ux-cloison-live-rot004*.png` |
 
-CI : « Tests, construction et propreté » + « Parité décor » **pass** sur chaque PR. Build **1 543 pages**. Tests finaux : **55 tests Bun sur 8 fichiers + 5 Node, 0 échec** (94 au total avec volumes/circuits).
+CI : « Tests, construction et propreté » + « Parité décor » **pass** sur chaque PR. Build **1 543 pages**. Tests finaux : **60 tests Bun sur 8 fichiers + 5 Node, 0 échec**.
 
 ## Bloc 3 — Vérifié sur les données live (lecture seule, 2026-12-02 17 h 08–17 h 13 UTC)
 

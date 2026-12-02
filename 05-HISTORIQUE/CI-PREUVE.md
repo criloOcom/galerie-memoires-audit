@@ -74,3 +74,7 @@ Tests finaux : 79 Bun + 5 Node, 0 échec ; build 1 543 pages ; bêta `332b658` (
 | #142 | Parité décor pré-prod → site natif | pass |
 
 Tests : 55 Bun (8 fichiers, dont `cloisons-v95.test.mjs`) + 5 Node, 0 échec ; build 1 543 pages ; bêta `5747a94`. 28 salles éligibles cloison (18+4+2+4). Preuve live SAL-025 : `cloison-autoportante: 1`, stable en aller-retour. Mock VPS nettoyé : ports 8899/8765 libérés, aucune trace dans /tmp.
+
+## Couverture des 4 bâtiments (PR #143, révision c23cb34)
+
+Tests : 60 Bun (8 fichiers, dont tests headless réels de buildGenericBatWorld sur BAT-002/003/004) + 5 Node, 0 échec ; build 1 543 pages ; bêta `c23cb34` (« Application du 02/12/2026 22:42 »). Preuves live : `cloison-autoportante: 1` en SAL-025, ROT-004, V3P-005, V4P-006 ; stable en aller-retour ; `x-visite-snapshot: classeur` sur les 4 bâtiments.

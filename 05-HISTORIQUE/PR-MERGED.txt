@@ -28,6 +28,7 @@
 #81 2026-12-01T17:47:16Z fix(visite): portes adjacentes, fusion ouvertures, circuits v95 complets et hygiène VRAM
 #80 2026-12-01T16:56:10Z feat(site): page collections, CSP/HSTS et profondeur du couloir
 #79 2026-12-01T16:48:51Z feat(visite): circuits v95 par les portes réelles
+#143 2026-12-02T22:45:00Z fix(generic): ouvertures en tableaux et cloisons v95 dans BAT-002/003/004 (révision c23cb34)
 #142 2026-12-02T21:30:00Z fix(volumes): cloisons v95 inconditionnelles par salle eligible et collisions par salle (révision 5747a94)
 #141 2026-12-02T20:30:00Z feat(volumes): cloisons autoportantes v95 pilotees par les donnees (révision 332b658)
 #140 2026-12-02T19:00:00Z polish(ux): marqueur de marche traçable et plus visible (révision 66026a8)

@@ -1,9 +1,9 @@
-# Écart v95 → bêta — état à la révision `5747a94` (2026-12-02 19 h)
+# Écart v95 → bêta — état à la révision `c23cb34` (2026-12-02 19 h)
 
 Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du 01/12. Ne pas recopier l’ancien fichier.
 
 **Source v95 :** `02-PREPROD-V95/Code.gs`, `Visite3D.html`.
-**Source bêta :** `03-CODE-BETA/site/`, déployée sur https://beta.galeriememoires.fr, révision `5747a94`.
+**Source bêta :** `03-CODE-BETA/site/`, déployée sur https://beta.galeriememoires.fr, révision `c23cb34`.
 **Preuve live :** `07-CONTROLE-LIVE-20261202/RELEVE.md`.
 
 ## Verdict : avons-nous tout remis du musée v95 ?
@@ -21,7 +21,7 @@ Ce document remplace `GAP-V95-BETA.md`, qui décrivait la révision `edba0e2` du
 | Plinthes | plan 0,14 m décalé 4 mm | boîte 18 mm, arrêt à 20 mm de la baie | **Remis** | 0 | — |
 | 817 volumes placés | `construireVolumesSalle` l. 2656 | `volumes.ts` + `architecture.ts buildVolumesSalle` : 817 placements BAT-001, vitrines, socles, tablettes de masques avec `yBaseCm` | **Remis** | 0 | — |
 | Îlots à gradins | `construireIlotsPodiumSalle` l. 2594 | `volumes.ts` SOCLE_ILOT + `architecture.ts` double marche, 6 volumes BAT-002 | **Remis** (PR #138) | 0 | — |
-| Cloisons autoportantes | `construireCloisonsSalle` l. 2552 + `estSalleVolume` l. 81 : cloison dans **chaque salle de volumes**, inconditionnellement | Règle v95 portée fidèlement (PR #142, révision `5747a94`) : **28 salles éligibles** (BAT-001: 18, BAT-002: 4, BAT-003: 2, BAT-004: 4), chacune reçoit sa cloison 3,20×2,48×0,22 m même sans volume. Masques `cloison` pilotés par les données (**0 en live**). Collisions dynamiques retirées au déchargement de salle. Circuits v95 ne traversent aucune boîte de cloison (test déterministe). Preuve live : `cloison-autoportante: 1` en SAL-025, stable après aller-retour | **Remis** | 0 | — |
+| Cloisons autoportantes | `construireCloisonsSalle` l. 2552 + `estSalleVolume` l. 81 : cloison dans **chaque salle de volumes**, inconditionnellement | Règle v95 portée fidèlement (PR #142, révision `c23cb34`) : **28 salles éligibles** (BAT-001: 18, BAT-002: 4, BAT-003: 2, BAT-004: 4), chacune reçoit sa cloison 3,20×2,48×0,22 m même sans volume — y compris dans les bâtiments génériques (BAT-002/003/004, corrigé en #143 après détection du trou). Masques `cloison` pilotés par les données (**0 en live**). Collisions dynamiques retirées au déchargement de salle. Circuits v95 ne traversent aucune boîte de cloison (test déterministe). Preuves live : `cloison-autoportante: 1` en SAL-025 (BAT-001), ROT-004 (BAT-002), V3P-005 (BAT-003), V4P-006 (BAT-004), stable après aller-retour ROT-001→ROT-004 | **Remis** | 0 | — |
 | Éclairage, tone mapping | ACES 1,06 + lightMap 0,62 + rail + mini-spots l. 2128 | Neutral 0,98 + PMREM 0,35 + caissons dans toutes les salles | **Partiel** (choix assumé : musée blanc, caissons uniformes) | 0 | P3 décision |
 | Occlusion par portails | clip-path DOM, 1er et 2e saut | `setRoomsVisible` 2 sauts + filtrage chargement | **Remis** en équivalent maillage | 0 | — |
 | Cadres d’œuvres, recadrage 4 coins | `recadrage_` l. 881 | 6 matières, `warpOntoCanvas` 512 px | **Remis** | 0 | — |

@@ -14,6 +14,10 @@ import {
 } from '../materials';
 import { creerPlaqueAngleSalle } from '../signage';
 import type { BuiltWorld, CollisionSegment, Door, Room } from '../types';
+import { ArtworkCache } from '../artwork-cache';
+import { placerVolumes, type VolumeJson } from '../volumes';
+import { buildVolumesSalle, creerChargeurVolumesSalle, type MateriauxVolumes } from '../volumes-scene';
+import { textureOmbreVolume } from '../materials';
 import { buildRoomWalls } from '../walls';
 import { construireArchitectureCloitre } from './cloitre';
 import { construireArchitecturePalais } from './palais';
@@ -325,13 +329,15 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
       if (door.a !== room.id && door.b !== room.id) continue;
       const half = door.width / 2;
       const doorH = Math.min(room.hM - 0.15, 2.6);
-      if (door.axis === 'NS') {
-        const towardSouth = door.z > room.zM - 0.01;
-        opens[towardSouth ? 'south' : 'north'] = { start: -half, end: half, doorH };
-      } else {
-        const towardEast = door.x > room.xM - 0.01;
-        opens[towardEast ? 'east' : 'west'] = { start: -half, end: half, doorH };
-      }
+      const orient =
+        door.axis === 'NS'
+          ? door.z > room.zM - 0.01
+            ? 'south'
+            : 'north'
+          : door.x > room.xM - 0.01
+            ? 'east'
+            : 'west';
+      (opens[orient] ||= []).push({ start: -half, end: half, doorH });
     }
     return opens;
   };
@@ -363,7 +369,7 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
     ceiling.position.set(room.xM, room.hM, room.zM);
     group.add(ceiling);
 
-    buildRoomWalls(group, room, openingsOf(room), matMur, matPlinthe, matCadre, collisions);
+    buildRoomWalls(group, room, openingsOf(room), matMur, matPlinthe, collisions);
     (['north', 'south', 'east', 'west'] as const).forEach((orient) => {
       const wallLen = orient === 'north' || orient === 'south' ? room.wM : room.dM;
       const reb = new THREE.Mesh(new THREE.PlaneGeometry(wallLen, 0.5), matReb);
@@ -484,6 +490,47 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
     group.add(fronton);
   }
 
+  // Volumes 3D + cloisons autoportantes v95, chargés par salle comme BAT-001.
+  const mobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches;
+  const volumeCache = new ArtworkCache(texLoader, {
+    cap: 260,
+    maxBytes: mobile ? 24 * 1024 * 1024 : 64 * 1024 * 1024,
+    loadDistance: 18,
+    evictDistance: 24
+  });
+  const volumesPlaces = placerVolumes((bat.volumes || []) as VolumeJson[], roomsById);
+  const volumesParSalle = new Map<string, ReturnType<typeof placerVolumes>>();
+  for (const v of volumesPlaces) {
+    const l = volumesParSalle.get(v.roomId) || [];
+    l.push(v);
+    volumesParSalle.set(v.roomId, l);
+  }
+  const matsVolumes: MateriauxVolumes = {
+    socle: new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.62, metalness: 0.04 }),
+    console: new THREE.MeshStandardMaterial({ color: 0xded6c8, roughness: 0.56, metalness: 0.06 }),
+    tige: new THREE.MeshStandardMaterial({ color: 0x262421, roughness: 0.35, metalness: 0.7 }),
+    verre: new THREE.MeshStandardMaterial({
+      color: 0xeaf2f5, transparent: true, opacity: 0.13, roughness: 0.12, metalness: 0.18, depthWrite: false, side: THREE.DoubleSide
+    }),
+    cadreVitre: new THREE.MeshStandardMaterial({ color: 0x5c5348, roughness: 0.38, metalness: 0.65 }),
+    ombre: new THREE.MeshStandardMaterial({ map: textureOmbreVolume(), transparent: true, depthWrite: false }),
+    cloison: new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.86, metalness: 0.02 }),
+    plintheCloison: new THREE.MeshStandardMaterial({ color: 0x3b3630, roughness: 0.54, metalness: 0.14 })
+  };
+  const volumesBillboard: THREE.Mesh[] = [];
+  const volumeGroups: THREE.Group[] = [];
+  const chargeur = creerChargeurVolumesSalle({
+    group,
+    roomsById,
+    volumesParSalle,
+    mats: matsVolumes,
+    cache: volumeCache,
+    collisions,
+    billboards: volumesBillboard,
+    volumeGroups
+  });
+  const chargerVolumesSalle = chargeur.chargerVolumesSalle;
+
   return {
     group,
     rooms,
@@ -495,6 +542,10 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
       plafond: texPlafond,
       allee: texSol,
       ruban: texSol
-    }
+    },
+    volumeCache,
+    volumeGroups,
+    chargerVolumesSalle,
+    volumesBillboard
   };
 }
