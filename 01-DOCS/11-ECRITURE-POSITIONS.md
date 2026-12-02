@@ -24,7 +24,7 @@ Ajout en fin d'onglet, après la dernière colonne existante. Aucune colonne his
 | V | `BET1A` | arche (cm), 0–2000 |
 | W | `BET1E` | enduit, parmi les 11 finitions |
 
-Chaque colonne porte en ligne 2 sa clé, en ligne 5 le marqueur `-Txt-`. Aucune formule, aucune clé primaire.
+Chaque colonne porte en ligne 2 sa clé. Le marqueur `-Txt-` est en ligne 6 pour Mur et Accrochage, en ligne 5 pour la bibliothèque. Le garde-fou détecte la ligne réelle ; aucune formule, aucune clé primaire.
 
 ## 2. Lecture
 

@@ -1,5 +1,7 @@
 # Dossier complet — Galerie Mémoires
 
+> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 14 décrivent l’état courant. En cas de contradiction, ils priment.
+
 Sommaire :
 - 01-ETAT-DES-LIEUX.md
 - GAP-V95-BETA.md
@@ -35,6 +37,10 @@ Lire l’ensemble des documents, du code et des captures, puis produire un audit
 - **opinion**.
 
 Le propriétaire ne lit pas le code : chaque conclusion doit avoir une traduction concrète pour lui.
+
+## 1 bis. Hiérarchie des sources
+
+Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `14-CORRECTIONS-P0.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 14 priment. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
 
 ## 2. Contexte
 
@@ -892,7 +898,7 @@ Ajout en fin d'onglet, après la dernière colonne existante. Aucune colonne his
 | V | `BET1A` | arche (cm), 0–2000 |
 | W | `BET1E` | enduit, parmi les 11 finitions |
 
-Chaque colonne porte en ligne 2 sa clé, en ligne 5 le marqueur `-Txt-`. Aucune formule, aucune clé primaire.
+Chaque colonne porte en ligne 2 sa clé. Le marqueur `-Txt-` est en ligne 6 pour Mur et Accrochage, en ligne 5 pour la bibliothèque. Le garde-fou détecte la ligne réelle ; aucune formule, aucune clé primaire.
 
 ## 2. Lecture
 
