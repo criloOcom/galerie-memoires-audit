@@ -478,5 +478,75 @@ test('une écriture appliquée puis perdue est restaurée (timeout ambigu)', asy
   const result = await setAccrochagePosition(accro.id, 300, 160, 'preuve', sheets);
   assert.equal(result.status, 502);
   assert.equal(result.rollback, 'ok');
-  assert.equal(cells.get(key(SHEET_GIDS.accrochage, `L${accro.row}`)), '120');
+  assert.equal(cells.get(key(SHEET_GIDS.accrochage, `L${accro.row}`)), '');
+});
+
+
+test('setMurChamps restaure une cellule bêta initialement vide', async () => {
+  const seed = __seedPlan();
+  await __replacePlanForTests(structuredClone(seed));
+  const mur = seed.murs.find((m) => m.actif && m.row);
+  const cells = new Map([
+    [key(SHEET_GIDS.mur, `E${mur.row}`), '1200'],
+    [key(SHEET_GIDS.mur, `F${mur.row}`), '330'],
+    [key(SHEET_GIDS.mur, `G${mur.row}`), '158'],
+    [key(SHEET_GIDS.mur, `H${mur.row}`), '0'],
+    [key(SHEET_GIDS.mur, `I${mur.row}`), 'blanc-mat'],
+    [key(SHEET_GIDS.mur, `Q${mur.row}`), 'TRUE']
+  ]);
+  let premier = true;
+  const sheets = {
+    async columnFor(gid, keyName) {
+      const col = COLONNES[Number(gid)]?.[String(keyName)];
+      if (!col) throw new Error('colonne inconnue');
+      return col;
+    },
+    async readCell(gid, a1) { return cells.get(key(gid, a1)) ?? ''; },
+    async writeCell(gid, a1, value) {
+      cells.set(key(gid, a1), String(value));
+      if (a1 === `S${mur.row}` && premier) {
+        premier = false;
+        throw new Error('timeout après application');
+      }
+    }
+  };
+  const result = await setMurChamps(mur.id, { largeur: 1250 }, 'preuve', sheets);
+  assert.equal(result.status, 502);
+  assert.equal(result.rollback, 'ok');
+  assert.equal(cells.get(key(SHEET_GIDS.mur, `S${mur.row}`)), '');
+});
+
+test('setMurChamps restaure toutes les cellules après échec sur la seconde', async () => {
+  const seed = __seedPlan();
+  await __replacePlanForTests(structuredClone(seed));
+  const mur = seed.murs.find((m) => m.actif && m.row);
+  const cells = new Map([
+    [key(SHEET_GIDS.mur, `E${mur.row}`), '1200'],
+    [key(SHEET_GIDS.mur, `F${mur.row}`), '330'],
+    [key(SHEET_GIDS.mur, `G${mur.row}`), '158'],
+    [key(SHEET_GIDS.mur, `H${mur.row}`), '0'],
+    [key(SHEET_GIDS.mur, `I${mur.row}`), 'blanc-mat'],
+    [key(SHEET_GIDS.mur, `Q${mur.row}`), 'TRUE']
+  ]);
+  let echecW = true;
+  const sheets = {
+    async columnFor(gid, keyName) {
+      const col = COLONNES[Number(gid)]?.[String(keyName)];
+      if (!col) throw new Error('colonne inconnue');
+      return col;
+    },
+    async readCell(gid, a1) { return cells.get(key(gid, a1)) ?? ''; },
+    async writeCell(gid, a1, value) {
+      cells.set(key(gid, a1), String(value));
+      if (a1 === `W${mur.row}` && echecW) {
+        echecW = false;
+        throw new Error('timeout sur la seconde');
+      }
+    }
+  };
+  const result = await setMurChamps(mur.id, { largeur: 1250, enduit: 'bleu-nuit' }, 'preuve', sheets);
+  assert.equal(result.status, 502);
+  assert.equal(result.rollback, 'ok');
+  assert.equal(cells.get(key(SHEET_GIDS.mur, `S${mur.row}`)), '');
+  assert.equal(cells.get(key(SHEET_GIDS.mur, `W${mur.row}`)), '');
 });

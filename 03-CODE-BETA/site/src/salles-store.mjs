@@ -664,8 +664,8 @@ export async function setAccrochagePosition(accroId, xValue, yValue, actor = 'ad
   }
 
   const changements = [];
-  if (x !== xActuel) changements.push({ beta: BETA_COLUMNS.accrochageX, ancienne: cx.valeur, nouvelle: x, champ: BETA_COLUMNS.accrochageX.key });
-  if (y !== yActuel) changements.push({ beta: BETA_COLUMNS.accrochageY, ancienne: cy.valeur, nouvelle: y, champ: BETA_COLUMNS.accrochageY.key });
+  if (x !== xActuel) changements.push({ beta: BETA_COLUMNS.accrochageX, ancienne: cx.ancienneBeta, nouvelle: x, champ: BETA_COLUMNS.accrochageX.key });
+  if (y !== yActuel) changements.push({ beta: BETA_COLUMNS.accrochageY, ancienne: cy.ancienneBeta, nouvelle: y, champ: BETA_COLUMNS.accrochageY.key });
 
   const journalId = `salle-pos-${id}`;
   let journal;
@@ -801,9 +801,11 @@ export async function setMurChamps(murId, champs = {}, actor = 'admin', sheets =
   for (const cle of cles) {
     const actuel = actuels[cle];
     const nouvelle = futurs[cle];
-    const ancienne = cle === 'enduit' ? actuel.valeur : entier(actuel.valeur, NaN);
-    if (String(ancienne) === String(nouvelle)) continue;
-    changements.push({ cle, beta: mapping[cle].beta, ancienne: actuel.valeur, nouvelle, champ: mapping[cle].beta.key });
+    const effective = cle === 'enduit' ? actuel.valeur : entier(actuel.valeur, NaN);
+    if (String(effective) === String(nouvelle)) continue;
+    // ancienneBeta = contenu réel de la cellule ; valeur = valeur effective
+    // (bêta si remplie, sinon historique). Le rollback doit remettre le réel.
+    changements.push({ cle, beta: mapping[cle].beta, ancienne: actuel.ancienneBeta, nouvelle, champ: mapping[cle].beta.key });
   }
   if (!changements.length) return { status: 200, body: { ok: true, unchanged: true, murId: id } };
 

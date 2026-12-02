@@ -1,6 +1,6 @@
 # Dossier complet — Galerie Mémoires
 
-> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 15 décrivent l’état courant. En cas de contradiction, ils priment.
+> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 16 décrivent l’état courant. En cas de contradiction, ils priment.
 
 Sommaire :
 - 01-ETAT-DES-LIEUX.md
@@ -12,6 +12,7 @@ Sommaire :
 - 13-RENDU-MEMOIRE.md
 - 14-CORRECTIONS-P0.md
 - 15-CORRECTIONS-P0-2.md
+- 16-CORRECTIONS-P0-3.md
 - RAPPORT-VIBE-20261202.md
 
 ---
@@ -41,7 +42,7 @@ Le propriétaire ne lit pas le code : chaque conclusion doit avoir une traductio
 
 ## 1 bis. Hiérarchie des sources
 
-Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `15-CORRECTIONS-P0-2.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 15 priment. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
+Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `16-CORRECTIONS-P0-3.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 16 priment. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
 
 ## 2. Contexte
 
@@ -1197,6 +1198,71 @@ Le test « une écriture appliquée puis perdue est restaurée (timeout ambigu) 
 ## 6. Décision
 
 L’édition de production reste suspendue. Les deux P0 de code signalés par le deuxième audit sont corrigés et testés ; la sécurité Access et la concurrence restent des conditions à lever avant un pilote.
+
+
+<!-- ===== 16-CORRECTIONS-P0-3.md ===== -->
+
+# Corrections P0 — troisième passe (cellules bêta vides, rollback multi-cellules)
+
+**Date :** 2026-12-02 12:50 Europe/Paris.
+**Audit source :** troisième audit ChatGPT.
+**Principe :** aucune écriture dans le classeur. Code seulement.
+
+## 1. Défaut corrigé : la restauration utilisait la valeur effective
+
+`valeurBetaOuHisto()` renvoie deux choses :
+
+- `valeur` : la valeur effective (bêta si remplie, sinon historique) ;
+- `ancienneBeta` : le contenu réel de la cellule bêta avant écriture.
+
+Le rollback utilisait `valeur`. Si la cellule bêta était vide et la valeur historique 120, une restauration réécrivait 120 dans la cellule bêta au lieu de la remettre à vide.
+
+Correction :
+
+- `setAccrochagePosition` restaure `cx.ancienneBeta` et `cy.ancienneBeta` ;
+- `setMurChamps` restaure `actuel.ancienneBeta` pour chaque champ ;
+- les comparaisons métier continuent d’utiliser la valeur effective ;
+- le journal enregistre la valeur réelle de la cellule.
+
+## 2. Tests ajoutés
+
+- Position : cellule `BET1X` vide, valeur historique 120, écriture appliquée puis timeout → `BET1X` redevient vide.
+- Mur : cellule `BET1W` vide, largeur historique 1200, écriture appliquée puis timeout → `BET1W` redevient vide.
+- Transaction à deux cellules : `BET1W` et `BET1E` modifiées, échec sur la seconde → les deux cellules redeviennent vides.
+- Les tests vérifient `rollback: 'ok'` et la valeur finale réelle.
+
+## 3. CI élargie
+
+La commande Bun de `.github/workflows/verifier.yml` exécute désormais aussi :
+
+- `tests/visite-live.test.mjs` ;
+- `tests/salles-sheets-write.test.mjs` ;
+- `tests/sheet-layout.test.mjs` ;
+- `tests/recadrage.test.mjs` ;
+- `tests/lqip.test.mjs`.
+
+Les tests de salles et de fusion ne sont donc plus seulement présents : ils sont dans le contrôle de livraison.
+
+## 4. Preuves
+
+- 41 tests passent sur les cinq fichiers.
+- Build : 1 543 pages.
+- `wrangler deploy --dry-run` : OK.
+- Bêta : révision `54cf500`.
+- Aucune écriture dans le classeur.
+
+## 5. Ce qui reste ouvert
+
+- **Cloudflare Access** : JWT non vérifié côté Worker.
+- **Concurrence** : `expected` reste optimiste, pas atomique.
+- **`mapColumns`** : trois lignes examinées, doublons acceptés.
+- **Géométrie** : chevauchements, portes, jonctions, revalidation après changement de mur.
+- **Validation appareils réels** et capture mobile après correction.
+- **Rendu à la demande, FOV, accélération, validation 288/748, hash, rollback par lot.**
+
+## 6. Décision
+
+L’édition de production reste suspendue. Le défaut concret du troisième audit est corrigé ; les questions de sécurité Access et de concurrence restent des conditions avant pilote.
 
 
 <!-- ===== RAPPORT-VIBE-20261202.md ===== -->
