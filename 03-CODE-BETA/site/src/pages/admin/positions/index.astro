@@ -133,16 +133,46 @@ const title = 'Positions & murs — Galerie Mémoires';
         .grid { grid-template-columns: 1fr; }
         .top { align-items: flex-start; flex-direction: column; }
       }
+    
+      .top__droite { display: flex; align-items: center; gap: 14px; }
+      .edit-state {
+        font-size: 0.78rem;
+        color: #e8dcc8;
+        border: 1px solid rgba(184, 152, 93, 0.55);
+        border-radius: 999px;
+        padding: 3px 10px;
+      }
+      .edit-state.is-dirty { color: #f3c98b; border-color: #b9792f; background: rgba(185, 121, 47, 0.14); }
+      .edit-state.is-saved { color: #bfe3c8; border-color: #3f7a52; background: rgba(63, 122, 82, 0.16); }
+      .dirty-banner {
+        margin: 0 0 12px;
+        padding: 9px 12px;
+        border-radius: 6px;
+        background: #fff4e0;
+        color: #7a4d12;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .dirty-banner[hidden] { display: none; }
     </style>
   </head>
   <body>
     <header class="top">
       <h1>Positions &amp; murs</h1>
-      <a href="/admin/salles/">← Retour aux salles</a>
+      <div class="top__droite">
+        <span id="admin-edit-state" class="edit-state" role="status">Chargé</span>
+        <a href="/admin/salles/">← Retour aux salles</a>
+      </div>
     </header>
 
     <main class="wrap">
       <p id="banner" class="banner" role="alert"></p>
+      <p id="dirty-banner" class="dirty-banner" hidden role="status">
+        Modifications non enregistrées.
+        <button class="btn btn--ghost btn--small" id="annuler-local" type="button">Annuler les modifications</button>
+      </p>
       <div class="grid">
         <section class="card">
           <h2>Mur</h2>
@@ -177,17 +207,19 @@ const title = 'Positions & murs — Galerie Mémoires';
 
           <h2 style="margin-top:18px">Le mur</h2>
           <div class="row">
-            <div><label for="mur-largeur">Largeur (cm)</label><input id="mur-largeur" type="number" min="200" max="3000" step="1" /></div>
-            <div><label for="mur-hauteur">Hauteur (cm)</label><input id="mur-hauteur" type="number" min="200" max="600" step="1" /></div>
+            <div><label for="mur-largeur">Largeur du mur (cm)</label><input id="mur-largeur" type="number" min="200" max="3000" step="1" /></div>
+            <div><label for="mur-hauteur">Hauteur du mur (cm)</label><input id="mur-hauteur" type="number" min="200" max="600" step="1" /></div>
           </div>
           <div class="row">
-            <div><label for="mur-cimaise">Cimaise (cm)</label><input id="mur-cimaise" type="number" min="80" max="260" step="1" /></div>
-            <div><label for="mur-arche">Arche (cm)</label><input id="mur-arche" type="number" min="0" max="2000" step="1" /></div>
+            <div><label for="mur-cimaise">Hauteur du rail d’accrochage (cm)</label><input id="mur-cimaise" type="number" min="80" max="260" step="1" /></div>
+            <div><label for="mur-arche">Ouverture d’arche (cm)</label><input id="mur-arche" type="number" min="0" max="2000" step="1" /></div>
           </div>
-          <label for="mur-enduit">Enduit</label>
+          <p class="hint">Mesures depuis le sol et le bord gauche du mur. L’arche est l’ouverture d’une porte : 0 s’il n’y en a pas.</p>
+          <label for="mur-enduit">Couleur et finition du mur</label>
           <select id="mur-enduit"></select>
           <div class="row" style="margin-top:10px">
             <button class="btn" id="save-mur" type="button">Enregistrer le mur</button>
+            <button class="btn btn--ghost" id="cancel-mur" type="button">Annuler les modifications</button>
           </div>
           <p id="mur-status" class="ok" role="status"></p>
         </section>
@@ -209,6 +241,8 @@ const title = 'Positions & murs — Galerie Mémoires';
       let selAcc = '';
       let drag = null;
       let dirty = false;
+      const editState = $('admin-edit-state');
+      const dirtyBanner = $('dirty-banner');
 
       const esc = (v) =>
         String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -225,6 +259,46 @@ const title = 'Positions & murs — Galerie Mémoires';
         const el = $('banner');
         el.textContent = message || '';
         el.classList.toggle('is-on', Boolean(message));
+      }
+
+      function setEditState(kind, texte) {
+        if (!editState) return;
+        editState.textContent = texte;
+        editState.classList.toggle('is-dirty', kind === 'dirty');
+        editState.classList.toggle('is-saved', kind === 'saved');
+      }
+
+      function setDirty(value) {
+        dirty = Boolean(value);
+        if (dirtyBanner) dirtyBanner.hidden = !dirty;
+        if (dirty) setEditState('dirty', 'Modifications non enregistrées');
+        else setEditState('saved', 'Chargé');
+      }
+
+      function messageErreur(status, body) {
+        if (status === 409) {
+          return 'Cet élément a changé depuis son ouverture. Rechargez la page avant de recommencer.';
+        }
+        if (body?.rollback === 'unverified') {
+          return 'L’enregistrement a échoué et l’état n’a pas pu être confirmé. Rechargez la page avant de continuer.';
+        }
+        if (body?.rollback === 'ok') {
+          return 'L’enregistrement a échoué. L’ancienne valeur a été restaurée.';
+        }
+        return 'L’enregistrement n’a pas abouti. Vérifiez les valeurs puis réessayez.';
+      }
+
+      function annulerLocal() {
+        const a = accActuel();
+        if (a && a._originX != null) {
+          a.x = a._originX;
+          a.y = a._originY;
+        }
+        renderElevation();
+        renderPanel();
+        renderWallForm();
+        setDirty(false);
+        setEditState('saved', 'Modifications annulées');
       }
 
       const piecesOf = (bat) => (plan?.pieces || []).filter((p) => p.batimentId === bat && p.actif);
@@ -319,6 +393,9 @@ const title = 'Positions & murs — Galerie Mémoires';
           `<p id="pos-status" class="ok" role="status"></p>`;
         $('save-pos').addEventListener('click', savePosition);
         $('reset-pos').addEventListener('click', resetPosition);
+        for (const id of ['acc-x', 'acc-y']) {
+          $(id)?.addEventListener('input', () => setDirty(true));
+        }
       }
 
       function renderAll() {
@@ -348,7 +425,6 @@ const title = 'Positions & murs — Galerie Mémoires';
           H: Number(murActuel()?.hauteur) || 330,
           rect: svg.getBoundingClientRect()
         };
-        dirty = false;
         svg.addEventListener('pointermove', onDrag);
         svg.addEventListener('pointerup', endDrag);
         svg.addEventListener('pointercancel', endDrag);
@@ -368,7 +444,7 @@ const title = 'Positions & murs — Galerie Mémoires';
         const maxY = drag.H - 10 - ah / 2;
         a.x = Math.max(0, Math.min(maxX, Math.round(drag.x0 + dx)));
         a.y = Math.max(minY, Math.min(maxY, Math.round(drag.y0 - dy)));
-        dirty = true;
+        setDirty(true);
         renderElevation();
         const xInput = $('acc-x');
         const yInput = $('acc-y');
@@ -404,6 +480,7 @@ const title = 'Positions & murs — Galerie Mémoires';
         selMur = mursOf(selPie)[0]?.id || '';
         selAcc = accsOf(selMur)[0]?.id || '';
         renderAll();
+        setDirty(false);
       }
 
       async function savePosition() {
@@ -427,11 +504,12 @@ const title = 'Positions & murs — Galerie Mémoires';
           });
           const body = await res.json().catch(() => ({}));
           if (!res.ok || !body.ok) {
-            if (status) status.textContent = body.error || 'Enregistrement refusé.';
+            if (status) status.textContent = messageErreur(res.status, body);
             return;
           }
-          if (status) status.textContent = body.unchanged ? 'Position inchangée.' : 'Position enregistrée.';
           await load();
+          setEditState('saved', body.unchanged ? 'Position inchangée' : 'Enregistré — vérifiez la visite');
+          if (status) status.textContent = body.unchanged ? 'Position inchangée.' : 'Position enregistrée. Vérifiez la visite.';
         } catch {
           if (status) status.textContent = 'Enregistrement impossible.';
         } finally {
@@ -452,11 +530,12 @@ const title = 'Positions & murs — Galerie Mémoires';
           });
           const body = await res.json().catch(() => ({}));
           if (!res.ok || !body.ok) {
-            if (status) status.textContent = body.error || 'Effacement refusé.';
+            if (status) status.textContent = messageErreur(res.status, body);
             return;
           }
-          if (status) status.textContent = body.unchanged ? 'Déjà à la position d’origine.' : 'Position d’origine restaurée.';
           await load();
+          setEditState('saved', body.unchanged ? 'Déjà à la position historique' : 'Position historique restaurée');
+          if (status) status.textContent = body.unchanged ? 'Déjà à la position historique.' : 'Position historique restaurée. Vérifiez la visite.';
         } catch {
           if (status) status.textContent = 'Effacement impossible.';
         }
@@ -493,11 +572,12 @@ const title = 'Positions & murs — Galerie Mémoires';
           });
           const body = await res.json().catch(() => ({}));
           if (!res.ok || !body.ok) {
-            if (status) status.textContent = body.error || 'Enregistrement refusé.';
+            if (status) status.textContent = messageErreur(res.status, body);
             return;
           }
-          if (status) status.textContent = body.unchanged ? 'Mur inchangé.' : 'Mur enregistré.';
           await load();
+          setEditState('saved', body.unchanged ? 'Mur inchangé' : 'Enregistré — vérifiez la visite');
+          if (status) status.textContent = body.unchanged ? 'Mur inchangé.' : 'Mur enregistré. Vérifiez la visite.';
         } catch {
           if (status) status.textContent = 'Enregistrement impossible.';
         } finally {
@@ -524,6 +604,17 @@ const title = 'Positions & murs — Galerie Mémoires';
         renderAll();
       });
       $('save-mur').addEventListener('click', saveMur);
+      $('annuler-local').addEventListener('click', annulerLocal);
+      $('cancel-mur').addEventListener('click', annulerLocal);
+      for (const id of ['mur-largeur', 'mur-hauteur', 'mur-cimaise', 'mur-arche', 'mur-enduit']) {
+        $(id)?.addEventListener('input', () => setDirty(true));
+        $(id)?.addEventListener('change', () => setDirty(true));
+      }
+      window.addEventListener('beforeunload', (event) => {
+        if (!dirty) return;
+        event.preventDefault();
+        event.returnValue = '';
+      });
 
       load();
     </script>

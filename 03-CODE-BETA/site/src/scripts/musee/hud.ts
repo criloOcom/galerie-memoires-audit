@@ -50,6 +50,13 @@ export function bindHud(opts: {
   const minimapNb = document.getElementById('visiteMinimapNb');
   const btnCons = document.getElementById('visiteBtnConservateur');
   const consPanel = document.getElementById('visiteConservateur');
+  const btnSalles = document.getElementById('visiteBtnSalles');
+  const sallesPanel = document.getElementById('visiteSallesPanel');
+  const sallesRecherche = document.getElementById('visiteSallesRecherche') as HTMLInputElement | null;
+  const sallesListe = document.getElementById('visiteSallesListe');
+  const btnSallesFermer = document.getElementById('visiteSallesFermer');
+  const onboarding = document.getElementById('visiteOnboarding');
+  const onboardingClose = document.getElementById('visiteOnboardingClose');
   const prevBtn = document.getElementById('visiteSallesPrev');
   const nextBtn = document.getElementById('visiteSallesNext');
   const parcoursSel = document.getElementById('visiteParcoursSelect') as HTMLSelectElement | null;
@@ -57,6 +64,7 @@ export function bindHud(opts: {
   let planOpen = false;
   let vocalOn = false;
   let consOpen = false;
+  let sallesOpen = false;
 
   const applyOptics = () => {
     const mobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches;
@@ -169,6 +177,89 @@ export function bindHud(opts: {
     setCurrentRoom(room.id);
   };
 
+  const peindreListeSalles = (rooms: Room[], currentId: string, requete = '') => {
+    if (!sallesListe) return;
+    const q = requete.trim().toLowerCase();
+    const list = rooms
+      .filter((r) => !r.estCouloir)
+      .filter((r) => !q || `${r.nom} ${r.id}`.toLowerCase().includes(q))
+      .sort((a, b) => a.id.localeCompare(b.id, 'fr', { numeric: true }));
+    sallesListe.replaceChildren();
+    if (!list.length) {
+      const vide = document.createElement('p');
+      vide.className = 'meta';
+      vide.textContent = 'Aucune salle ne correspond.';
+      sallesListe.appendChild(vide);
+      return;
+    }
+    for (const room of list) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = room.id === currentId ? 'is-actif' : '';
+      const nom = document.createElement('span');
+      nom.textContent = room.nom;
+      const id = document.createElement('small');
+      id.textContent = room.id;
+      b.append(nom, id);
+      b.addEventListener('click', () => {
+        gotoRoom(room);
+        fermerSalles();
+      });
+      sallesListe.appendChild(b);
+    }
+  };
+
+  const fermerSalles = () => {
+    sallesOpen = false;
+    if (btnSalles) {
+      btnSalles.setAttribute('aria-pressed', 'false');
+      btnSalles.classList.remove('is-actif');
+    }
+    if (sallesPanel) sallesPanel.hidden = true;
+  };
+
+  const basculerSalles = () => {
+    sallesOpen = !sallesOpen;
+    if (btnSalles) {
+      btnSalles.setAttribute('aria-pressed', sallesOpen ? 'true' : 'false');
+      btnSalles.classList.toggle('is-actif', sallesOpen);
+    }
+    if (sallesPanel) sallesPanel.hidden = !sallesOpen;
+    if (sallesOpen) {
+      peindreListeSalles(opts.getRooms(), opts.getRoomId(), sallesRecherche?.value || '');
+      sallesRecherche?.focus();
+    }
+  };
+
+  btnSalles?.addEventListener('click', basculerSalles);
+  btnSallesFermer?.addEventListener('click', fermerSalles);
+  sallesRecherche?.addEventListener('input', () => {
+    peindreListeSalles(opts.getRooms(), opts.getRoomId(), sallesRecherche.value);
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sallesOpen) fermerSalles();
+  });
+
+  if (onboarding) {
+    try {
+      if (!localStorage.getItem('gm-visite-onboarding-v1')) {
+        window.setTimeout(() => { onboarding.hidden = false; }, 350);
+      }
+    } catch {
+      /* stockage local indisponible : ne pas bloquer la visite */
+    }
+    onboardingClose?.addEventListener('click', () => {
+      onboarding.hidden = true;
+      try { localStorage.setItem('gm-visite-onboarding-v1', '1'); } catch { /* ignore */ }
+    });
+    onboarding.addEventListener('click', (event) => {
+      if (event.target === onboarding) {
+        onboarding.hidden = true;
+        try { localStorage.setItem('gm-visite-onboarding-v1', '1'); } catch { /* ignore */ }
+      }
+    });
+  }
+
   const paintMinimap = (rooms: Room[], currentId: string) => {
     if (!minimapSvg) return;
     let minX = Infinity,
@@ -248,6 +339,7 @@ export function bindHud(opts: {
       });
     }
     paintMinimap(rooms, currentId);
+    if (sallesOpen) peindreListeSalles(rooms, currentId, sallesRecherche?.value || '');
     // Lien direct pour le propriétaire : ?conservateur=1 ouvre l'inventaire.
     if (!consOpen && new URLSearchParams(window.location.search).get('conservateur') === '1') {
       basculerConservateur(true);

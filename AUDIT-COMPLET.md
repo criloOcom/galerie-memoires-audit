@@ -1,6 +1,6 @@
 # Dossier complet — Galerie Mémoires
 
-> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 18 décrivent l’état courant. En cas de contradiction, ils priment.
+> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 19 décrivent l’état courant. En cas de contradiction, ils priment.
 
 Sommaire :
 - 01-ETAT-DES-LIEUX.md
@@ -15,6 +15,7 @@ Sommaire :
 - 16-CORRECTIONS-P0-3.md
 - 17-CORRECTIONS-P0-4.md
 - 18-AUDIT-UX.md
+- 19-LOT-A-LIVRE.md
 - RAPPORT-VIBE-20261202.md
 
 ---
@@ -44,7 +45,7 @@ Le propriétaire ne lit pas le code : chaque conclusion doit avoir une traductio
 
 ## 1 bis. Hiérarchie des sources
 
-Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `18-AUDIT-UX.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 18 priment. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
+Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `19-LOT-A-LIVRE.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 19 priment. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
 
 ## 2. Contexte
 
@@ -1443,6 +1444,92 @@ Un rapport UX en français, 10 pages maximum :
 Pour chaque friction : `Étape | Ce que voit l’utilisateur | Problème | Correction | Effort | Impact`.
 
 Ne proposez pas de modification de sécurité, de Cloudflare ou de base de données. Ne modifiez aucun fichier. Si une information manque, dites-le.
+
+
+<!-- ===== 19-LOT-A-LIVRE.md ===== -->
+
+# Lot A UX livré — onboarding, recherche des salles, état d’enregistrement
+
+**Date :** 2026-12-02 13:40 Europe/Paris.
+**Périmètre :** expérience utilisateur uniquement. Aucune écriture dans le classeur.
+
+## 1. Front office
+
+### Aide des trois gestes
+
+Une fenêtre d’accueil affiche une seule fois :
+
+1. **Regardez** : glissez la souris ou le doigt.
+2. **Avancez** : double-cliquez au sol, flèches ou bouton Avancer.
+3. **Découvrez** : cliquez ou touchez une œuvre.
+
+Elle ne s’affiche qu’une fois (`gm-visite-onboarding-v1`) et se ferme par le bouton, un clic extérieur ou Échap.
+
+Capture : `04-CAPTURES/ux-onboarding.png`.
+
+### Recherche des salles
+
+Un bouton **Salles** ouvre un panneau avec :
+
+- un champ de recherche ;
+- la liste des salles filtrée par nom ou identifiant ;
+- la salle courante mise en évidence ;
+- un clic qui entre directement dans la salle.
+
+La barre horizontale des 42 salles reste disponible, mais la recherche donne un accès direct.
+
+Capture : `04-CAPTURES/ux-salles.png`.
+
+## 2. Back office — Positions et murs
+
+### État des modifications
+
+- Bandeau permanent : **Chargé**, **Modifications non enregistrées**, **Enregistré — vérifiez la visite**.
+- Le bandeau orange apparaît dès qu’une position, un champ ou un glisser-déposer change.
+- `beforeunload` prévient si le propriétaire quitte la page avec des modifications non enregistrées.
+
+### Annulation distincte du retour historique
+
+- **Annuler les modifications** : restaure à l’écran les valeurs chargées, sans appel serveur.
+- **Revenir à la position d’origine** : efface les colonnes bêta et revient à la position historique du classeur.
+
+Les deux intentions sont maintenant séparées.
+
+### Messages humains
+
+Les erreurs techniques sont traduites :
+
+- conflit : « Cet élément a changé depuis son ouverture. Rechargez la page avant de recommencer. »
+- restauration incertaine : « L’enregistrement a échoué et l’état n’a pas pu être confirmé. Rechargez la page avant de continuer. »
+- restauration réussie : « L’enregistrement a échoué. L’ancienne valeur a été restaurée. »
+
+Aucun `409`, `rollback`, `expectedX` ou `unverified` n’est affiché au propriétaire.
+
+### Aides de champs
+
+- Largeur du mur, hauteur du mur.
+- Hauteur du rail d’accrochage (cimaise).
+- Ouverture d’arche.
+- Couleur et finition du mur.
+- Note : mesures depuis le sol et le bord gauche ; arche = 0 s’il n’y a pas de porte.
+
+## 3. Preuves
+
+- Build : 1 543 pages.
+- Bêta : révision `94785e1`.
+- Captures : `ux-onboarding.png`, `ux-salles.png`.
+- Aucune écriture dans le classeur.
+- L’écran d’administration est derrière Cloudflare Access : pas de capture publique.
+
+## 4. Limites
+
+- Le HUD n’est pas encore réorganisé en trois niveaux : Lot B.
+- La barre des 42 salles reste visible ; la recherche est un accès supplémentaire.
+- Le focus caméra n’est pas encore adouci : Lot B.
+- Le cartel n’est pas encore enrichi : Lot B.
+- Le mobile n’a pas encore son HUD compact dédié : Lot B.
+- « Enregistré — vérifiez la visite » ne signifie pas « visible dans la visite » : l’indicateur de publication réel reste à faire (Lot C).
+- L’administration n’a pas été testée sur tablette réelle.
 
 
 <!-- ===== RAPPORT-VIBE-20261202.md ===== -->
