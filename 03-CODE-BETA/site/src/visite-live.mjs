@@ -83,9 +83,16 @@ export const JONCTION_KEYS = {
 
 const ORIENTATIONS = new Set(['north', 'east', 'south', 'west']);
 
-/** TRUE/OUI/1 = actif ; FALSE/NON/0 = archivé. Une valeur vide est refusée. */
+/** Trois états : actif explicite, inactif explicite, ou inconnu (vide/illisible). */
+function statutLigne(value) {
+  const v = text(value).toUpperCase();
+  if (['TRUE', 'OUI', '1', 'VRAI'].includes(v)) return 'actif';
+  if (['FALSE', 'NON', '0', 'FAUX'].includes(v)) return 'inactif';
+  return 'inconnu';
+}
+
 function estActif(value) {
-  return ['TRUE', 'OUI', '1', 'VRAI'].includes(text(value).toUpperCase());
+  return statutLigne(value) === 'actif';
 }
 
 function text(value) {
@@ -114,7 +121,11 @@ export function indexKeys(values) {
   const index = new Map();
   keys.forEach((key, i) => {
     const k = text(key);
-    if (k && !index.has(k)) index.set(k, i);
+    if (!k) return;
+    if (index.has(k)) {
+      throw new Error(`Clé dupliquée en ligne 2 : ${k}`);
+    }
+    index.set(k, i);
   });
   return index;
 }
@@ -135,10 +146,16 @@ export function parseMursStatut(values) {
   const rows = Array.isArray(values) ? values.slice(4) : [];
   const out = [];
   const inactifs = new Set();
+  const inconnus = new Set();
   for (const row of rows) {
     const id = reader(row, index, MUR_KEYS.id);
     if (!id || id.startsWith('-')) continue;
-    if (!estActif(reader(row, index, MUR_KEYS.actif))) {
+    const statut = statutLigne(reader(row, index, MUR_KEYS.actif));
+    if (statut === 'inconnu') {
+      inconnus.add(id);
+      continue;
+    }
+    if (statut === 'inactif') {
       inactifs.add(id);
       continue;
     }
@@ -166,7 +183,7 @@ export function parseMursStatut(values) {
       batimentId: reader(row, index, MUR_KEYS.batimentId)
     });
   }
-  return { actifs: out, inactifs };
+  return { actifs: out, inactifs, inconnus };
 }
 
 export function parseMurs(values) {
@@ -178,10 +195,16 @@ export function parseAccrochagesStatut(values) {
   const rows = Array.isArray(values) ? values.slice(4) : [];
   const out = [];
   const inactifs = new Set();
+  const inconnus = new Set();
   for (const row of rows) {
     const id = reader(row, index, ACCROCHAGE_KEYS.id);
     if (!id || id.startsWith('-')) continue;
-    if (!estActif(reader(row, index, ACCROCHAGE_KEYS.actif))) {
+    const statut = statutLigne(reader(row, index, ACCROCHAGE_KEYS.actif));
+    if (statut === 'inconnu') {
+      inconnus.add(id);
+      continue;
+    }
+    if (statut === 'inactif') {
       inactifs.add(id);
       continue;
     }
@@ -200,7 +223,7 @@ export function parseAccrochagesStatut(values) {
       cadre: reader(row, index, ACCROCHAGE_KEYS.cadre) || 'ocre-galerie'
     });
   }
-  return { actifs: out, inactifs };
+  return { actifs: out, inactifs, inconnus };
 }
 
 export function parseAccrochages(values) {
@@ -242,10 +265,16 @@ export function parseJonctionsStatut(values) {
   const rows = Array.isArray(values) ? values.slice(4) : [];
   const out = [];
   const inactifs = new Set();
+  const inconnus = new Set();
   for (const row of rows) {
     const id = reader(row, index, JONCTION_KEYS.id);
     if (!id || id.startsWith('-')) continue;
-    if (!estActif(reader(row, index, JONCTION_KEYS.actif))) {
+    const statut = statutLigne(reader(row, index, JONCTION_KEYS.actif));
+    if (statut === 'inconnu') {
+      inconnus.add(id);
+      continue;
+    }
+    if (statut === 'inactif') {
       inactifs.add(id);
       continue;
     }
@@ -264,7 +293,7 @@ export function parseJonctionsStatut(values) {
       batimentId: reader(row, index, JONCTION_KEYS.batimentId)
     });
   }
-  return { actifs: out, inactifs };
+  return { actifs: out, inactifs, inconnus };
 }
 
 export function parseJonctions(values) {
@@ -278,6 +307,14 @@ export function parseJonctions(values) {
 export function mergeBat(base, live, batId) {
   if (!base || !Array.isArray(base.murs)) return base;
   const pieces = new Set((base.pieces || []).map((p) => String(p.id)));
+  const inconnus = live?.inconnus || {};
+  const totalInconnus =
+    (inconnus.murs?.length || 0) +
+    (inconnus.accrochages?.length || 0) +
+    (inconnus.jonctions?.length || 0);
+  if (totalInconnus > 0) {
+    return { ...base, snapshot: { source: 'fige', reason: 'statuts inconnus dans le classeur', at: new Date().toISOString() } };
+  }
   const liveMurs = Array.isArray(live?.murs) ? live.murs : [];
   const liveAccs = Array.isArray(live?.accrochages) ? live.accrochages : [];
   const liveJons = Array.isArray(live?.jonctions) ? live.jonctions : [];

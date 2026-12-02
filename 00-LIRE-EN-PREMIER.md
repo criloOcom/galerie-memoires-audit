@@ -19,7 +19,7 @@ Le propriétaire ne lit pas le code : chaque conclusion doit avoir une traductio
 
 ## 1 bis. Hiérarchie des sources
 
-Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `14-CORRECTIONS-P0.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 14 priment. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
+Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `15-CORRECTIONS-P0-2.md` et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 15 priment. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
 
 ## 2. Contexte
 

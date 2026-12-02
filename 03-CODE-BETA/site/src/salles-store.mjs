@@ -373,7 +373,11 @@ export async function moveAccrochage(accroId, targetMurId, actor = 'admin', shee
       const restaure = await restaurerCellules(sheets, [
         { gid: SHEET_GIDS.accrochage, key: SALLES_IDS.accroMur, row: accro.row, ancienne: ancienneCellule }
       ]);
-      await markLatestJournalCancelled(journalId, 'relecture incohérente');
+      try {
+        await markLatestJournalCancelled(journalId, 'relecture incohérente');
+      } catch {
+        /* la restauration est déjà faite ; la trace sera au mieux */
+      }
       return {
         status: 502,
         rollback: restaure ? 'ok' : 'unverified',
@@ -687,8 +691,10 @@ export async function setAccrochagePosition(accroId, xValue, yValue, actor = 'ad
   const ecrites = [];
   try {
     for (const c of changements) {
-      await ecrireCle(sheets, c.beta.gid, c.beta.key, accro.row, c.nouvelle);
+      // Inscrire la cellule AVANT l'écriture : si l'appel expire alors que
+      // Sheets a appliqué la valeur, elle doit quand même être restaurée.
       ecrites.push(c);
+      await ecrireCle(sheets, c.beta.gid, c.beta.key, accro.row, c.nouvelle);
     }
     for (const c of ecrites) {
       const relu = entier(await lireCle(sheets, c.beta.gid, c.beta.key, accro.row), NaN);
@@ -824,8 +830,8 @@ export async function setMurChamps(murId, champs = {}, actor = 'admin', sheets =
   const ecrites = [];
   try {
     for (const c of changements) {
-      await ecrireCle(sheets, c.beta.gid, c.beta.key, mur.row, c.nouvelle);
       ecrites.push(c);
+      await ecrireCle(sheets, c.beta.gid, c.beta.key, mur.row, c.nouvelle);
     }
     for (const c of ecrites) {
       const relu = await lireCle(sheets, c.beta.gid, c.beta.key, mur.row);

@@ -8,7 +8,8 @@ import {
   mergeBat,
   parseAccrochages,
   parseJonctions,
-  parseMurs
+  parseMurs,
+  parseMursStatut
 } from '../src/visite-live.mjs';
 
 const base = JSON.parse(
@@ -136,6 +137,28 @@ describe('snapshot vivant de la visite', () => {
     expect(fusion.murs.some((m) => m.id === mur)).toBe(false);
     expect(fusion.accrochages.every((a) => a.mur !== mur)).toBe(true);
     expect(fusion.jonctions.every((j) => j.murA !== mur && j.murB !== mur)).toBe(true);
+  });
+
+  test('un statut vide est inconnu et ne vaut pas archivage', () => {
+    const rows = lignesMurs();
+    rows[0].actif = '';
+    const statut = parseMursStatut(grille(MUR_KEYS, rows));
+    expect(statut.actifs.some((m) => m.id === rows[0].id)).toBe(false);
+    expect(statut.inactifs.has(rows[0].id)).toBe(false);
+    expect(statut.inconnus.has(rows[0].id)).toBe(true);
+  });
+
+  test('une clé dupliquée en ligne 2 est refusée', () => {
+    const g = grille(MUR_KEYS, []);
+    g[1][1] = g[1][0];
+    expect(() => parseMurs(g)).toThrow(/dupliquée/i);
+  });
+
+  test('un statut inconnu dans la fusion provoque le repli', () => {
+    const l = live();
+    l.inconnus = { murs: ['MUR-INCONNU'], accrochages: [], jonctions: [] };
+    const fusion = mergeBat(base, l, 'BAT-001');
+    expect(fusion.snapshot.source).toBe('fige');
   });
 
   test('une lecture active incomplète sans statut inactif est refusée', () => {

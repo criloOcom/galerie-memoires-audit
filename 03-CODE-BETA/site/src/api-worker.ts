@@ -1893,6 +1893,7 @@ let liveSheetsCache: {
     jonctions: unknown[];
     volumes: unknown[];
     inactifs: { murs: string[]; accrochages: string[]; jonctions: string[] };
+    inconnus: { murs: string[]; accrochages: string[]; jonctions: string[] };
   }>;
 } | null = null;
 
@@ -1933,6 +1934,11 @@ function getLiveSheets(env: Env) {
         murs: [...mursStatut.inactifs],
         accrochages: [...accStatut.inactifs],
         jonctions: [...jonStatut.inactifs]
+      },
+      inconnus: {
+        murs: [...mursStatut.inconnus],
+        accrochages: [...accStatut.inconnus],
+        jonctions: [...jonStatut.inconnus]
       }
     };
   })();

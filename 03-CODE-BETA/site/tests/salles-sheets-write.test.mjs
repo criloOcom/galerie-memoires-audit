@@ -440,3 +440,43 @@ test('moveAccrochage restaure l’ancienne valeur si la relecture diverge', asyn
   assert.equal(valeur, active.murId);
   assert.equal(ecritures, 2);
 });
+
+test('une écriture appliquée puis perdue est restaurée (timeout ambigu)', async () => {
+  const seed = __seedPlan();
+  await __replacePlanForTests(structuredClone(seed));
+  const accro = seed.accrochages.find((a) => a.actif && a.row && a.murId);
+  const mur = seed.murs.find((m) => m.id === accro.murId && m.actif && m.row);
+  const cells = new Map([
+    [key(SHEET_GIDS.accrochage, `E${accro.row}`), '120'],
+    [key(SHEET_GIDS.accrochage, `F${accro.row}`), '160'],
+    [key(SHEET_GIDS.accrochage, `G${accro.row}`), '40'],
+    [key(SHEET_GIDS.accrochage, `H${accro.row}`), '40'],
+    [key(SHEET_GIDS.accrochage, `J${accro.row}`), 'TRUE'],
+    [key(SHEET_GIDS.mur, `E${mur.row}`), '1200'],
+    [key(SHEET_GIDS.mur, `F${mur.row}`), '330'],
+    [key(SHEET_GIDS.mur, `G${mur.row}`), '158'],
+    [key(SHEET_GIDS.mur, `Q${mur.row}`), 'TRUE']
+  ]);
+  let premier = true;
+  const sheets = {
+    async columnFor(gid, keyName) {
+      const col = COLONNES[Number(gid)]?.[String(keyName)];
+      if (!col) throw new Error('colonne inconnue');
+      return col;
+    },
+    async readCell(gid, a1) {
+      return cells.get(key(gid, a1)) ?? '';
+    },
+    async writeCell(gid, a1, value) {
+      cells.set(key(gid, a1), String(value));
+      if (a1 === `L${accro.row}` && premier) {
+        premier = false;
+        throw new Error('timeout après application');
+      }
+    }
+  };
+  const result = await setAccrochagePosition(accro.id, 300, 160, 'preuve', sheets);
+  assert.equal(result.status, 502);
+  assert.equal(result.rollback, 'ok');
+  assert.equal(cells.get(key(SHEET_GIDS.accrochage, `L${accro.row}`)), '120');
+});
