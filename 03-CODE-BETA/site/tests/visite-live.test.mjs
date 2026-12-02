@@ -271,3 +271,14 @@ describe('snapshot vivant de la visite', () => {
     expect(fusion.snapshot.source).toBe('classeur');
   });
 });
+
+  test('un bâtiment figé hors périmètre classeur (BAT-005) reste servi tel quel', () => {
+    const bat005 = { batimentId: 'BAT-005', murs: [{ id: 'MUR-5001', batimentId: 'BAT-005' }], accrochages: [], jonctions: [] };
+    const l = live(); // murs live de BAT-001 uniquement
+    const fusion = mergeBat(bat005, l, 'BAT-005');
+    expect(fusion.snapshot.source).toBe('fige');
+    expect(fusion.murs).toEqual(bat005.murs);
+    // et BAT-001 continue de fusionner normalement
+    const f1 = mergeBat(base, l, 'BAT-001');
+    expect(f1.snapshot.source).toBe('classeur');
+  });

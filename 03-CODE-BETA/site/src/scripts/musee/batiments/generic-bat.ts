@@ -183,7 +183,7 @@ function makeFrame(
   return grp;
 }
 
-export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-004'): Promise<BuiltWorld> {
+export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-004' | 'BAT-005'): Promise<BuiltWorld> {
   const [bat, boot, volumesIdx] = await Promise.all([
     chargerBatJson(batId),
     fetch('/visite-data/bootstrap.json').then((r) => r.json()),
@@ -292,7 +292,7 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
   }
 
   const texSol = textureParquetClair();
-  const texMur = textureEnduitMur(batId === 'BAT-004' ? '#F0E6D4' : batId === 'BAT-002' ? '#EDE4D4' : '#F4F2EB');
+  const texMur = textureEnduitMur(batId === 'BAT-004' ? '#F0E6D4' : batId === 'BAT-002' ? '#EDE4D4' : batId === 'BAT-005' ? '#EFEAE0' : '#F4F2EB');
   const texPlafond = texturePlafondClair();
   const texAo = textureAoMur(false);
   const texAoSol = textureAoPerimetre(0.55);
@@ -394,7 +394,8 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
     // Architecture distinctive
     if (batId === 'BAT-002') construireArchitectureRotonde(group, room);
     else if (batId === 'BAT-003') construireArchitecturePalais(group, room);
-    else construireArchitectureCloitre(group, room);
+    else if (batId === 'BAT-004') construireArchitectureCloitre(group, room);
+    // BAT-005 : galerie sobre, aucun décor spécifique (les tableaux sont les vedettes)
 
     const murs = mursByPiece.get(room.id) || [];
     let hungHere = 0;
@@ -402,7 +403,7 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
       const accs = accByMur.get(mur.id) || [];
       const orient = mur.orientation as 'north' | 'south' | 'east' | 'west';
       const wallLen = orient === 'north' || orient === 'south' ? room.wM : room.dM;
-      for (const acc of accs.slice(0, 10)) {
+      for (const acc of accs) {
         const work = worksById[String(acc.oeuvre)];
         if (!work) continue;
         const ww = Math.min(1.4, Math.max(0.35, cm(acc.largeur, 50)));
@@ -463,7 +464,8 @@ export async function buildGenericBatWorld(batId: 'BAT-002' | 'BAT-003' | 'BAT-0
     const titres: Record<string, string> = {
       'BAT-002': 'La Rotonde & Salons d’Art',
       'BAT-003': 'Le Palais-Atrium',
-      'BAT-004': 'Le Cloître Doré'
+      'BAT-004': 'Le Cloître Doré',
+      'BAT-005': 'Pavillon des Décennies'
     };
     const c = document.createElement('canvas');
     c.width = 1024;

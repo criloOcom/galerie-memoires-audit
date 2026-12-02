@@ -604,3 +604,134 @@ describe('visibilité v95 des cloisons depuis les salles voisines', () => {
     expect(seen.size).toBe(collisions.length);
   });
 });
+
+describe('BAT-005 — Pavillon des Décennies (constructeur réel)', () => {
+  async function monde(batId) {
+    function mkCtx() {
+      const data = new Uint8ClampedArray(512 * 512 * 4);
+      return new Proxy({ data }, {
+        get(t, k) {
+          if (k in t) return t[k];
+          if (k === 'createImageData') return (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h });
+          if (k === 'getImageData') return () => ({ data });
+          if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() {} });
+          if (k === 'measureText') return () => ({ width: 10 });
+          return () => {};
+        },
+        set() { return true; }
+      });
+    }
+    const mkEl = () => ({ width: 512, height: 512, getContext: () => mkCtx(), style: {}, addEventListener() {}, removeEventListener() {}, setAttribute() {}, appendChild() {} });
+    globalThis.window = { matchMedia: () => ({ matches: false }), devicePixelRatio: 1, addEventListener() {}, removeEventListener() {} };
+    globalThis.document = { createElement: mkEl, createElementNS: mkEl };
+    globalThis.Image = class { set src(v) { if (this.onload) setTimeout(() => this.onload(), 0); } };
+    const oldFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      if (!u.startsWith('/visite-data/') && u !== `/api/visite/${batId}`) return { ok: false, status: 404, headers: { get: () => 'application/json' }, json: async () => ({}) };
+      const path = join(RACINE, 'public', u === `/api/visite/${batId}` ? `visite-data/murs/${batId}.json` : u);
+      const body = readFileSync(path);
+      return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => JSON.parse(body.toString()), text: async () => body.toString() };
+    };
+    try {
+      const { buildBatWorld } = await import('../src/scripts/musee/architecture.ts');
+      return await buildBatWorld(batId);
+    } finally {
+      globalThis.fetch = oldFetch;
+    }
+  }
+
+  test('BAT-005 : 15 salles, 14 portes, accrochages par décennie réels', async () => {
+    const w = await monde('BAT-005');
+    expect(w.rooms.length).toBe(15);
+    expect(w.doors.length).toBe(14);
+    let stats = {};
+    w.group.traverse((o) => { const t = o.userData && o.userData.type; if (t) stats[t] = (stats[t] || 0) + 1; });
+    expect(stats['tableau']).toBe(431);
+    // chaque salle a au moins un accrochage sauf le hall
+    const data = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/murs/BAT-005.json'), 'utf8'));
+    const mursByPiece = new Map();
+    for (const m of data.murs) {
+      const l = mursByPiece.get(m.pieceId) || [];
+      l.push(m.id);
+      mursByPiece.set(m.pieceId, l);
+    }
+    for (const p of data.pieces) {
+      if (p.id === 'SAL-100') continue; // hall sans accrochage
+      const n = data.accrochages.filter((a) => (mursByPiece.get(p.id) || []).includes(a.mur)).length;
+      expect(n).toBeGreaterThan(0);
+    }
+  });
+
+  test('BAT-005 : aucune salle de décennie vide, classement par année de création', async () => {
+    const data = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/murs/BAT-005.json'), 'utf8'));
+    const boot = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/bootstrap.json'), 'utf8'));
+    const byId = new Map(boot.oeuvres.map((w) => [String(w.id), w]));
+    const yearOf = (w) => {
+      const m = `${w.annee || ''} ${w.titre || ''}`.match(/\b(1[89]\d\d|20\d\d)\b/);
+      return m ? Number(m[1]) : null;
+    };
+    const mursByPiece = new Map();
+    for (const m of data.murs) {
+      const l = mursByPiece.get(m.pieceId) || [];
+      l.push(m.id);
+      mursByPiece.set(m.pieceId, l);
+    }
+    for (const p of data.pieces) {
+      if (p.id === 'SAL-100' || p.id === 'SAL-199') continue;
+      const m = p.nom.match(/Galerie (\d{4})/);
+      expect(m).not.toBeNull();
+      const dec = Number(m[1]);
+      const accs = data.accrochages.filter((a) => (mursByPiece.get(p.id) || []).includes(a.mur));
+      for (const a of accs) {
+        const w = byId.get(String(a.oeuvre));
+        const y = yearOf(w);
+        expect(y).not.toBeNull();
+        expect(Math.floor(y / 10) * 10).toBe(dec);
+      }
+    }
+  });
+
+  test('pas de régression BAT-001 à BAT-004', async () => {
+    const w1 = await monde('BAT-001');
+    expect(w1.rooms.length).toBe(61);
+    for (const bat of ['BAT-002', 'BAT-003', 'BAT-004']) {
+      const w = await monde(bat);
+      expect(w.rooms.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+  test('BAT-005 : zéro chevauchement et aucune œuvre hors mur dans le snapshot', () => {
+    const data = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/murs/BAT-005.json'), 'utf8'));
+    const murs = new Map(data.murs.map((m) => [m.id, m]));
+    const parMur = new Map();
+    for (const a of data.accrochages) {
+      const l = parMur.get(a.mur) || [];
+      l.push(a);
+      parMur.set(a.mur, l);
+    }
+    let chev = 0;
+    let hors = 0;
+    for (const [mur, accs] of parMur) {
+      const m = murs.get(mur);
+      for (const a of accs) {
+        if (a.x + a.largeur / 2 > m.largeur || a.x - a.largeur / 2 < 0 || a.y + a.hauteur / 2 > m.hauteur - 10 || a.y - a.hauteur / 2 < 40) hors++;
+      }
+      for (let i = 0; i < accs.length; i++) {
+        for (let j = i + 1; j < accs.length; j++) {
+          const a = accs[i];
+          const b = accs[j];
+          if (
+            a.x - a.largeur / 2 < b.x + b.largeur / 2 &&
+            a.x + a.largeur / 2 > b.x - b.largeur / 2 &&
+            a.y - a.hauteur / 2 < b.y + b.hauteur / 2 &&
+            a.y + a.hauteur / 2 > b.y - b.hauteur / 2
+          ) chev++;
+        }
+      }
+    }
+    expect(data.accrochages.length).toBe(431);
+    expect(chev).toBe(0);
+    expect(hors).toBe(0);
+  });

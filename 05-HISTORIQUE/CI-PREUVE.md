@@ -87,3 +87,12 @@ Tests : 60 Bun (8 fichiers, dont tests headless réels de buildGenericBatWorld s
 | #144 | Parité décor pré-prod → site natif | pass |
 
 Tests : 62 Bun (8 fichiers) + 5 Node, 0 échec ; build 1 543 pages ; bêta `7cba5da` (« Application du 02/12/2026 23:11 »). 28 salles éligibles testées une à une ; visibilité voisine prouvée en live (4 cloisons visibles depuis le hall ROT-001, 2 depuis ROT-002, 0 volume chargé pour les voisines). `x-visite-snapshot: classeur` sur les 4 bâtiments.
+
+## BAT-005 Pavillon des Décennies (PR #145–#148, révision 0b0d740)
+
+| PR | Vérification | Résultat |
+| --- | --- | --- |
+| #145, #146, #147, #148 | Tests, construction et propreté | pass |
+| #145, #146, #147, #148 | Parité décor pré-prod → site natif | pass |
+
+Tests : 67 Bun (8 fichiers) + 5 Node, 0 échec ; build 1 543 pages ; bêta `0b0d740` (« Application du 03/12/2026 00:27 »). BAT-005 : 15 salles, 431 accrochages, 0 chevauchement (test snapshot). BAT-001…004 restent `classeur`. Doc : 01-DOCS/24-BAT-005-PAVILLON-DECENNIES.md.

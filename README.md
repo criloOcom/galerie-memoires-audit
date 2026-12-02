@@ -10,7 +10,8 @@ Le dépôt de production `criloOcom/galerie-memoires` reste **privé**. Les lien
 2. Pour l’audit UX : [`01-DOCS/18-AUDIT-UX.md`](01-DOCS/18-AUDIT-UX.md).
 3. Pour l’état final des lots A, B et C : [`01-DOCS/20-RECETTE-UX-FINALE.md`](01-DOCS/20-RECETTE-UX-FINALE.md) et [`01-DOCS/19-LOT-A-LIVRE.md`](01-DOCS/19-LOT-A-LIVRE.md).
 4. Lire [`AUDIT-COMPLET.md`](AUDIT-COMPLET.md) : brief + documents principaux en un seul fichier.
-5. Pour le rapport final consolidé : [`01-DOCS/23-RAPPORT-FINAL.md`](01-DOCS/23-RAPPORT-FINAL.md).
+5. Pour BAT-005 : [`01-DOCS/24-BAT-005-PAVILLON-DECENNIES.md`](01-DOCS/24-BAT-005-PAVILLON-DECENNIES.md).
+6. Pour le rapport final consolidé : [`01-DOCS/23-RAPPORT-FINAL.md`](01-DOCS/23-RAPPORT-FINAL.md).
 6. Pour la preuve de restauration du classeur : [`07-CONTROLE-LIVE-20261202/RELEVE.md`](07-CONTROLE-LIVE-20261202/RELEVE.md).
 7. Parcourir :
    - [`01-DOCS/`](01-DOCS/) — état des lieux, écarts, spécifications, décisions, rapports ;

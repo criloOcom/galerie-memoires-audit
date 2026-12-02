@@ -630,7 +630,8 @@ export async function bootMusee(options: BootOptions): Promise<MuseeApi> {
     'BAT-001': 'Le Grand Musée en Croix',
     'BAT-002': 'La Rotonde & Salons d’Art',
     'BAT-003': 'Le Palais-Atrium',
-    'BAT-004': 'Le Cloître Doré'
+    'BAT-004': 'Le Cloître Doré',
+    'BAT-005': 'Le Pavillon des Décennies'
   };
   const messageChargement = (texte: string) => {
     const loading = document.getElementById('visite-loading');

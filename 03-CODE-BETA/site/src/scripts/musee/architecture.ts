@@ -321,7 +321,7 @@ function makeFrame(
 }
 
 export async function buildBatWorld(batId: string = 'BAT-001'): Promise<BuiltWorld> {
-  if (batId === 'BAT-002' || batId === 'BAT-003' || batId === 'BAT-004') {
+  if (batId === 'BAT-002' || batId === 'BAT-003' || batId === 'BAT-004' || batId === 'BAT-005') {
     const { buildGenericBatWorld } = await import('./batiments/generic-bat');
     return buildGenericBatWorld(batId);
   }

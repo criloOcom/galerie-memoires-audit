@@ -1,3 +1,7 @@
+#148 2026-12-03T00:30:00Z fix(bat005): grille sans chevauchement, toutes les oeuvres accrochees (révision 0b0d740)
+#147 2026-12-03T00:00:00Z fix(visite): BAT-005 servi tel quel quand aucune ligne live ne le concerne (révision 3e9a094)
+#146 2026-12-02T23:55:00Z fix(visite): servir tel quel un batiment fige hors perimetre classeur (BAT-005) (révision 061c34f)
+#145 2026-12-02T23:50:00Z feat(visite): BAT-005 Pavillon des Décennies, galeries chronologiques (révision 0f4f322)
 c23cb34 fix(generic): ouvertures en tableaux et cloison v95 dans BAT-002/003/004 (#143)
 7cba5da feat(volumes): cloisons v95 visibles depuis les salles voisines sans charger leurs volumes (#144)
 8fbd63c docs(galerie): rendu neutral, pmrem, lqip et cache octets (#116)

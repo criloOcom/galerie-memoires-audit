@@ -306,6 +306,12 @@ export function parseJonctions(values) {
  */
 export function mergeBat(base, live, batId) {
   if (!base || !Array.isArray(base.murs)) return base;
+  // Bâtiment figé sans aucune ligne live correspondante (ex. BAT-005, hors classeur) :
+  // on sert le figé tel quel, sans tenter la superposition.
+  const aDesMursLive = (live?.murs || []).some((m) => String(m.batimentId) === batId);
+  if (base.batimentId && !aDesMursLive) {
+    return { ...base, snapshot: { source: 'fige', reason: 'bâtiment hors périmètre classeur', at: new Date().toISOString() } };
+  }
   const pieces = new Set((base.pieces || []).map((p) => String(p.id)));
   const inconnus = live?.inconnus || {};
   const modele = (id) => String(id ?? '').startsWith('{{');
