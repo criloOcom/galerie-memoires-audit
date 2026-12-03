@@ -81,3 +81,5 @@ Relevé complet et réponses brutes horodatées : [`07-CONTROLE-LIVE-20261202/RE
 • Recette lots A/B/C : `01-DOCS/20-RECETTE-UX-FINALE.md`
 • Captures : `04-CAPTURES/ux-p1-*.png`, `ux-cloison-*.png`, `ux-final-*.png`
 • CI : `05-HISTORIQUE/CI-PREUVE.md`
+
+Voir aussi : [`24-BAT-005-PAVILLON-DECENNIES.md`](24-BAT-005-PAVILLON-DECENNIES.md) (bâtiment chronologique, révision `c09ce66`).

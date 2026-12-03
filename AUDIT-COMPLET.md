@@ -1,6 +1,6 @@
 # Dossier complet — Galerie Mémoires
 
-> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 24 décrivent l’état courant (révision 0b0d740). En cas de contradiction, ils priment. Relevé de contrôle live : 07-CONTROLE-LIVE-20261202/RELEVE.md.
+> Les documents 01 à 09 sont des états historiques. Le code et les documents 10 à 24 décrivent l’état courant (révision c09ce66). En cas de contradiction, ils priment. Relevé de contrôle live : 07-CONTROLE-LIVE-20261202/RELEVE.md.
 
 Sommaire :
 - 01-ETAT-DES-LIEUX.md
@@ -35,7 +35,7 @@ Sommaire :
 **Demandeur :** Sébastien Grazide, propriétaire.
 **Date :** 2026-12-02.
 **Dépôt :** `criloOcom/galerie-memoires` (privé — ChatGPT n’y a pas accès ; tous les fichiers utiles sont dans cette archive).
-**Bêta :** `https://beta.galeriememoires.fr`, révision `0b0d740`, version « Application du 03/12/2026 00:27 ».
+**Bêta :** `https://beta.galeriememoires.fr`, révision `c09ce66`, version « Application du 03/12/2026 10:24 ».
 **Référence qualité :** pré-production Apps Script v95.
 **Mise à jour :** la recette finale des lots A, B et C est dans [`01-DOCS/20-RECETTE-UX-FINALE.md`](01-DOCS/20-RECETTE-UX-FINALE.md). Les sections 3 et 4 ci-dessous décrivent l’état au début de l’audit ; elles sont partiellement dépassées par les lots A à C.
 
@@ -51,7 +51,7 @@ Le propriétaire ne lit pas le code : chaque conclusion doit avoir une traductio
 
 ## 1 bis. Hiérarchie des sources
 
-Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `24-BAT-005-PAVILLON-DECENNIES.md` (révision `0b0d740`) et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 22 priment. Le relevé de contrôle live est dans `07-CONTROLE-LIVE-20261202/RELEVE.md`. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
+Les documents `01-DOCS/01` à `09` sont des **états historiques datés**. Les documents `10-PUBLICATION-LIVE.md` à `24-BAT-005-PAVILLON-DECENNIES.md` (révision `c09ce66`) et le code de `03-CODE-BETA/` décrivent l’état courant. En cas de contradiction, le code et les documents 10 à 24 priment. Le relevé de contrôle live est dans `07-CONTROLE-LIVE-20261202/RELEVE.md`. Le fichier agrégé `AUDIT-COMPLET.md` reprend des états antérieurs : il ne doit pas être lu seul.
 
 ## 2. Contexte
 
@@ -1921,30 +1921,35 @@ Relevé complet et réponses brutes horodatées : [`07-CONTROLE-LIVE-20261202/RE
 • Captures : `04-CAPTURES/ux-p1-*.png`, `ux-cloison-*.png`, `ux-final-*.png`
 • CI : `05-HISTORIQUE/CI-PREUVE.md`
 
+Voir aussi : [`24-BAT-005-PAVILLON-DECENNIES.md`](24-BAT-005-PAVILLON-DECENNIES.md) (bâtiment chronologique, révision `c09ce66`).
+
 
 <!-- ===== 24-BAT-005-PAVILLON-DECENNIES.md ===== -->
 
 # BAT-005 — Le Pavillon des Décennies
 
 **Date :** 2026-12-03 00 h 30 Europe/Paris.
-**Révision bêta :** `0b0d740` (« Application du 03/12/2026 00:27 »).
-**PR :** #145 (bâtiment) + #146/#147 (snapshot figé hors classeur) + #148 (grille propre).
+**Révision bêta :** `c09ce66` (« Application du 03/12/2026 10:24 »).
+**PR :** #145 (bâtiment) + #146/#147 (snapshot figé hors classeur) + #148 (grille propre) + #149 (couverture totale + registre juridique).
 **Données :** snapshot JSON figé `public/visite-data/murs/BAT-005.json`, généré par `scripts/gen-bat005.mjs`. **Aucune écriture Google Sheets.**
 
 ## 1. Ce qui est livré
 
 - **BAT-005 sélectionnable** dans le sélecteur de bâtiment (« Le Pavillon des Décennies (V5) »), dispatch générique, purges cache Worker, `x-visite-snapshot: fige` explicite (hors périmètre classeur, servi tel quel).
-- **15 salles** : hall SAL-100 + **13 galeries par décennie réellement couvertes** (1890s à 2020s) + **SAL-199 « Sans date »** (191 œuvres non datées, sélection de 60 affichées).
-- **431 accrochages**, **0 chevauchement, 0 hors mur** (vérifié sur le snapshot + test automatisé), grille à 2 rangées max par mur, cimaise 158 cm.
+- **20 salles** : hall SAL-100 + **15 galeries par décennie** (1870s à 2020s, toutes les décennies couvertes, même à 1 œuvre) + **4 salles « Sans date »** (SAL-196 à SAL-199) présentant **les 191 œuvres non datées au complet**.
+- **565 accrochages = 100 % des 565 œuvres accrochables du catalogue** (374 datées + 191 non datées), **0 manquante, 0 chevauchement, 0 hors mur** (vérifié sur le snapshot + test automatisé), grille à 2 rangées max par mur, cimaise 158 cm.
 - **Classement par année de création de l'œuvre**, pas par naissance de l'artiste — vérifié œuvre par œuvre dans le test.
 - **Aucune salle vide, aucune œuvre fictive** : seules les décennies avec ≥ 3 œuvres datées ont une galerie.
 - **Zéro régression BAT-001…004** : test de non-régression sur les 4 constructeurs + retour live BAT-005 → BAT-001 OK (SAL-001, 61 salles, 532 tableaux).
 - **Cartels** : titre, artiste, type, dimensions, fiche complète — données existantes uniquement.
 
-## 2. Règle juridique appliquée
+## 2. Registre juridique (PR #149)
 
-- **Aucune image externe ajoutée.** 100 % des visuels viennent du catalogue existant du propriétaire (déjà publiés par lui sur son site). Aucun nouveau sujet de droits.
-- Si des images externes sont ajoutées plus tard : uniquement Wikimedia Commons / Met Open Access / Rijksmuseum / MoMA open access, **domaine public vérifié image par image** (décès auteur ≤ 1955 + prorogations), crédit + source dans le cartel, aucune œuvre protégée, aucun peintre vivant, aucune image générée.
+`public/visite-data/murs/BAT-005-droits.json` (généré par `scripts/gen-bat005-droits.mjs`), servi en bêta (`/visite-data/murs/BAT-005-droits.json`, HTTP 200) :
+
+- **565 œuvres présentées, 0 image externe** : 100 % des visuels viennent du catalogue propriétaire (`/media/…`), déjà publiés par lui.
+- **0 domaine public revendiqué** : le statut juridique de chaque œuvre du catalogue relève du propriétaire ; aucune œuvre n'est présentée comme « juridiquement validée ».
+- Règle pour toute image externe future : Wikimedia Commons / Met / Rijksmuseum / MoMA open access uniquement, domaine public vérifié image par image (décès ≤ 1955 + prorogations), crédit + source dans le cartel.
 
 ## 3. Preuves
 
@@ -1954,7 +1959,7 @@ Relevé complet et réponses brutes horodatées : [`07-CONTROLE-LIVE-20261202/RE
 
 ## 4. Limites honnêtes
 
-- SAL-199 « Sans date » affiche une sélection de 60 œuvres sur 191 non datées (cap de lisibilité) ; le nombre total est indiqué dans le nom de la salle.
+- Le statut juridique des œuvres du catalogue n'est pas vérifié individuellement ici (hors capacité, et c'est la responsabilité du propriétaire) ; le registre le documente explicitement au lieu de revendiquer le domaine public.
 - BAT-005 n'a pas de circuit de visite tracé au sol (les bâtiments génériques n'en ont pas) ; le plan cliquable et la recherche des 15 salles fonctionnent.
 - Branchement futur au classeur : GO écrit explicite + sauvegarde complète préalable, jamais d'append sur A1 (règle actée).
 - Édition de production toujours suspendue au cycle sécurité séparé.

@@ -1,3 +1,4 @@
+#149 2026-12-03T10:25:00Z feat(bat005): 565 oeuvres toutes presentes + registre juridique (révision c09ce66)
 #148 2026-12-03T00:30:00Z fix(bat005): grille sans chevauchement, toutes les oeuvres accrochees (révision 0b0d740)
 #147 2026-12-03T00:00:00Z fix(visite): BAT-005 servi tel quel quand aucune ligne live ne le concerne (révision 3e9a094)
 #146 2026-12-02T23:55:00Z fix(visite): servir tel quel un batiment fige hors perimetre classeur (BAT-005) (révision 061c34f)

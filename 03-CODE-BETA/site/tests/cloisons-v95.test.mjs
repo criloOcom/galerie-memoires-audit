@@ -643,11 +643,11 @@ describe('BAT-005 — Pavillon des Décennies (constructeur réel)', () => {
 
   test('BAT-005 : 15 salles, 14 portes, accrochages par décennie réels', async () => {
     const w = await monde('BAT-005');
-    expect(w.rooms.length).toBe(15);
-    expect(w.doors.length).toBe(14);
+    expect(w.rooms.length).toBe(20);
+    expect(w.doors.length).toBe(19);
     let stats = {};
     w.group.traverse((o) => { const t = o.userData && o.userData.type; if (t) stats[t] = (stats[t] || 0) + 1; });
-    expect(stats['tableau']).toBe(431);
+    expect(stats['tableau']).toBe(566); // 565 accrochages + 1 œuvre locale du hall générique
     // chaque salle a au moins un accrochage sauf le hall
     const data = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/murs/BAT-005.json'), 'utf8'));
     const mursByPiece = new Map();
@@ -678,7 +678,7 @@ describe('BAT-005 — Pavillon des Décennies (constructeur réel)', () => {
       mursByPiece.set(m.pieceId, l);
     }
     for (const p of data.pieces) {
-      if (p.id === 'SAL-100' || p.id === 'SAL-199') continue;
+      if (p.id === 'SAL-100' || p.nom.includes('Sans date')) continue;
       const m = p.nom.match(/Galerie (\d{4})/);
       expect(m).not.toBeNull();
       const dec = Number(m[1]);
@@ -731,7 +731,37 @@ describe('BAT-005 — Pavillon des Décennies (constructeur réel)', () => {
         }
       }
     }
-    expect(data.accrochages.length).toBe(431);
+    expect(data.accrochages.length).toBe(565);
     expect(chev).toBe(0);
     expect(hors).toBe(0);
+  });
+
+  test('BAT-005 : couverture totale — aucune œuvre accrochable du catalogue laissée de côté', () => {
+    const data = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/murs/BAT-005.json'), 'utf8'));
+    const boot = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/bootstrap.json'), 'utf8'));
+    const byId = new Map(boot.oeuvres.map((w) => [String(w.id), w]));
+    const yearOf = (w) => {
+      const m = `${w.annee || ''} ${w.titre || ''}`.match(/\b(1[89]\d\d|20\d\d)\b/);
+      return m ? Number(m[1]) : null;
+    };
+    const accrochables = new Set(
+      boot.oeuvres
+        .filter((w) => String(w.photo || '').startsWith('/media/') && Number(w.largeur) > 0 && Number(w.hauteur) > 0)
+        .map((w) => String(w.id))
+    );
+    const hung = new Set(data.accrochages.map((a) => String(a.oeuvre)));
+    const manquantes = [...accrochables].filter((id) => !hung.has(id));
+    expect(manquantes).toEqual([]);
+    // datées = 374, non datées = 191
+    const sansDate = [...accrochables].filter((id) => yearOf(byId.get(id)) === null);
+    expect(sansDate.length).toBe(191);
+    expect(sansDate.every((id) => hung.has(id))).toBe(true);
+  });
+
+  test('BAT-005 : registre juridique — 0 image externe, aucun domaine public revendiqué', () => {
+    const reg = JSON.parse(readFileSync(join(RACINE, 'public/visite-data/murs/BAT-005-droits.json'), 'utf8'));
+    expect(reg.resume.imagesExternes).toBe(0);
+    expect(reg.resume.domainePublicRevendique).toBe(0);
+    expect(reg.resume.oeuvresPresentees).toBe(565);
+    expect(reg.oeuvres.every((r) => r.image.startsWith('/media/'))).toBe(true);
   });

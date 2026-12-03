@@ -96,3 +96,7 @@ Tests : 62 Bun (8 fichiers) + 5 Node, 0 échec ; build 1 543 pages ; bêta `7cba
 | #145, #146, #147, #148 | Parité décor pré-prod → site natif | pass |
 
 Tests : 67 Bun (8 fichiers) + 5 Node, 0 échec ; build 1 543 pages ; bêta `0b0d740` (« Application du 03/12/2026 00:27 »). BAT-005 : 15 salles, 431 accrochages, 0 chevauchement (test snapshot). BAT-001…004 restent `classeur`. Doc : 01-DOCS/24-BAT-005-PAVILLON-DECENNIES.md.
+
+## BAT-005 couverture totale + droits (PR #149, révision c09ce66)
+
+Tests : 69 Bun (8 fichiers) + 5 Node, 0 échec ; build 1 543 pages ; bêta `c09ce66` (« Application du 03/12/2026 10:24 »). 565/565 œuvres accrochables accrochées, 0 chevauchement, 0 hors mur, 0 manquante. Registre droits servi (HTTP 200). BAT-001…004 `classeur`, BAT-005 `fige` explicite.

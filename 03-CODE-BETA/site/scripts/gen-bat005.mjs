@@ -30,7 +30,7 @@ for (const e of dates) {
   if (!parDec.has(d)) parDec.set(d, []);
   parDec.get(d).push(e);
 }
-const decades = [...parDec.entries()].filter(([, l]) => l.length >= 3).sort((a, b) => a[0] - b[0]);
+const decades = [...parDec.entries()].sort((a, b) => a[0] - b[0]); // toutes les décennies couvertes, même 1 œuvre
 
 // Layout : hall d'accueil + salles en croix autour (comme BAT-002), 1200x900 par salle
 const ROOM_W = 1400;
@@ -135,18 +135,20 @@ for (const [dec, list] of decades) {
   angle++;
 }
 
-// Espace « Sans date » : sélection des non datées (cap 60 par salle pour la lisibilité)
-const sd = sansDate.slice(0, 60);
-if (sd.length) {
-  const id = 'SAL-199';
-  const k = decades.length % POS.length;
+// Espaces « Sans date » : TOUTES les non datées, réparties en salles de 60 max.
+// Aucune œuvre écartée, aucune date inventée, aucun classement arbitraire.
+const CAP_SD = 60;
+const sdRooms = [];
+for (let i = 0; i < sansDate.length; i += CAP_SD) sdRooms.push(sansDate.slice(i, i + CAP_SD));
+sdRooms.forEach((batch, i) => {
+  const id = `SAL-${199 - i}`;
+  const k = (decades.length + i) % POS.length;
   const [dx, dz] = POS[k];
-  const murIds = addRoom(id, `Sans date · ${sansDate.length} œuvres non datées (sélection)`, dx, dz, 2600, 1800, false, 'Sans date');
-  const szSd = roomSize(sd.length);
-  const murIdsSd = murIds; // déjà créé avec taille fixe, on resigne après
-  hang(id, murIds, sd, 2600, 1800);
+  const nom = `Sans date · salle ${i + 1}/${sdRooms.length} · ${batch.length} œuvres (${sansDate.length} non datées au total)`;
+  const murIds = addRoom(id, nom, dx, dz, 2600, 1800, false, 'Sans date');
+  hang(id, murIds, batch, 2600, 1800);
   addDoor(hallMurs[FACE_HALL[k]], murIds[FACE_ROOM[k]], 'Sans date');
-}
+});
 
 const bat = {
   batimentId: 'BAT-005',
@@ -163,4 +165,4 @@ const bat = {
 
 writeFileSync(join(RACINE, 'public/visite-data/murs/BAT-005.json'), JSON.stringify(bat, null, 1));
 console.log('BAT-005 généré :', pieces.length, 'salles,', murs.length, 'murs,', accrochages.length, 'accrochages,', jonctions.length, 'jonctions');
-console.log('décennies:', decades.map(([d, l]) => `${d}s:${l.length}`).join(' '), '| sans date:', sansDate.length, '(sélection', sd.length + ')');
+console.log('décennies:', decades.map(([d, l]) => `${d}s:${l.length}`).join(' '), '| sans date:', sansDate.length, 'réparties en', sdRooms.length, 'salles');
